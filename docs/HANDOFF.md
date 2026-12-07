@@ -4,7 +4,19 @@
 
 **목적**: 드라이브를 떠나고 싶을 때 근처 고갯길로 '유혹'하는 개인용 Android 앱. 디자인 키트 v2.1(`_source/`)을 기준으로 1차 24화면을 구현한다.
 
-## Latest — 2026-12-08 00:16 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+## Latest — 2026-12-08 00:31 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지**
+- S7(G02 권한·G07 장소 카드·G08 진입점 안내·G12 설정·지오펜스·로컬 알림, Codex Astra) `c161f72`, S6(W07 결과·W08 일지·G11 기록함, Codex Sol) `07f4ab6` 머지. 둘 다 Gemini Hydrogen NO_FINDINGS. 결합 verify Jest 140 · Python 15. 1차 24화면 자리표시 0개.
+- S5 수정분(Claude 작성)은 Gemini Carbon 최종 재리뷰 진행 중.
+- 개발 빌드 재생성(prebuild --clean → run:android) 진행 중. S7이 expo-location(백그라운드)·expo-notifications 플러그인을 추가해 네이티브 재빌드가 필요하다.
+- 워크트리 정리: 머지된 s3a~s7 제거(정션 먼저 해제, 원본 node_modules 658 유지). 빈 `E:/st-wt/s3c`는 잠금으로 남음.
+
+**다음 1개**: 에뮬레이터 전체 흐름 QA(G01→W01→W02→W03→W04→W05 GPS 주입→W06→W07→W08→G11, G05/G06, G12·G02·G08·G07 딥링크).
+
+**막힌 것**: 없음.
+
+## 2026-12-08 00:16 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
 
 **지금까지**
 - S5(W05 HUD·W06·G13·세션 저장) 머지 `5bd3481`. Carbon 최종 리뷰 지적 8건 전부 실제 경로로 확인 후 수정(DECISIONS 00:15). verify Jest 90 · Python 15, `feat/s3-explore` 푸시(PR #1 CI 재실행).

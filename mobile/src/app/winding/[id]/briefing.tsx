@@ -11,6 +11,7 @@ export default function WindingBriefing() {
   if (!course) return <MissingCourse />;
   const trip = selectDirection(course, direction);
   const browse = isBrowseOnly(course);
+  const sourceDirection = course.directionKnown ? course.direction : '방향 미확인';
   return <WindingPage section="ROUTE BRIEF" footer={<>
     {!browse && <ActionButton label="드라이브 준비" variant="winding"
       onPress={() => router.push({ pathname: '/winding/[id]/ready', params: trip.params })} />}
@@ -22,15 +23,19 @@ export default function WindingBriefing() {
     <CourseMap course={course} />
     {browse && <Text style={s.accent}>이 코스는 자료만 볼 수 있어요</Text>}
     <View>
-      <Fact label="선택 방향" value={trip.label} />
+      <Fact label="선택 방향" value={trip.label}
+        accessibilityLabel={trip.direction === 'AB' ? 'A 진입에서 B 진출 방향' : 'B 진입에서 A 진출 방향'} />
+      <Text style={s.caption}>A = 진입점 · B = 진출점</Text>
       <Fact label={`진입 ${trip.entryLetter}`} value={trip.entry?.label ?? '지점 미확인'} />
       <Fact label={`진출 ${trip.exitLetter}`} value={trip.exit?.label ?? '지점 미확인'} />
       <Fact label="진출입 자료" value={endpointStatus(course)} />
       {course.km != null && <Fact label="코스 길이" value={`${course.km} km`} />}
-      <Fact label="자료 기준 방향 (A → B)" value={course.directionKnown ? course.direction : '방향 미확인'} />
+      <Fact label="자료 기준 방향 (A → B)" value={sourceDirection}
+        accessibilityLabel={`자료 기준, A 진입에서 B 진출 방향, ${sourceDirection}`} />
     </View>
     <Text style={s.body}>{course.summary}</Text>
     {!browse && <Text style={s.caption}>드라이브 일지에 경과·이동·정차 시간을 기록해요.</Text>}
+    <Text style={s.caption}>공도에서는 교통 법규와 제한속도를 지켜 주세요.</Text>
     <View style={s.panel}>
       <Text style={s.accent}>자료 출처</Text>
       <Text style={s.name}>{course.credit}</Text>

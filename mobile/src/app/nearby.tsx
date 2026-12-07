@@ -28,6 +28,7 @@ export default function Nearby() {
   const wide = width > height || width >= 720;
   const insets = useSafeAreaInsets();
   const location = useNearbyLocation();
+  const [locationRequested, setLocationRequested] = useState(false);
   const [manual, setManual] = useState<(typeof centers)[number] | null>(null);
   const [choosingCenter, setChoosingCenter] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -38,6 +39,7 @@ export default function Nearby() {
   const proximity = results.find(result => result.course.id === selectedId);
   const centerName = fix ? (fix.approximate ? '현재 위치(대략)' : '현재 위치') : manual ? manual.name + ' 진입점' : '미선택';
   const time = location.lastReceived === null ? '—' : new Date(location.lastReceived).toLocaleTimeString('ko-KR');
+  const locationHint = locationRequested ? '현재 위치 기준 거리 — · 신호 대기' : '‘현재 위치로 찾기’를 누르면 거리를 계산해요.';
   function summaryDistance(spoken = false) {
     if (!proximity) return center ? '탐색 반경 밖' : '거리 — · 신호 대기';
     return centerName + ' 기준 · ' + describeDistance(proximity.distanceKm, proximity.bearing, spoken);
@@ -66,12 +68,13 @@ export default function Nearby() {
               <Text style={styles.caption}>마지막 위치 수신</Text>
               <Text style={styles.value}>{time}</Text>
             </View>
-            {!fix && <Text style={styles.note}>현재 위치 기준 거리 — · 신호 대기</Text>}
+            {!center && <Text style={styles.note}>{locationHint}</Text>}
             {!!location.message && <Text accessibilityLiveRegion="polite" style={styles.note}>{location.message}</Text>}
             <View style={styles.actions}>
               <ActionButton label="현재 위치로 찾기" forward={false} onPress={() => {
                 // A GPS search replaces the chosen entry point; it must not linger as a silent fallback.
                 setManual(null);
+                setLocationRequested(true);
                 location.find();
               }} />
               <ActionButton label="지역 선택" variant="secondary" onPress={() => setChoosingCenter(true)} />

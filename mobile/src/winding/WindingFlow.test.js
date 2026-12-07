@@ -76,12 +76,15 @@ it('opens the full list without location and only asks for foreground permission
 
 it('passes the confirmed direction to guide and briefing and blocks ready for browse-only deep links', async () => {
   await render(<Direction />);
-  expect(controls('B → A', 'radio')).toHaveLength(0);
+  expect(controls('A 진입에서 B 진출 방향', 'radio')[0].props.accessibilityState.checked).toBe(true);
+  expect(controls('B 진입에서 A 진출 방향', 'radio')).toHaveLength(0);
   await click('진입점 길안내');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/guide/[id]', params: { id: 'SS1', direction: 'AB', endpoint: 'entry' } });
   await click('이 방향으로 브리핑');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/briefing', params: { id: 'SS1', direction: 'AB' } });
   await render(<Briefing />);
+  expect(root.container.queryAll(node => node.props.accessibilityLabel === 'A 진입에서 B 진출 방향')).toHaveLength(1);
+  expect(root.container.queryAll(node => node.children.includes('공도에서는 교통 법규와 제한속도를 지켜 주세요.'))).toHaveLength(1);
   await click('드라이브 준비');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/ready', params: { id: 'SS1', direction: 'AB' } });
   useLocalSearchParams.mockReturnValue({ id: 'JP09' });

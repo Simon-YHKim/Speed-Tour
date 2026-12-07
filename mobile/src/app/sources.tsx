@@ -24,7 +24,7 @@ export default function Sources() {
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
         <SectionTitle>DATA</SectionTitle>
-        <Eyebrow>G14 · 기기에 저장된 자료</Eyebrow>
+        <Eyebrow>기기에 저장된 자료</Eyebrow>
         <Title>오프라인 자료·앱 정보</Title>
 
         <View style={styles.block}>

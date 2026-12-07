@@ -27,10 +27,12 @@ export default function WindingDirection() {
     <Text style={s.caption}>{course.name}{course.km != null && ` · ${course.km} km`}</Text>
     <Text accessibilityRole="header" style={s.title}>진입 방향 선택</Text>
     <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel="진입 방향">
-      <Choice label="A → B" selected={trip.direction === 'AB'} onPress={() => router.setParams({ direction: 'AB' })} />
-      {course.reverseAllowed && <Choice label="B → A" selected={trip.direction === 'BA'}
+      <Choice label="A → B" accessibilityLabel="A 진입에서 B 진출 방향"
+        selected={trip.direction === 'AB'} onPress={() => router.setParams({ direction: 'AB' })} />
+      {course.reverseAllowed && <Choice label="B → A" accessibilityLabel="B 진입에서 A 진출 방향" selected={trip.direction === 'BA'}
         onPress={() => router.setParams({ direction: 'BA' })} />}
     </View>
+    <Text style={s.caption}>A = 진입점 · B = 진출점</Text>
     {!course.reverseAllowed && <Text style={s.caption}>한 방향만 확인</Text>}
     <View style={{ gap: space.xs }}>
       <Endpoint title={`진입 ${trip.entryLetter}`} point={trip.entry} />

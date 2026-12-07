@@ -103,7 +103,7 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
     <View style={s.panel}>
       <Text style={s.name}>드라이브 일지</Text>
       <Text style={s.body}>경과·이동·정차 시간을 기록해요. 정차한 뒤 일지 시작을 눌러 주세요.</Text>
-      <Text style={s.caption}>화면을 끄거나 다른 앱을 열면 그동안은 '미확인'으로 남아요.</Text>
+      <Text style={s.caption}>화면을 끄거나 다른 앱을 열면 그동안은 ‘미확인’으로 남아요.</Text>
       <Text style={s.caption}>공도에서는 교통 법규와 제한속도를 지켜 주세요.</Text>
       <Pressable accessibilityRole="switch" accessibilityLabel="정밀 궤적 보관"
         accessibilityState={{ checked: trace ?? false, disabled: trace == null || saving }}

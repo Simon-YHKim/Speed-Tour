@@ -6,6 +6,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { act } from 'react';
 import { AppState, Linking, StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
+import Explore from '@/app/(tabs)/explore';
 import Settings from '@/app/(tabs)/settings';
 import Guide from '@/app/guide/[id]';
 import Permissions from '@/app/permissions';
@@ -15,6 +16,7 @@ import { closeVisitAlert, ensureChannel } from '@/adapters/notifications';
 import { getWindingCourse } from '@/data/winding';
 import { hasActiveSession, readPreferences, readVisit, writeDisplay } from '@/storage/proximity';
 import { writeTracePreference } from '@/storage/tracePreference';
+import { useSaved } from '@/storage/useSaved';
 import { color } from '@/theme';
 
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
@@ -34,6 +36,7 @@ jest.mock('@/adapters/geofence', () => ({ configureNearby: jest.fn(), refreshReg
 jest.mock('@/adapters/notifications', () => ({ ensureChannel: jest.fn(), closeVisitAlert: jest.fn() }));
 jest.mock('@/storage/proximity', () => ({ readPreferences: jest.fn(), writeDisplay: jest.fn(), hasActiveSession: jest.fn(), readVisit: jest.fn() }));
 jest.mock('@/storage/tracePreference', () => ({ writeTracePreference: jest.fn() }));
+jest.mock('@/storage/useSaved', () => ({ useSaved: jest.fn() }));
 
 const grant = { granted: true, canAskAgain: true, status: 'granted', android: {accuracy: 'fine'} };
 const denied = { granted: false, canAskAgain: true, status: 'denied' };
@@ -60,6 +63,7 @@ beforeEach(() => {
   readPreferences.mockResolvedValue({ near_enabled: 0, radius_m: 1000, trace_enabled: 0, private_notification: 1 });
   readVisit.mockResolvedValue({ visit_seq: 3, occupancy: 'inside', updated_at_utc_ms: 10000 });
   hasActiveSession.mockResolvedValue(false);
+  useSaved.mockReturnValue({ tripId: null });
 });
 afterEach(async () => { await act(async () => root.unmount()); AppState.currentState = originalState; jest.restoreAllMocks(); });
 
@@ -167,4 +171,40 @@ it('waits for a real fresh fix, rotates by relative bearing, and exposes ready o
   await act(async () => receive(fix(0)));
   await click('와인딩 준비로');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/ready', params: { id: 'SS1', direction: 'AB' } });
+});
+
+// About 0.5 km north-west of the Misiryeong old road entry (38.21975, 128.407737).
+const nearMisiryeong = { coords: { latitude: 38.2232, longitude: 128.4035 }, mocked: false };
+const remount = () => act(async () => { root.unmount(); root = createRoot(); });
+const label = prefix => root.container.queryAll(n => typeof n.props.accessibilityLabel === 'string'
+  && n.props.accessibilityLabel.startsWith(prefix))[0];
+
+it('shows the straight-line distance and direction to the entry, the course and a sun line on G07', async () => {
+  Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
+  await render(Venue);
+  expect(text('진입점까지 직선')).not.toHaveLength(0);
+  expect(text('533 m · 남동쪽')).not.toHaveLength(0);
+  expect(text('강원 인제·고성 · 11.8 km')).not.toHaveLength(0);
+  expect(text('SUN')).not.toHaveLength(0);
+  Location.getLastKnownPositionAsync.mockResolvedValue(null);
+  await remount();
+  await render(Venue);
+  expect(text('— · 위치 없음')).not.toHaveLength(0);
+});
+
+it('offers today’s pass and, only while nearby alerts are off, a card that opens G02', async () => {
+  Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
+  await render(Explore);
+  expect(label('오늘의 고갯길, 미시령 옛길')).toBeDefined();
+  await click('알림 켜기');
+  expect(router.push).toHaveBeenCalledWith('/permissions');
+  await act(async () => label('오늘의 고갯길').props.onClick());
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]', params: { id: 'SS1' } });
+
+  readPreferences.mockResolvedValue({ near_enabled: 1, radius_m: 1000, trace_enabled: 0, private_notification: 1 });
+  Location.getLastKnownPositionAsync.mockResolvedValue(null);
+  await remount();
+  await render(Explore);
+  expect(button('알림 켜기')).toBeUndefined();
+  expect(label('오늘의 고갯길')).toBeUndefined();
 });

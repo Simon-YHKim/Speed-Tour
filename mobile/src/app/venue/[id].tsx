@@ -79,7 +79,7 @@ export default function VenueAlert() {
     {verified?.active && <Text style={s.note}>기록 중인 주행이 있어요. 주행 복구 화면에서 먼저 확인하세요.</Text>}
     {!!message && <Text style={s.note} accessibilityRole="alert">{message}</Text>}
     <View style={s.choices}>
-      <CatalogOption label={canMute ? '이번 방문 알림 닫기' : '알림 닫기 · 방문 중에만'} disabled={!canMute} onPress={() => void closeVisit()} />
+      <CatalogOption label="이번 방문 알림 닫기" disabledLabel="이번 방문 알림 닫기 · 방문 중에만" disabled={!canMute} onPress={() => void closeVisit()} />
       <CatalogOption label="알림 설정" onPress={() => router.push('/settings')} />
       <CatalogOption label="돌아가기" onPress={() => router.replace('/nearby')} />
     </View>

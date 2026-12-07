@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { ActionButton } from '@/ui/ActionButton';
+import { SunLine } from '@/ui/SunLine';
 import { endpointStatus, isBrowseOnly, selectDirection } from '@/winding/catalog';
 import { CourseMap } from '@/winding/CourseMap';
 import { Fact, MissingCourse, s, useCourseParams, WindingPage } from '@/winding/WindingPage';
@@ -35,6 +36,7 @@ export default function WindingBriefing() {
     </View>
     <Text style={s.body}>{course.summary}</Text>
     {!browse && <Text style={s.caption}>드라이브 일지에 경과·이동·정차 시간을 기록해요.</Text>}
+    <SunLine at={trip.entry} />
     <Text style={s.caption}>공도에서는 교통 법규와 제한속도를 지켜 주세요.</Text>
     <View style={s.panel}>
       <Text style={s.accent}>자료 출처</Text>

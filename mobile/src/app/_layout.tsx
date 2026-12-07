@@ -1,3 +1,4 @@
+import '@/adapters/geofence';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -7,6 +8,7 @@ import { Platform, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fonts } from '@/kit';
+import { NearbyRuntime } from '@/proximity/NearbyRuntime';
 import { getDatabase, StorageError } from '@/storage/database';
 import { color, font, space } from '@/theme';
 
@@ -38,6 +40,7 @@ export default function RootLayout() {
     <>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.base } }} />
+      <NearbyRuntime />
       {storageWarning && (
         <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.notice}>
           <Text accessibilityRole="alert" style={styles.message}>

@@ -10,6 +10,8 @@ import { getActiveSession } from './sessions';
 
 jest.mock('expo-router', () => ({ Redirect: jest.fn(() => null), router: { push: jest.fn() }, Stack: 'Stack' }));
 jest.mock('./sessions', () => ({ getActiveSession: jest.fn(async () => null) }));
+jest.mock('@/adapters/geofence', () => ({}));
+jest.mock('@/proximity/NearbyRuntime', () => ({ NearbyRuntime: () => null }));
 jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemAsync: jest.fn(), setItemAsync: jest.fn() } }));
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image', () => ({ Image: 'Image' }));

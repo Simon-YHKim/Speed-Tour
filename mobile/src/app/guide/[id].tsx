@@ -1,5 +1,67 @@
-import { Placeholder } from '@/ui/Placeholder';
+import * as Location from 'expo-location';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { bearingDegrees, compass8, haversineKm } from '@/geo/nearby';
+import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
+import { color, space } from '@/theme';
+import { ActionButton } from '@/ui/ActionButton';
+import { CatalogOption } from '@/ui/CatalogOption';
+import { formatDistance, isBrowseOnly, selectDirection } from '@/winding/catalog';
+import { useCourseParams } from '@/winding/WindingPage';
+import { isFreshFix, useWindingLocation } from '@/winding/useWindingLocation';
+
+function useHeading(enabled: boolean) {
+  const [degrees, setDegrees] = useState<number | null>(null);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    let sub: Location.LocationSubscription | undefined;
+    setDegrees(null);
+    if (enabled) void Location.watchHeadingAsync(h => {
+      if (!active) return;
+      const value = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
+      setDegrees(h.accuracy > 0 && value >= 0 && value < 360 ? value : null);
+    }, () => { if (active) setDegrees(null); }).then(result => {
+      if (active) sub = result;
+      else result.remove();
+    }).catch(() => { if (active) setDegrees(null); });
+    return () => { active = false; sub?.remove(); };
+  }, [enabled]));
+  return degrees;
+}
 
 export default function EntryGuide() {
-  return <Placeholder section="GUIDE" screenId="G08" title="진입점 길안내" note="방향 화살표와 직선거리 안내는 S7에서 열려요." back />;
+  const { course, direction } = useCourseParams();
+  const { fix } = useWindingLocation();
+  const trip = course ? selectDirection(course, direction) : null;
+  const target = trip?.entry;
+  const point = fix && isFreshFix(fix) ? { lat: fix.coords.latitude, lon: fix.coords.longitude } : null;
+  const heading = useHeading(!!point && !!target);
+  const distance = point && target ? haversineKm(point, target) : null;
+  const bearing = point && target ? bearingDegrees(point, target) : null;
+  const arrived = distance !== null && distance <= 0.150;
+  return <NearbyPage section="APPROACH" footer={<>
+    {arrived && course && !isBrowseOnly(course) && trip && <ActionButton label="와인딩 준비로"
+      onPress={() => { if (isFreshFix(fix)) router.push({ pathname: '/winding/[id]/ready', params: trip.params }); }} />}
+    <ActionButton label="지도 다시 보기" variant="secondary" onPress={() => router.replace('/nearby')} />
+  </>}>
+    <Text style={s.caption}>{course?.name ?? '코스 미확인'}</Text>
+    <Text accessibilityRole="header" style={s.title}>진입점으로 이동</Text>
+    <View style={styles.instrument}>
+      <Text style={s.caption}>{heading === null ? '북쪽 기준' : '기기 방향 기준'}</Text>
+      <Text accessible accessibilityLabel={bearing === null ? '방향 미확인' : `진입점은 ${compass8(bearing)}쪽`}
+        style={[styles.arrow, { transform: [{ rotate: `${(360 + (bearing ?? 0) - (heading ?? 0)) % 360}deg` }] }]}>
+        {bearing === null ? '—' : '↑'}
+      </Text>
+      <Text style={s.name}>{distance === null ? '—' : formatDistance(distance)} · 직선거리</Text>
+    </View>
+    <Row label="진입점" value={target?.label ?? '지점 미확인'} />
+    <Row label="좌표 출처" value={course?.credit ?? '자료 없음'} />
+    <Text style={s.note}>{!target ? '확인된 진입점이 없어요.' : !point ? '신호 대기' : arrived ? '도착 후보 · 진입점을 확인하세요.' : '진입점까지의 직선 방향입니다.'}</Text>
+    <CatalogOption label="위치 사용" onPress={() => router.push('/permissions')} />
+  </NearbyPage>;
 }
+const styles = StyleSheet.create({
+  instrument: { alignItems: 'center', backgroundColor: color.panel, padding: space.lg, borderLeftWidth: 3, borderColor: color.shared },
+  arrow: { textAlign: 'center', textAlignVertical: 'center', color: color.shared, fontSize: 74, height: 102, width: 102 },
+});

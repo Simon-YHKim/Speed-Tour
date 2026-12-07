@@ -69,7 +69,11 @@ export default function Nearby() {
             {!fix && <Text style={styles.note}>현재 위치 기준 거리 — · 신호 대기</Text>}
             {!!location.message && <Text accessibilityLiveRegion="polite" style={styles.note}>{location.message}</Text>}
             <View style={styles.actions}>
-              <ActionButton label="현재 위치로 찾기" onPress={location.find} forward={false} />
+              <ActionButton label="현재 위치로 찾기" forward={false} onPress={() => {
+                // A GPS search replaces the chosen entry point; it must not linger as a silent fallback.
+                setManual(null);
+                location.find();
+              }} />
               <ActionButton label="지역 선택" variant="secondary" onPress={() => setChoosingCenter(true)} />
             </View>
           </View>

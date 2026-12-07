@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,22 +7,29 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import winding from '@/data/generated/winding.json';
 import { art } from '@/kit';
 import { completeStart, hasCompletedStart } from '@/storage/firstRun';
+import { getActiveSession } from '@/storage/sessions';
 import { color, font, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
 
-type StartState = 'loading' | 'first' | 'saving' | 'complete' | 'read-error' | 'save-error';
+type StartState = 'loading' | 'first' | 'returning' | 'saving' | 'complete' | 'read-error' | 'save-error';
 
 export default function Start() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wide = width > height || width >= 720;
   const [state, setState] = useState<StartState>('loading');
+  const [recoverable, setRecoverable] = useState(false);
 
   useEffect(() => {
     let active = true;
-    hasCompletedStart().then(
-      (complete) => { if (active) setState(complete ? 'complete' : 'first'); },
+    Promise.all([hasCompletedStart(), getActiveSession().catch(() => null)]).then(
+      ([complete, session]) => {
+        if (!active) return;
+        const road = session?.mode === 'road';
+        setRecoverable(road);
+        setState(complete ? (road ? 'returning' : 'complete') : 'first');
+      },
       () => { if (active) setState('read-error'); },
     );
     return () => { active = false; };
@@ -63,13 +70,16 @@ export default function Start() {
           <Eyebrow>드라이브 카드</Eyebrow>
           <Title>오늘은 어떤 길로 갈까요?</Title>
           <Row label="카탈로그" value={`와인딩 ${winding.venues.length}곳 · 기기에 저장됨`} />
-          <Row label="세션 상태" value="대기" />
+          <Row label="세션 상태" value={recoverable ? '기록 보존됨' : '대기'} />
+          {recoverable && <ActionButton label="주행 기록 복구" onPress={() => router.push('/recovery')} />}
         </View>
       </View>
       {warning && <Text accessibilityRole="alert" style={styles.warning}>{warning}</Text>}
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.lg }]}>
         {warning ? (
           <ActionButton label="저장 없이 둘러보기" onPress={() => setState('complete')} />
+        ) : state === 'returning' ? (
+          <ActionButton label="둘러보기" onPress={() => setState('complete')} />
         ) : (
           <ActionButton label={state === 'saving' ? '저장 중…' : '시작하기'} disabled={state === 'saving'} onPress={start} />
         )}

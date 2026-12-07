@@ -1,13 +1,15 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'test-renderer';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Storage as store } from 'expo-sqlite/kv-store';
 
 import RootLayout from '@/app/_layout';
 import Start from '@/app/index';
 import * as database from './database';
+import { getActiveSession } from './sessions';
 
-jest.mock('expo-router', () => ({ Redirect: jest.fn(() => null), Stack: 'Stack' }));
+jest.mock('expo-router', () => ({ Redirect: jest.fn(() => null), router: { push: jest.fn() }, Stack: 'Stack' }));
+jest.mock('./sessions', () => ({ getActiveSession: jest.fn(async () => null) }));
 jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemAsync: jest.fn(), setItemAsync: jest.fn() } }));
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image', () => ({ Image: 'Image' }));
@@ -30,6 +32,15 @@ afterEach(async () => {
 function button(label: string) {
   return root.container.queryAll((node) => node.props.accessibilityLabel === label && !!node.props.onClick)[0];
 }
+
+it('offers recovery for a returning driver with an active road journal', async () => {
+  jest.mocked(store.getItemAsync).mockResolvedValue('1');
+  jest.mocked(getActiveSession).mockResolvedValueOnce({ mode: 'road' } as NonNullable<Awaited<ReturnType<typeof getActiveSession>>>);
+  await act(async () => root.render(<Start />));
+  expect(Redirect).not.toHaveBeenCalled();
+  await act(async () => button('주행 기록 복구').props.onClick());
+  expect(router.push).toHaveBeenCalledWith('/recovery');
+});
 
 it('waits for the first tap to persist before navigating, then skips G01 on relaunch', async () => {
   const values = new Map<string, string>();

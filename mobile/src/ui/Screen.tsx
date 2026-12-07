@@ -28,9 +28,9 @@ export function Screen({ children, winding = false }: { children: ReactNode; win
 }
 
 /** Yellow display heading with a dashed track and a rule underneath, e.g. MODE SELECT. */
-export function SectionTitle({ children, winding = false }: { children: string; winding?: boolean }) {
+export function SectionTitle({ children, winding = false, compact = false }: { children: string; winding?: boolean; compact?: boolean }) {
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, compact && { marginTop: space.xs, paddingBottom: space.xs }]}>
       <Text style={[styles.sectionText, winding && { color: color.winding }]} accessibilityRole="header">
         {children}
       </Text>

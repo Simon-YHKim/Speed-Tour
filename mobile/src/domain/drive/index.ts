@@ -1,0 +1,138 @@
+import { haversineKm, type Coordinate } from '@/geo/nearby';
+import { DriveRoute, ForwardCoverage } from './route';
+
+export type Activity = 'moving' | 'stopped' | 'unknown';
+export type Totals = { elapsedMs: number; movingMs: number; stoppedMs: number; unknownMs: number; lapCount: 0 };
+export const emptyTotals = (): Totals => ({ elapsedMs: 0, movingMs: 0, stoppedMs: 0, unknownMs: 0, lapCount: 0 });
+export const maxGapMs = 5000;
+
+export function addInterval(totals: Totals, state: Activity, from: number, to: number): Totals {
+  const ms = Math.round(to) - Math.round(from);
+  if (!Number.isSafeInteger(ms) || ms < 0) throw new Error('Invalid drive interval');
+  const key = `${state}Ms` as const;
+  return { ...totals, elapsedMs: totals.elapsedMs + ms, [key]: totals[key] + ms };
+}
+
+export type Fix = Coordinate & {
+  utcMs: number; tick: number; accuracy: number | null; speed: number | null; source: 'device' | 'demo';
+};
+export type Observation = Omit<Fix, 'tick'>;
+type LocationSample = {
+  timestamp: number; mocked?: boolean;
+  coords: { latitude: number; longitude: number; accuracy: number | null; speed: number | null };
+};
+export function normalizeLocation(sample: LocationSample): Observation {
+  const { latitude: lat, longitude: lon, accuracy, speed } = sample.coords;
+  return { lat, lon, accuracy, speed, utcMs: Math.round(sample.timestamp), source: sample.mocked ? 'demo' : 'device' };
+}
+export type DriveSummary = { totals: Totals; distanceM: number; complete: boolean };
+export type Signal = 'waiting' | 'device' | 'offRoute' | 'demo';
+
+export function goodPosition(fix: Fix) {
+  return fix.source === 'device' && fix.accuracy !== null && fix.accuracy >= 0 && fix.accuracy <= 15 &&
+    Math.abs(fix.lat) <= 90 && Math.abs(fix.lon) <= 180;
+}
+
+export function speedKmh(speed: number | null) {
+  return speed !== null && Number.isFinite(speed) && speed >= 0 ? Math.round(speed * 3.6) : null;
+}
+
+/** The committed cursor follows observations. Display/checkpoint tails are previews so delayed
+ * observations can still resolve them. Commands alone seal an unobserved tail. */
+export class DriveRecorder {
+  private previous: Fix | null = null;
+  private activity: Activity = 'unknown';
+  private candidate: { state: Activity; since: number } | null = null;
+  private progress: number | null = null;
+  private matched: number | null = null;
+  private readonly coverage = new ForwardCoverage();
+  private nearExit = 0;
+  private signal: Signal = 'waiting';
+  private lastFixUtcMs: number | null = null;
+  paused = false;
+
+  constructor(private cursor: number, private summary: DriveSummary, readonly route: DriveRoute) {}
+
+  disconnect(tick: number) {
+    this.summary = this.at(tick);
+    this.cursor = Math.max(this.cursor, tick);
+    this.previous = null;
+    this.candidate = null;
+    this.activity = 'unknown';
+    this.matched = null;
+    this.nearExit = 0;
+    this.signal = 'waiting';
+  }
+
+  setPaused(paused: boolean, tick: number) {
+    this.disconnect(tick);
+    this.paused = paused;
+  }
+
+  private at(tick: number): DriveSummary {
+    return { ...this.summary, totals: addInterval(this.summary.totals, this.paused ? 'stopped' : 'unknown',
+      this.cursor, Math.max(this.cursor, tick)) };
+  }
+
+  observe(fix: Fix) {
+    if (this.paused || !Number.isSafeInteger(fix.tick) || !Number.isSafeInteger(fix.utcMs)) return;
+    if (fix.tick < this.cursor) {
+      this.disconnect(this.cursor);
+      return;
+    }
+    if (fix.tick === this.previous?.tick) return;
+    const previous = this.previous;
+    const good = goodPosition(fix);
+    const adjacent = previous !== null && good && goodPosition(previous) && fix.tick - previous.tick <= maxGapMs;
+    const speed = speedKmh(fix.speed) !== null ? fix.speed : null;
+    const timed = adjacent && speed !== null && speedKmh(previous.speed) !== null;
+    if (!timed) {
+      this.candidate = null;
+      this.activity = 'unknown';
+    }
+    let totals = addInterval(this.summary.totals, this.activity, this.cursor, fix.tick);
+    const next = good && speed !== null ? (speed >= 1.5 ? 'moving' : speed <= 0.8 ? 'stopped' : null) : null;
+    if (next && next !== this.activity) {
+      if (this.candidate?.state !== next) this.candidate = { state: next, since: fix.tick };
+      const span = fix.tick - this.candidate.since;
+      if (span >= (next === 'moving' ? 3000 : 5000)) {
+        const oldKey = `${this.activity}Ms` as const;
+        const newKey = `${next}Ms` as const;
+        totals = { ...totals, [oldKey]: totals[oldKey] - span, [newKey]: totals[newKey] + span };
+        this.activity = next;
+        this.candidate = null;
+      }
+    } else this.candidate = null;
+
+    const stepM = adjacent ? haversineKm(previous, fix) * 1000 : 0;
+    this.summary = { ...this.summary, totals, distanceM: this.summary.distanceM + stepM };
+    const along = good ? this.route.match(fix) : null;
+    if (!adjacent) this.nearExit = 0;
+    const advance = adjacent && this.matched !== null && along !== null ? along - this.matched : 0;
+    // Ignore projection jumps at switchbacks and never credit the distance across a gap.
+    if (advance > 0 && along !== null && this.matched !== null && advance * this.route.lengthM <= stepM + 30) {
+      this.coverage.add(this.matched, along);
+    }
+    const atExit = along !== null && along >= 0.9 && this.coverage.fraction >= 0.9 - 1e-9 &&
+      advance >= 0 && this.route.exit && haversineKm(fix, this.route.exit) <= 0.030;
+    this.nearExit = atExit ? this.nearExit + 1 : 0;
+    if (along !== null) this.progress = along;
+    this.matched = along;
+    this.signal = fix.source === 'demo' ? 'demo' : !good || speed === null ? 'waiting' :
+      along === null && this.route.lengthM > 0 ? 'offRoute' : 'device';
+    if (good) this.lastFixUtcMs = fix.utcMs;
+    this.previous = fix;
+    this.cursor = fix.tick;
+  }
+
+  snapshot(tick: number) {
+    const fresh = this.previous !== null && tick - this.previous.tick <= maxGapMs;
+    const position = fresh && this.previous && goodPosition(this.previous) ? this.previous : null;
+    return { ...this.at(tick), paused: this.paused, progress: this.progress,
+      matched: !!fresh && this.matched !== null, suggestEnd: !!fresh && this.nearExit >= 2,
+      position: position ? { lat: position.lat, lon: position.lon } : null,
+      speed: position ? speedKmh(position.speed) : null, signal: fresh ? this.signal : 'waiting' as Signal,
+      activity: this.paused ? 'stopped' as const : fresh ? this.activity : 'unknown' as const,
+      lastFixUtcMs: this.lastFixUtcMs };
+  }
+}

@@ -1,0 +1,35 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { drive } from './controller';
+
+export function useDrive() {
+  return useSyncExternalStore(drive.subscribe, drive.getSnapshot, drive.getSnapshot);
+}
+
+export function useDriveAction() {
+  const lock = useRef(false);
+  const mounted = useRef(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  async function run(action: () => Promise<void>, failure: string) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    try { await action(); }
+    catch { if (mounted.current) setError(failure); }
+    finally {
+      lock.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+  return { run, busy, error };
+}
+
+export function duration(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+}

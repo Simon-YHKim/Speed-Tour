@@ -55,7 +55,7 @@ export function projectLocal(origin: Coordinate, point: Coordinate) {
 }
 
 // A road can pass through the search circle even when both vertices are outside it.
-function nearestOnSegment(center: Coordinate, start: Coordinate, end: Coordinate): Coordinate {
+export function nearestOnSegment(center: Coordinate, start: Coordinate, end: Coordinate): Coordinate {
   const line = projectLocal(start, end);
   const offset = projectLocal(start, center);
   const length2 = line.x ** 2 + line.y ** 2;

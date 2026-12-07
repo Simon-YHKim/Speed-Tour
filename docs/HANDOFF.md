@@ -4,7 +4,26 @@
 
 **목적**: 드라이브를 떠나고 싶을 때 근처 고갯길로 '유혹'하는 개인용 Android 앱. 디자인 키트 v2.1(`_source/`)을 기준으로 1차 24화면을 구현한다.
 
-## Latest — 2026-12-07 22:37 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+## Latest — 2026-12-07 23:05 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**목표(/goal)**: 1차 범위를 끝까지 구현하고 GitHub `Simon-YHKim/Speed-Tour`에 푸시 → PR → CI 초록 → 머지 → Release(APK 첨부)까지 (DECISIONS 22:58).
+
+**지금까지**
+- 라우팅 변경(DECISIONS 22:46): 벤더 구분 없이 용도별 배정. Codex Astra xhigh = 설계·복잡·UI, Sol = 일상 구현. 1차 리뷰는 작성자와 다른 벤더(Codex 코드 → Gemini Hydrogen). /vibe 플래너가 Codex를 막아서 사용자 승인 예외로 `codex exec -s workspace-write`를 직접 쓴다(증빙 조작 없음).
+- git 도입: main `b5c0a41` 기준선, 작업 브랜치 `feat/s3-explore`. 작업자는 `E:/st-wt/<slice>` 워크트리(node_modules는 정션 공유)에서 미커밋으로 끝내고, Claude가 검토·verify·리뷰 후 커밋·머지한다.
+- CI: `.github/workflows/verify.yml`(Node 24, Python 3.12, `npx expo customize tsconfig.json`으로 typed routes 생성 후 `npm run verify`).
+- 라우트 지도 고정 + 남은 화면 전부 자리표시 라우트(DECISIONS 23:05 부근). G10(2차)로 가는 행동은 W03 '자료만 보기'로.
+- S3a 머지: 키트 SQL v1~v3을 `generated/migrations.json`으로 생성해 앱이 순서대로 적용(외래키·busy_timeout·WAL, v3 초과 거부), 최초 실행 플래그는 `expo-sqlite/kv-store`(스키마 무변경). verify: Jest 17 · Python 15. Gemini Hydrogen 리뷰 NO_FINDINGS.
+
+**다음 1개**: S3b(G04 주변 지도, Codex 작업 중) 검토·머지 → S3c(G05·G06, Sol)와 S4(W01–W04, Astra) 병렬 발주.
+
+**막힌 것**
+- 없음. 발주서 S3c·S4·S5·S6·S7은 스크래치 `codex/brief-*.md`에 작성됨(세션 스크래치라 휘발성 — 머지 후 필요하면 다시 쓴다).
+
+### 메모
+- 루트에 출처 미상의 `AGENTS.md`(CLAUDE.md와 바이트 동일, 22:55 생성)가 있다. 원본 중복이라 커밋하지 않고 그대로 뒀다.
+
+## 2026-12-07 22:37 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
 
 **지금까지**
 - S1.5 검증 게이트: jest-expo·ESLint(flat, eslint-config-expo) 설치, `mobile/src/data/route.ts` 디코더를 TDD로 작성(파이썬 `decode_route`와 같은 알고리즘, 54곳 전체가 키트 좌표와 비트 단위로 일치하는 테스트 포함). `cd mobile; npm run verify` = tsc + lint + jest 4/4 + 파이썬 11/11, 종료코드 0.

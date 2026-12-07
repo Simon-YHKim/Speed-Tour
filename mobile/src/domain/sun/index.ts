@@ -25,6 +25,9 @@ const RAD = Math.PI / 180;
 const DAY_MS = 86_400_000;
 const STEP_MS = 10 * 60_000;
 const WINDOW_MS = 36 * 60 * 60_000;
+/** Within this many degrees of a threshold, a 10-minute step is rescanned minute by minute. */
+const GRAZE_DEG = 0.05;
+const GRAZE_STEP_MS = 60_000;
 
 function solar(ms: number) {
   const t = (ms / DAY_MS + 2440587.5 - 2451545) / 36525;
@@ -59,21 +62,30 @@ export function solarElevation({ lat, lon }: LatLon, ms: number) {
 /** First time after `from` when the elevation passes `threshold` going up ('rising') or down. */
 export function nextCrossing(at: LatLon, from: number, threshold: number, direction: 'rising' | 'setting') {
   const above = (ms: number) => solarElevation(at, ms) >= threshold;
+  const crossing = (low: number, high: number, isAbove: boolean) => {
+    while (high - low > 5_000) {
+      const mid = (low + high) / 2;
+      if (above(mid) === isAbove) high = mid; else low = mid;
+    }
+    return Math.round(high);
+  };
   let previous = from;
-  let wasAbove = above(from);
+  let before = solarElevation(at, from);
   for (let ms = from + STEP_MS; ms <= from + WINDOW_MS; ms += STEP_MS) {
-    const isAbove = above(ms);
-    if (isAbove !== wasAbove && isAbove === (direction === 'rising')) {
-      let low = previous;
-      let high = ms;
-      while (high - low > 5_000) {
-        const mid = (low + high) / 2;
-        if (above(mid) === isAbove) high = mid; else low = mid;
-      }
-      return Math.round(high);
+    const after = solarElevation(at, ms);
+    // Near the poles the sun can graze the threshold and turn back inside one step: look closer there.
+    const grazing = (before >= threshold) === (after >= threshold)
+      && Math.min(Math.abs(before - threshold), Math.abs(after - threshold)) < GRAZE_DEG;
+    let low = previous;
+    let lowAbove = before >= threshold;
+    for (let point = grazing ? previous + GRAZE_STEP_MS : ms; point <= ms; point += grazing ? GRAZE_STEP_MS : STEP_MS) {
+      const pointAbove = point === ms ? after >= threshold : above(point);
+      if (pointAbove !== lowAbove && pointAbove === (direction === 'rising')) return crossing(low, point, pointAbove);
+      low = point;
+      lowAbove = pointAbove;
     }
     previous = ms;
-    wasAbove = isAbove;
+    before = after;
   }
   return null;
 }

@@ -55,6 +55,12 @@ describe('high-latitude turn-arounds (Gemini Carbon review)', () => {
     expect(state.next?.kind).toBe('sunrise');
   });
 
+  it('finds a sunrise that grazes the horizon for under ten minutes, whatever minute the search starts (67.395° N)', () => {
+    const day = Date.parse('2026-12-21T00:00:00Z');
+    const hits = Array.from({ length: 10 }, (_, k) => nextCrossing({ lat: 67.395, lon: 0 }, day + k * 60_000, HORIZON, 'rising'));
+    expect(hits.every(hit => hit !== null && Math.abs(hit - hits[0]!) < 60_000)).toBe(true);
+  });
+
   it('leaves out a sunset that is a day away (65.8° N)', () => {
     const now = Date.parse('2026-06-24T15:00:00Z');
     const state = sunState({ lat: 65.8, lon: 0 }, now);

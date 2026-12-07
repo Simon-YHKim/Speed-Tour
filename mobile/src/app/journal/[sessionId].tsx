@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { Text } from 'react-native';
 
+import { AdSlot } from '@/ads/AdSlot';
 import { ConfirmDeletion } from '@/features/journal/ConfirmDeletion';
 import { JournalNote } from '@/features/journal/JournalNote';
 import { JournalLoadError, JournalPage } from '@/features/journal/JournalPage';
@@ -49,6 +50,7 @@ export default function JournalDetail() {
       <JournalTrace journal={data.journal} route={course?.route ?? emptyRoute} refresh={reload} />
       <ConfirmDeletion target="기록" message="시간과 거리, 메모, 정밀 궤적을 기기에서 함께 지웁니다."
         remove={async () => { await deleteJournal(sessionId); router.dismissTo('/records'); }} />
+      <AdSlot placement="journal" />
     </>}
   </JournalPage>;
 }

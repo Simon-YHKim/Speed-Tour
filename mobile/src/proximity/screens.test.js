@@ -87,6 +87,7 @@ it('asks for notifications before always-location, only after opting in with a r
 });
 it('keeps trace and display changes independent and routes first-time enablement to G02', async () => {
   await render(Settings);
+  expect(root.container.queryAll(node => node.props.accessibilityRole === 'switch')).toHaveLength(0);
   await click('500 m');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/permissions', params: { radius: '500' } });
   await click('정밀 경로 보관, 꺼짐');

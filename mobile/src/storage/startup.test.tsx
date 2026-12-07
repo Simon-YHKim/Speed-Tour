@@ -8,7 +8,7 @@ import Start from '@/app/index';
 import * as database from './database';
 import { getActiveSession } from './sessions';
 
-jest.mock('expo-router', () => ({ Redirect: jest.fn(() => null), router: { push: jest.fn() }, Stack: 'Stack' }));
+jest.mock('expo-router', () => ({ Redirect: jest.fn(() => null), router: { push: jest.fn() }, Stack: 'Stack', usePathname: () => '/' }));
 jest.mock('./sessions', () => ({ getActiveSession: jest.fn(async () => null) }));
 jest.mock('@/adapters/geofence', () => ({}));
 jest.mock('@/proximity/NearbyRuntime', () => ({ NearbyRuntime: () => null }));

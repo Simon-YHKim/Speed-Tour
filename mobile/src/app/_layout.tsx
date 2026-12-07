@@ -1,6 +1,6 @@
 import '@/adapters/geofence';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fonts } from '@/kit';
 import { NearbyRuntime } from '@/proximity/NearbyRuntime';
 import { getDatabase, StorageError } from '@/storage/database';
+import { trackScreen } from '@/telemetry';
 import { color, font, space } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -17,6 +18,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
   const [storageWarning, setStorageWarning] = useState('');
+  const pathname = usePathname();
+
+  useEffect(() => { trackScreen(pathname); }, [pathname]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;

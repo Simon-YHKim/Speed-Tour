@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { passArt } from '@/art';
-import { passLight } from '@/domain/sun/copy';
+import { passLight, sunLine } from '@/domain/sun/copy';
 import { RADIUS_KM } from '@/geo/nearby';
 import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
 import { art } from '@/kit';
@@ -38,6 +38,7 @@ export default function ModeSelect() {
   const today = trip ?? nearest?.course;
   const basis = trip ? '이번 목적지' : nearest?.distanceKm != null ? `가까운 고갯길 · ${formatDistance(nearest.distanceKm)}` : '';
   const sun = useSun(today?.entry ?? position ?? ART_FALLBACK);
+  const todaySun = today?.entry && sun ? sunLine(sun.state, sun.now) : null;
 
   return (
     <Screen>
@@ -48,7 +49,7 @@ export default function ModeSelect() {
         {today && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`오늘의 고갯길, ${today.name}, ${basis}`}
+            accessibilityLabel={[`오늘의 고갯길, ${today.name}`, basis, todaySun].filter(Boolean).join(', ')}
             onPress={() => router.push({ pathname: '/winding/[id]', params: { id: today.id } })}
             style={({ pressed }) => [styles.panel, styles.today, pressed && styles.pressed]}
           >

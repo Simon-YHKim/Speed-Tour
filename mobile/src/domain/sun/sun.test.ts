@@ -1,3 +1,4 @@
+import { sunLine } from './copy';
 import { CIVIL_DUSK, GOLDEN_HOUR, HORIZON, nextCrossing, solarElevation, sunState } from './index';
 
 // Reference times from Wolfram|Alpha (queried 2026-12-08), minute precision.
@@ -36,6 +37,29 @@ describe('solar events', () => {
   it('returns null when the sun never crosses the threshold in the search window', () => {
     // Midsummer near the North Pole: the sun stays above the horizon all day.
     expect(nextCrossing({ lat: 89, lon: 0 }, Date.parse('2026-06-21T00:00:00Z'), HORIZON, 'setting')).toBeNull();
+  });
+});
+
+describe('high-latitude turn-arounds (Gemini Carbon review)', () => {
+  it('ends a winter-noon golden phase at sunset when the sun never reaches 6° (Reykjavik)', () => {
+    const now = Date.parse('2026-12-21T12:00:00Z');
+    const state = sunState({ lat: 64.15, lon: -21.94 }, now);
+    expect(state.phase).toBe('morningGolden');
+    expect(state.next?.kind).toBe('sunset');
+    expect(sunLine(state, now)).toContain('일몰까지');
+  });
+
+  it('ends a midsummer dusk at sunrise when it never gets dark (61.5° N)', () => {
+    const state = sunState({ lat: 61.5, lon: 24 }, Date.parse('2026-06-21T21:30:00Z'));
+    expect(state.phase).toBe('dusk');
+    expect(state.next?.kind).toBe('sunrise');
+  });
+
+  it('leaves out a sunset that is a day away (65.8° N)', () => {
+    const now = Date.parse('2026-06-24T15:00:00Z');
+    const state = sunState({ lat: 65.8, lon: 0 }, now);
+    expect(state.phase).toBe('day');
+    expect(sunLine(state, now)).toMatch(/^\d\d:\d\d부터 노을빛이에요$/);
   });
 });
 

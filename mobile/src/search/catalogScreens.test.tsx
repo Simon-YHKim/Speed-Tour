@@ -14,6 +14,7 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-location', () => ({
   getForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(async () => true),
   requestForegroundPermissionsAsync: jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () => ({

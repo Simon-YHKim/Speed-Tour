@@ -75,7 +75,7 @@ export default function VenueAlert() {
     <Row label="진입점까지 직선" value={away === null ? '— · 위치 없음'
       : `${formatDistance(away)}${bearing === null ? '' : ` · ${compass8(bearing)}쪽`}`} />
     <Row label="코스" value={`${course.region} · ${course.km === null ? '길이 미확인' : formatDistance(course.km)}`} />
-    <Row label="마지막 확인" value={visit ? new Date(visit.updated_at_utc_ms).toLocaleString('ko-KR') : verified ? '방문 시각 없음' : '확인 중'} />
+    <Row label="마지막 확인" value={visit ? new Date(visit.updated_at_utc_ms).toLocaleString('ko-KR') : verified ? '방문 시각 없음' : message ? '확인 불가' : '확인 중'} />
     {verified?.active && <Text style={s.note}>기록 중인 주행이 있어요. 주행 복구 화면에서 먼저 확인하세요.</Text>}
     {!!message && <Text style={s.note} accessibilityRole="alert">{message}</Text>}
     <View style={s.choices}>

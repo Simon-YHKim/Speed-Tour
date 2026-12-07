@@ -82,21 +82,25 @@ export function nextCrossing(at: LatLon, from: number, threshold: number, direct
 export function sunState(at: LatLon, now: number): SunState {
   const elevation = solarElevation(at, now);
   const rising = solarElevation(at, now + 60_000) > elevation;
-  const event = (kind: SunEventKind, threshold: number, direction: 'rising' | 'setting') => {
-    const time = nextCrossing(at, now, threshold, direction);
-    return time === null ? null : { kind, at: time };
+  // A phase ends at whichever edge of its band the sun reaches first. At mid latitudes that is the
+  // edge it is heading for; near the poles the sun can turn around inside a band.
+  const first = (...edges: [SunEventKind, number, 'rising' | 'setting'][]) => {
+    let best: SunState['next'] = null;
+    for (const [kind, threshold, direction] of edges) {
+      const time = nextCrossing(at, now, threshold, direction);
+      if (time !== null && (!best || time < best.at)) best = { kind, at: time };
+    }
+    return best;
   };
   const sunset = nextCrossing(at, now, HORIZON, 'setting');
-  if (elevation >= GOLDEN_HOUR) return { phase: 'day', elevation, next: event('goldenStart', GOLDEN_HOUR, 'setting'), sunset };
+  if (elevation >= GOLDEN_HOUR) return { phase: 'day', elevation, next: first(['goldenStart', GOLDEN_HOUR, 'setting']), sunset };
   if (elevation >= HORIZON) {
-    return rising
-      ? { phase: 'morningGolden', elevation, next: event('goldenEnd', GOLDEN_HOUR, 'rising'), sunset }
-      : { phase: 'eveningGolden', elevation, next: event('sunset', HORIZON, 'setting'), sunset };
+    const next = first(['goldenEnd', GOLDEN_HOUR, 'rising'], ['sunset', HORIZON, 'setting']);
+    return { phase: rising ? 'morningGolden' : 'eveningGolden', elevation, next, sunset };
   }
   if (elevation >= CIVIL_DUSK) {
-    return rising
-      ? { phase: 'dawn', elevation, next: event('sunrise', HORIZON, 'rising'), sunset }
-      : { phase: 'dusk', elevation, next: event('dark', CIVIL_DUSK, 'setting'), sunset };
+    const next = first(['sunrise', HORIZON, 'rising'], ['dark', CIVIL_DUSK, 'setting']);
+    return { phase: rising ? 'dawn' : 'dusk', elevation, next, sunset };
   }
-  return { phase: 'night', elevation, next: event('sunrise', HORIZON, 'rising'), sunset };
+  return { phase: 'night', elevation, next: first(['sunrise', HORIZON, 'rising']), sunset };
 }

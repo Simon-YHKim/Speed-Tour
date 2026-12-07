@@ -22,18 +22,20 @@ export function timeLeft(ms: number) {
 export function sunLine(state: SunState, now: number, clock: (ms: number) => string = localClock) {
   const next = state.next;
   if (!next) return null;
-  switch (state.phase) {
-    case 'day':
-      return state.sunset === null ? null : `${clock(next.at)}부터 노을빛, 일몰은 ${clock(state.sunset)}이에요`;
-    case 'eveningGolden':
+  // Worded by the event that ends the phase, so a polar turn-around still reads correctly.
+  switch (next.kind) {
+    case 'goldenStart':
+      // Only tonight's sunset: near the Arctic Circle the next one can be a day later.
+      return state.sunset !== null && state.sunset - next.at < 12 * 3_600_000
+        ? `${clock(next.at)}부터 노을빛, 일몰은 ${clock(state.sunset)}이에요`
+        : `${clock(next.at)}부터 노을빛이에요`;
+    case 'sunset':
       return `지금 노을빛 시간이에요 · 일몰까지 ${timeLeft(next.at - now)}`;
-    case 'dusk':
+    case 'dark':
       return `해가 졌어요 · 어두워지기까지 ${timeLeft(next.at - now)}`;
-    case 'night':
-      return `밤이에요 · 일출은 ${clock(next.at)}`;
-    case 'dawn':
-      return `새벽이에요 · 일출까지 ${timeLeft(next.at - now)}`;
-    case 'morningGolden':
+    case 'sunrise':
+      return state.phase === 'night' ? `밤이에요 · 일출은 ${clock(next.at)}` : `새벽이에요 · 일출까지 ${timeLeft(next.at - now)}`;
+    case 'goldenEnd':
       return `아침노을 시간이에요 · ${clock(next.at)}까지`;
   }
 }

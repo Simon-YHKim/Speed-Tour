@@ -18,7 +18,8 @@ export default function Permissions() {
   const alertUnavailable = busy ? '변경 중' : !values || !p ? '확인 중' : !p.services ? '기기 위치가 꺼져 있어요' :
     !p.precise ? '정밀 위치가 필요해요' : null;
   return <NearbyPage section="PERMISSIONS" footer={<>
-    <ActionButton label="둘러보기" variant="secondary" onPress={() => router.replace('/explore')} />
+    <ActionButton label="둘러보기" variant="secondary"
+      onPress={() => router.canGoBack() ? router.back() : router.replace('/explore')} />
     <ActionButton label="주변 코스 보기" variant="secondary" onPress={() => router.push('/nearby')} />
   </>}>
     <Text style={s.caption}>위치와 알림</Text>

@@ -14,7 +14,7 @@ import { useWindingLocation } from '@/winding/useWindingLocation';
 import { Choice, s } from '@/winding/WindingPage';
 
 /** Courses that allow a drive journal: the denominator of the collection line. */
-const journalCourses = listCourses(null).filter(({ course }) => !isBrowseOnly(course)).length;
+const journalIds = listCourses(null).flatMap(({ course }) => isBrowseOnly(course) ? [] : [course.id]);
 
 async function loadDriven() {
   return new Set((await listJournals()).flatMap(row => row.venue_id ? [row.venue_id] : []));
@@ -61,8 +61,8 @@ export default function WindingCourses() {
       contentContainerStyle={styles.list} extraData={driven}
       renderItem={({ item }) => <CourseRow {...item} driven={!!driven?.has(item.course.id)} />}
       ListHeaderComponent={<View style={styles.filters}>
-        {driven && <Text style={s.accent} accessibilityRole="summary">{driven.size
-          ? `일지 가능 ${journalCourses}곳 중 ${driven.size}곳의 일지를 남겼어요`
+        {driven && <Text style={s.accent} accessibilityRole="summary">{journalIds.some(id => driven.has(id))
+          ? `일지 가능 ${journalIds.length}곳 중 ${journalIds.filter(id => driven.has(id)).length}곳의 일지를 남겼어요`
           : '아직 일지를 남긴 고갯길이 없어요'}</Text>}
         <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel="코스 범위">
           <Choice label="근처" selected={nearby} disabled={!fix} onPress={() => setMode('nearby')} />

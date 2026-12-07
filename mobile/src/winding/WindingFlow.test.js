@@ -155,7 +155,8 @@ it('disables start when a cached device fix expires without further callbacks', 
 
 it('counts courses with a saved journal against the courses that allow one, and stamps them in the list', async () => {
   const journal = (id, venue) => ({ session_id: id, venue_id: venue, status: 'completed', has_trace: 0, trace_opted_in: 0 });
-  db.getAllAsync = jest.fn().mockResolvedValue([journal('a', 'SS1'), journal('b', 'SS1'), journal('c', 'X9')]);
+  // SS20 is browse-only now: its old journal keeps a stamp but does not count toward the 50.
+  db.getAllAsync = jest.fn().mockResolvedValue([journal('a', 'SS1'), journal('b', 'SS1'), journal('c', 'X9'), journal('d', 'SS20')]);
   await render(<List />);
   expect(root.container.queryAll(node => node.children.includes('일지 가능 50곳 중 2곳의 일지를 남겼어요'))).toHaveLength(1);
   const rows = root.container.queryAll(node => node.props.accessibilityRole === 'button'

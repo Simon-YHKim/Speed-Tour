@@ -21,7 +21,7 @@ import { color } from '@/theme';
 
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn() }, useLocalSearchParams: jest.fn(),
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) }, useLocalSearchParams: jest.fn(),
   useIsFocused: jest.fn(),
   useFocusEffect: effect => jest.requireActual('react').useEffect(effect, [effect]),
 }));
@@ -82,6 +82,11 @@ it('does not prompt on launch or resume after denial and exposes system settings
   expect(settings).toHaveBeenCalledTimes(1);
   await click('둘러보기');
   expect(router.replace).toHaveBeenCalledWith('/explore');
+  // Opened from a screen (home card, W04, settings): go back instead of stacking another tab navigator.
+  router.canGoBack.mockReturnValueOnce(true);
+  await click('둘러보기');
+  expect(router.back).toHaveBeenCalledTimes(1);
+  expect(router.replace).toHaveBeenCalledTimes(1);
 });
 it('asks for notifications before always-location, only after opting in with a radius', async () => {
   useLocalSearchParams.mockReturnValue({ radius: '3000' });
@@ -190,12 +195,25 @@ it('shows the straight-line distance and direction to the entry, the course and 
   await remount();
   await render(Venue);
   expect(text('— · 위치 없음')).not.toHaveLength(0);
+  // Only a recent fix counts: the read asks for one no older than 10 minutes.
+  expect(Location.getLastKnownPositionAsync).toHaveBeenLastCalledWith({ maxAge: 600000 });
+  Location.hasServicesEnabledAsync.mockResolvedValue(false);
+  Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
+  await remount();
+  await render(Venue);
+  expect(text('— · 위치 없음')).not.toHaveLength(0);
+});
+
+it('says the visit time could not be read when storage fails on G07', async () => {
+  readVisit.mockRejectedValue(new Error('locked'));
+  await render(Venue);
+  expect(text('확인 불가')).not.toHaveLength(0);
 });
 
 it('offers today’s pass and, only while nearby alerts are off, a card that opens G02', async () => {
   Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
   await render(Explore);
-  expect(label('오늘의 고갯길, 미시령 옛길')).toBeDefined();
+  expect(label('오늘의 고갯길, 미시령 옛길').props.accessibilityLabel).toMatch(/가까운 고갯길 · 499 m, .+/);
   await click('알림 켜기');
   expect(router.push).toHaveBeenCalledWith('/permissions');
   await act(async () => label('오늘의 고갯길').props.onClick());

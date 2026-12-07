@@ -3,6 +3,7 @@ import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notificat
 import { AppState, Platform } from 'react-native';
 import { getWindingCourse } from '@/data/winding';
 import { createResponseHandler, nearbyId, type NearbyData } from '@/domain/proximity/response';
+import { withSubject } from '@/format/particle';
 import { claimOpen, finishRequest, muteVisit, suppressPendingRequests, type Receipt } from '@/storage/proximity';
 
 export const channelId = 'nearby-courses';
@@ -46,7 +47,7 @@ export async function deliver(receipt: Receipt) {
   const data: NearbyData = { v: 1, kind: 'nearby', venueId: receipt.id, visitId: receipt.seq };
   try {
     await Notifications.scheduleNotificationAsync({ identifier: receipt.identifier,
-      content: { title: receipt.privateContent ? '랠리 로드북' : `${getWindingCourse(receipt.id)?.name}이 근처에 있어요`,
+      content: { title: receipt.privateContent ? '랠리 로드북' : `${withSubject(getWindingCourse(receipt.id)?.name ?? '코스')} 근처에 있어요`,
         body: receipt.privateContent ? '앱에서 근처 코스를 확인하세요.' : '코스와 진입점을 확인하세요.',
         data, sound: 'nearby.wav' },
       trigger: Platform.OS === 'android' ? { channelId } : null });

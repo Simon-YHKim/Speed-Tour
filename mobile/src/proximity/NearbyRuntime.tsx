@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { startNearbyLifecycle } from '@/adapters/geofence';
 import { currentBanner, listenForTaps, setBanner, subscribeBanner } from '@/adapters/notifications';
 import { getWindingCourse } from '@/data/winding';
+import { withSubject } from '@/format/particle';
 import { color, minTarget, space } from '@/theme';
 
 function open(id: string | null) {
@@ -31,7 +32,7 @@ export function NearbyRuntime() {
   if (!banner) return null;
   return <View style={[s.banner, { top: top + space.sm }]} accessibilityLiveRegion="polite">
     <Pressable accessibilityRole="button" style={s.open} onPress={() => { setBanner(null); open(banner.venueId); }}>
-      <Text style={s.text}>{getWindingCourse(banner.venueId)?.name}이 근처에 있어요 ›</Text>
+      <Text style={s.text}>{withSubject(getWindingCourse(banner.venueId)?.name ?? '코스')} 근처에 있어요 ›</Text>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="배너 닫기" style={s.close} onPress={() => setBanner(null)}>
       <Text style={s.text}>닫기</Text>

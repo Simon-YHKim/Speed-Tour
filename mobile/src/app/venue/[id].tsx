@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { closeVisitAlert } from '@/adapters/notifications';
 import { getWindingCourse } from '@/data/winding';
+import { withSubject } from '@/format/particle';
 import { art } from '@/kit';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
 import { hasActiveSession, readVisit } from '@/storage/proximity';
@@ -55,7 +56,7 @@ export default function VenueAlert() {
       <Image source={art.mountainPass} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
       <View style={styles.legend}>
         <Text style={s.accent}>근처 코스 알림 · 와인딩</Text>
-        <Text accessibilityRole="header" style={s.title}>{course.name}이 근처에 있어요</Text>
+        <Text accessibilityRole="header" style={s.title}>{withSubject(course.name)} 근처에 있어요</Text>
       </View>
     </View>
     <Row label="진입점" value={course.alert.label} />

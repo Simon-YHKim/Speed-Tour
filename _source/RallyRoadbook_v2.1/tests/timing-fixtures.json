@@ -1,0 +1,1040 @@
+{
+  "schemaVersion": 1,
+  "coordinateOrder": "longitude,latitude (WGS84)",
+  "timeUnit": "ms",
+  "timeToleranceMs": 2,
+  "description": "실제 선형 기준과 합성된 시각·위치를 사용한 단위 테스트. 실주행 및 공식 계측 기록이 아님.",
+  "gate": {
+    "gateId": "inje-full-north-beta1",
+    "gateVersion": "2026-12-07.beta1",
+    "layoutIds": [
+      "KR-INJE::full",
+      "KR-INJE::north"
+    ],
+    "status": "provisional",
+    "fieldValidated": false,
+    "initialProductionTiming": "reference_only_opt_in",
+    "centerLonLat": [
+      128.2913617,
+      38.000419
+    ],
+    "vboxReferenceLonLat": [
+      128.2913021,
+      38.0004194
+    ],
+    "distanceVboxToCenterM": 5.23,
+    "leftLonLat": [
+      128.29122508,
+      38.00041989
+    ],
+    "rightLonLat": [
+      128.29149832,
+      38.00041811
+    ],
+    "halfWidthM": 12,
+    "forwardENU": [
+      0.00822901,
+      0.999966141
+    ],
+    "rightENU": [
+      0.999966141,
+      -0.00822901
+    ],
+    "forwardBearingDeg": 0.47149,
+    "sources": [
+      "https://cc.speedium.co.kr/content/03facility/01_01.jsp",
+      "https://www.vboxmotorsport.co.uk/en/customer-ct-track-database/",
+      "https://www.openstreetmap.org/way/651693293",
+      "https://www.openstreetmap.org/way/677355824",
+      "https://www.openstreetmap.org/copyright"
+    ],
+    "gatesByLayout": {
+      "KR-INJE::full": {
+        "completeness": [
+          {
+            "progress": 0.25,
+            "lonLat": [
+              128.294559174,
+              38.003807114
+            ],
+            "radiusM": 20
+          },
+          {
+            "progress": 0.5,
+            "lonLat": [
+              128.292650256,
+              37.999775059
+            ],
+            "radiusM": 20
+          },
+          {
+            "progress": 0.75,
+            "lonLat": [
+              128.286491768,
+              37.999128316
+            ],
+            "radiusM": 20
+          }
+        ],
+        "layoutIdentity": {
+          "progress": 0.78,
+          "lonLat": [
+            128.285355905,
+            37.999398716
+          ],
+          "radiusM": 15
+        }
+      },
+      "KR-INJE::north": {
+        "completeness": [
+          {
+            "progress": 0.25,
+            "lonLat": [
+              128.29261852,
+              38.005887101
+            ],
+            "radiusM": 20
+          },
+          {
+            "progress": 0.5,
+            "lonLat": [
+              128.292263275,
+              38.004321907
+            ],
+            "radiusM": 20
+          },
+          {
+            "progress": 0.75,
+            "lonLat": [
+              128.292647238,
+              37.999770974
+            ],
+            "radiusM": 20
+          }
+        ],
+        "layoutIdentity": {
+          "progress": 0.9,
+          "lonLat": [
+            128.291263705,
+            37.998050252
+          ],
+          "radiusM": 15
+        }
+      }
+    }
+  },
+  "defaults": {
+    "maxAccuracyM": 8,
+    "maxCrossingGapMs": 2500,
+    "maxLapContinuityGapMs": 5000,
+    "halfWidthM": 12,
+    "maxDirectionOffsetDeg": 45,
+    "minNormalSpeedMps": 2,
+    "minArmNegativeM": 6,
+    "confirmPositiveM": 6,
+    "minLapProgressRatio": 0.9,
+    "minLapTimeS": 30,
+    "pitPreferenceM": 4,
+    "identityVsOtherMinM": 12
+  },
+  "crossings": [
+    {
+      "id": "valid_forward",
+      "samples": [
+        {
+          "monoMs": 10000,
+          "lonLat": [
+            128.291383533,
+            38.000328762
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 11000,
+          "lonLat": [
+            128.291385407,
+            38.000508942
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "CROSS",
+        "crossingMonoMs": 10500
+      }
+    },
+    {
+      "id": "asymmetric_interpolation",
+      "samples": [
+        {
+          "monoMs": 20000,
+          "lonLat": [
+            128.291326983,
+            38.000365168
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 21000,
+          "lonLat": [
+            128.291328857,
+            38.000545348
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "CROSS",
+        "crossingMonoMs": 20300
+      }
+    },
+    {
+      "id": "exact_zero_boundary",
+      "samples": [
+        {
+          "monoMs": 30000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 31000,
+          "lonLat": [
+            128.2913617,
+            38.000419
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 32000,
+          "lonLat": [
+            128.291362637,
+            38.00050909
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "CROSS",
+        "crossingMonoMs": 31000
+      }
+    },
+    {
+      "id": "wrong_way",
+      "samples": [
+        {
+          "monoMs": 40000,
+          "lonLat": [
+            128.291362731,
+            38.000518099
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 41000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "WRONG_DIRECTION"
+      }
+    },
+    {
+      "id": "stationary_jitter",
+      "samples": [
+        {
+          "monoMs": 50000,
+          "lonLat": [
+            128.291361606,
+            38.000409991
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 51000,
+          "lonLat": [
+            128.291361794,
+            38.000428009
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 52000,
+          "lonLat": [
+            128.291361606,
+            38.000409991
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 53000,
+          "lonLat": [
+            128.291361794,
+            38.000428009
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "UNCONFIRMED"
+      }
+    },
+    {
+      "id": "past_gate_endpoint",
+      "samples": [
+        {
+          "monoMs": 60000,
+          "lonLat": [
+            128.291511045,
+            38.000327931
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 61000,
+          "lonLat": [
+            128.291512919,
+            38.000508111
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "OUTSIDE_SEGMENT"
+      }
+    },
+    {
+      "id": "poor_accuracy",
+      "samples": [
+        {
+          "monoMs": 70000,
+          "lonLat": [
+            128.291360857,
+            38.000337919
+          ],
+          "accuracyM": 13
+        },
+        {
+          "monoMs": 71000,
+          "lonLat": [
+            128.291362731,
+            38.000518099
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "POOR_FIX"
+      }
+    },
+    {
+      "id": "long_gap",
+      "samples": [
+        {
+          "monoMs": 80000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 85000,
+          "lonLat": [
+            128.291362637,
+            38.00050909
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "GAP"
+      }
+    },
+    {
+      "id": "duplicate_time",
+      "samples": [
+        {
+          "monoMs": 90000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 90000,
+          "lonLat": [
+            128.291362637,
+            38.00050909
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "TIME_ORDER"
+      }
+    },
+    {
+      "id": "clock_epoch_changed",
+      "samples": [
+        {
+          "monoMs": 100000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 101000,
+          "lonLat": [
+            128.291362637,
+            38.00050909
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": false,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "CLOCK_BREAK"
+      }
+    },
+    {
+      "id": "pit_lane",
+      "samples": [
+        {
+          "monoMs": 110000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 111000,
+          "lonLat": [
+            128.291362637,
+            38.00050909
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full",
+        "pitCloser": true
+      },
+      "expected": {
+        "code": "PIT"
+      }
+    },
+    {
+      "id": "unarmed_spectator",
+      "samples": [
+        {
+          "monoMs": 120000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 121000,
+          "lonLat": [
+            128.291362637,
+            38.00050909
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": false,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "NOT_ARMED"
+      }
+    },
+    {
+      "id": "south_unknown_gate",
+      "samples": [
+        {
+          "monoMs": 130000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 131000,
+          "lonLat": [
+            128.291362637,
+            38.00050909
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::south"
+      },
+      "expected": {
+        "code": "NO_GATE"
+      }
+    },
+    {
+      "id": "public_road_no_laps",
+      "samples": [
+        {
+          "monoMs": 140000,
+          "lonLat": [
+            128.291360763,
+            38.00032891
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 141000,
+          "lonLat": [
+            128.291362637,
+            38.00050909
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": false,
+        "layoutId": "SS1::road"
+      },
+      "expected": {
+        "code": "DRIVE_LOG_ONLY"
+      }
+    },
+    {
+      "id": "lateral_motion",
+      "samples": [
+        {
+          "monoMs": 150000,
+          "lonLat": [
+            128.291133063,
+            38.000330393
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 151000,
+          "lonLat": [
+            128.291590337,
+            38.000507607
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "WRONG_DIRECTION"
+      }
+    },
+    {
+      "id": "too_slow",
+      "samples": [
+        {
+          "monoMs": 160000,
+          "lonLat": [
+            128.291361606,
+            38.000409991
+          ],
+          "accuracyM": 4
+        },
+        {
+          "monoMs": 162000,
+          "lonLat": [
+            128.291361794,
+            38.000428009
+          ],
+          "accuracyM": 4
+        }
+      ],
+      "context": {
+        "armed": true,
+        "sameClockEpoch": true,
+        "sessionAuthorized": true,
+        "layoutId": "KR-INJE::full"
+      },
+      "expected": {
+        "code": "UNCONFIRMED"
+      }
+    }
+  ],
+  "sessionReductions": [
+    {
+      "id": "outlap_then_one_flying",
+      "layoutId": "KR-INJE::full",
+      "gateStatus": "provisional",
+      "events": [
+        {
+          "t": 13000,
+          "op": "validForwardCross"
+        },
+        {
+          "t": 40000,
+          "op": "check",
+          "progress": 0.25
+        },
+        {
+          "t": 80000,
+          "op": "check",
+          "progress": 0.5
+        },
+        {
+          "t": 110000,
+          "op": "check",
+          "progress": 0.75
+        },
+        {
+          "t": 121000,
+          "op": "identity"
+        },
+        {
+          "t": 151700,
+          "op": "progress",
+          "forwardRatio": 0.995
+        },
+        {
+          "t": 152700,
+          "op": "validForwardCross"
+        }
+      ],
+      "expected": {
+        "laps": [
+          {
+            "lapIndex": 1,
+            "durationMs": 139700,
+            "reason": "REFERENCE",
+            "quality": "estimated",
+            "pbEligible": false
+          }
+        ],
+        "activeLapIndex": 2
+      },
+      "mode": "circuit",
+      "source": "device"
+    },
+    {
+      "id": "same_loop_field_calibrated_test_only",
+      "layoutId": "KR-INJE::full",
+      "gateStatus": "field_verified",
+      "events": [
+        {
+          "t": 13000,
+          "op": "validForwardCross"
+        },
+        {
+          "t": 40000,
+          "op": "check",
+          "progress": 0.25
+        },
+        {
+          "t": 80000,
+          "op": "check",
+          "progress": 0.5
+        },
+        {
+          "t": 110000,
+          "op": "check",
+          "progress": 0.75
+        },
+        {
+          "t": 121000,
+          "op": "identity"
+        },
+        {
+          "t": 151700,
+          "op": "progress",
+          "forwardRatio": 0.995
+        },
+        {
+          "t": 152700,
+          "op": "validForwardCross"
+        }
+      ],
+      "expected": {
+        "laps": [
+          {
+            "lapIndex": 1,
+            "durationMs": 139700,
+            "reason": "VALID",
+            "quality": "valid",
+            "pbEligible": true
+          }
+        ],
+        "activeLapIndex": 2
+      },
+      "mode": "circuit",
+      "source": "device"
+    },
+    {
+      "id": "wrong_shared_layout",
+      "layoutId": "KR-INJE::full",
+      "gateStatus": "provisional",
+      "events": [
+        {
+          "t": 13000,
+          "op": "validForwardCross"
+        },
+        {
+          "t": 40000,
+          "op": "check",
+          "progress": 0.25
+        },
+        {
+          "t": 80000,
+          "op": "check",
+          "progress": 0.5
+        },
+        {
+          "t": 110000,
+          "op": "check",
+          "progress": 0.75
+        },
+        {
+          "t": 151700,
+          "op": "progress",
+          "forwardRatio": 0.995
+        },
+        {
+          "t": 152700,
+          "op": "validForwardCross"
+        }
+      ],
+      "expected": {
+        "laps": [
+          {
+            "lapIndex": 1,
+            "durationMs": 139700,
+            "reason": "INVALID_LAYOUT",
+            "quality": "invalid",
+            "pbEligible": false
+          }
+        ],
+        "activeLapIndex": 2
+      },
+      "mode": "circuit",
+      "source": "device"
+    },
+    {
+      "id": "second_cross_without_return",
+      "layoutId": "KR-INJE::north",
+      "gateStatus": "provisional",
+      "events": [
+        {
+          "t": 13000,
+          "op": "validForwardCross"
+        },
+        {
+          "t": 19000,
+          "op": "validForwardCross"
+        }
+      ],
+      "expected": {
+        "laps": [],
+        "activeLapIndex": 1
+      },
+      "mode": "circuit",
+      "source": "device"
+    },
+    {
+      "id": "background_gap",
+      "layoutId": "KR-INJE::full",
+      "gateStatus": "provisional",
+      "events": [
+        {
+          "t": 13000,
+          "op": "validForwardCross"
+        },
+        {
+          "t": 40000,
+          "op": "check",
+          "progress": 0.25
+        },
+        {
+          "t": 80000,
+          "op": "check",
+          "progress": 0.5
+        },
+        {
+          "t": 90000,
+          "op": "continuityGap",
+          "durationMs": 6500
+        },
+        {
+          "t": 110000,
+          "op": "check",
+          "progress": 0.75
+        },
+        {
+          "t": 121000,
+          "op": "identity"
+        },
+        {
+          "t": 151700,
+          "op": "progress",
+          "forwardRatio": 0.995
+        },
+        {
+          "t": 152700,
+          "op": "validForwardCross"
+        }
+      ],
+      "expected": {
+        "laps": [
+          {
+            "lapIndex": 1,
+            "durationMs": 139700,
+            "reason": "INTERRUPTED",
+            "quality": "invalid",
+            "pbEligible": false
+          }
+        ],
+        "activeLapIndex": 2
+      },
+      "mode": "circuit",
+      "source": "device"
+    },
+    {
+      "id": "pit_in_out",
+      "layoutId": "KR-INJE::full",
+      "gateStatus": "provisional",
+      "events": [
+        {
+          "t": 13000,
+          "op": "validForwardCross"
+        },
+        {
+          "t": 90000,
+          "op": "pitEnter"
+        },
+        {
+          "t": 105100,
+          "op": "pitExit"
+        },
+        {
+          "t": 150500,
+          "op": "validForwardCross"
+        }
+      ],
+      "expected": {
+        "laps": [
+          {
+            "lapIndex": 1,
+            "durationMs": 77000,
+            "reason": "IN_LAP",
+            "quality": "invalid",
+            "pbEligible": false
+          }
+        ],
+        "activeLapIndex": 2
+      },
+      "mode": "circuit",
+      "source": "device"
+    },
+    {
+      "id": "quit_mid_lap",
+      "layoutId": "KR-INJE::north",
+      "gateStatus": "provisional",
+      "events": [
+        {
+          "t": 13000,
+          "op": "validForwardCross"
+        },
+        {
+          "t": 61100,
+          "op": "stop"
+        }
+      ],
+      "expected": {
+        "laps": [
+          {
+            "lapIndex": 1,
+            "durationMs": 48100,
+            "reason": "PARTIAL",
+            "quality": "invalid",
+            "pbEligible": false
+          }
+        ],
+        "activeLapIndex": null
+      },
+      "mode": "circuit",
+      "source": "device"
+    },
+    {
+      "id": "demo_reference_excluded",
+      "layoutId": "KR-INJE::full",
+      "gateStatus": "field_verified",
+      "source": "demo",
+      "events": [
+        {
+          "t": 13000,
+          "op": "validForwardCross"
+        },
+        {
+          "t": 40000,
+          "op": "check",
+          "progress": 0.25
+        },
+        {
+          "t": 80000,
+          "op": "check",
+          "progress": 0.5
+        },
+        {
+          "t": 110000,
+          "op": "check",
+          "progress": 0.75
+        },
+        {
+          "t": 121000,
+          "op": "identity"
+        },
+        {
+          "t": 151700,
+          "op": "progress",
+          "forwardRatio": 0.995
+        },
+        {
+          "t": 152700,
+          "op": "validForwardCross"
+        }
+      ],
+      "expected": {
+        "laps": [
+          {
+            "lapIndex": 1,
+            "durationMs": 139700,
+            "reason": "SIMULATED",
+            "quality": "estimated",
+            "pbEligible": false
+          }
+        ],
+        "activeLapIndex": 2
+      },
+      "mode": "circuit"
+    }
+  ],
+  "drive": {
+    "mode": "road",
+    "source": "device",
+    "id": "road_stop_and_gap",
+    "layoutId": "SS1::road",
+    "intervals": [
+      {
+        "t0": 0,
+        "t1": 20000,
+        "state": "moving"
+      },
+      {
+        "t0": 20000,
+        "t1": 50000,
+        "state": "stopped"
+      },
+      {
+        "t0": 50000,
+        "t1": 65000,
+        "state": "unknown"
+      },
+      {
+        "t0": 65000,
+        "t1": 80000,
+        "state": "moving"
+      }
+    ],
+    "expected": {
+      "elapsedMs": 80000,
+      "movingMs": 35000,
+      "stoppedMs": 30000,
+      "unknownMs": 15000,
+      "lapCount": 0
+    }
+  }
+}

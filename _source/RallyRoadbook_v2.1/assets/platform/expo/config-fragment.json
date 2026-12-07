@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "icon": "./assets/platform/ios/AppIcon.appiconset/AppIcon-1024.png",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/platform/expo/adaptive-foreground.png",
+        "monochromeImage": "./assets/platform/expo/adaptive-monochrome.png",
+        "backgroundColor": "#101722"
+      }
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/platform/expo/notification-icon.png",
+          "color": "#57D7F2",
+          "sounds": [
+            "./assets/audio/nearby.wav"
+          ]
+        }
+      ]
+    ]
+  }
+}

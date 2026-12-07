@@ -1,0 +1,1242 @@
+{
+  "dataVersion": "2026-12-07",
+  "defaultRadiusM": 1000,
+  "anchors": [
+    {
+      "venueId": "SS1",
+      "name": "미시령 옛길",
+      "kind": "road",
+      "label": "인제 용대리 미시령계곡캠핑장 앞",
+      "role": "진입",
+      "latitude": 38.21975,
+      "longitude": 128.407737,
+      "layoutIds": [
+        "SS1::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://jpn.clubrichtour.co.kr/bbs/board.php?bo_table=datagokr_GC&wr_id=20",
+        "https://www.openstreetmap.org/?mlat=38.211262&mlon=128.450270#map=14/38.211262/128.450270"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS2",
+      "name": "한계령",
+      "kind": "road",
+      "label": "인제 장수대분소 주차장",
+      "role": "진입",
+      "latitude": 38.1085599,
+      "longitude": 128.3727808,
+      "layoutIds": [
+        "SS2::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://megojigo.com/evcharging/311",
+        "https://www.openstreetmap.org/?mlat=38.091577&mlon=128.417109#map=14/38.091577/128.417109"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS3",
+      "name": "진부령",
+      "kind": "road",
+      "label": "인제 용대리 진부령로 39 앞",
+      "role": "진입",
+      "latitude": 38.2188912,
+      "longitude": 128.3677209,
+      "layoutIds": [
+        "SS3::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://findby.co.kr/details/24605-518103013059-st-652b92128c641f9e38ac3711",
+        "https://www.openstreetmap.org/?mlat=38.277627&mlon=128.354086#map=14/38.277627/128.354086"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS4",
+      "name": "구룡령",
+      "kind": "road",
+      "label": "홍천 광원리 원당삼거리 정류장",
+      "role": "진입",
+      "latitude": 37.827895,
+      "longitude": 128.417383,
+      "layoutIds": [
+        "SS4::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gsg.purpleo.kr/article/161519",
+        "https://www.openstreetmap.org/?mlat=37.885800&mlon=128.518130#map=14/37.885800/128.518130"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS5",
+      "name": "대관령 옛길",
+      "kind": "road",
+      "label": "평창 횡계시외버스터미널",
+      "role": "진입",
+      "latitude": 37.673434,
+      "longitude": 128.705003,
+      "layoutIds": [
+        "SS5::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://ffw.purpleo.co.kr/view/9585",
+        "https://www.openstreetmap.org/?mlat=37.705784&mlon=128.774314#map=14/37.705784/128.774314"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS6",
+      "name": "운두령",
+      "kind": "road",
+      "label": "평창 이승복기념관",
+      "role": "진입",
+      "latitude": 37.672324,
+      "longitude": 128.464745,
+      "layoutIds": [
+        "SS6::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://qab.purpleo.kr/article/5871",
+        "https://www.openstreetmap.org/?mlat=37.719454&mlon=128.440079#map=14/37.719454/128.440079"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS7",
+      "name": "만항재",
+      "kind": "road",
+      "label": "정선 고한읍 정암사",
+      "role": "진입",
+      "latitude": 37.1830165620996,
+      "longitude": 128.892560560817,
+      "layoutIds": [
+        "SS7::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://jusoga.com/b/4277025321100020000014643/%EA%B0%95%EC%9B%90%ED%8A%B9%EB%B3%84%EC%9E%90%EC%B9%98%EB%8F%84-%EC%A0%95%EC%84%A0%EA%B5%B0-%EA%B3%A0%ED%95%9C%EC%9D%8D-%ED%95%A8%EB%B0%B1%EC%82%B0%EB%A1%9C-1410",
+        "https://www.openstreetmap.org/?mlat=37.142137&mlon=128.883285#map=14/37.142137/128.883285"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS8",
+      "name": "백복령",
+      "kind": "road",
+      "label": "정선 임계면 행정복지센터",
+      "role": "진입",
+      "latitude": 37.4946935,
+      "longitude": 128.8518666,
+      "layoutIds": [
+        "SS8::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://megojigo.com/bbs/board.php?bo_table=evcharging&wr_id=929",
+        "https://www.openstreetmap.org/?mlat=37.540460&mlon=128.969680#map=14/37.540460/128.969680"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS9",
+      "name": "삽당령",
+      "kind": "road",
+      "label": "강릉 왕산면 목계교",
+      "role": "진입",
+      "latitude": 37.639451,
+      "longitude": 128.856736,
+      "layoutIds": [
+        "SS9::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gtt.purpleo.kr/article/1690",
+        "https://www.openstreetmap.org/?mlat=37.582488&mlon=128.857018#map=14/37.582488/128.857018"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS10",
+      "name": "배후령 옛길",
+      "kind": "road",
+      "label": "춘천 천전삼거리 정류장",
+      "role": "진입",
+      "latitude": 37.93014,
+      "longitude": 127.78176,
+      "layoutIds": [
+        "SS10::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gsg.purpleo.kr/article/31248",
+        "https://www.openstreetmap.org/?mlat=37.979965&mlon=127.788672#map=14/37.979965/127.788672"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS11",
+      "name": "광덕고개",
+      "kind": "road",
+      "label": "포천 백운계곡 관광지",
+      "role": "진입",
+      "latitude": 38.0722580501,
+      "longitude": 127.4104784206,
+      "layoutIds": [
+        "SS11::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://www.pocheon.go.kr/ktour/viewTursmResrceWeb.do?key=9688&resrceNo=191&sc1=27",
+        "https://www.openstreetmap.org/?mlat=38.101876&mlon=127.444147#map=14/38.101876/127.444147"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS12",
+      "name": "유명산 고개",
+      "kind": "road",
+      "label": "양평 신복1리마을회관 정류장",
+      "role": "진입",
+      "latitude": 37.529833,
+      "longitude": 127.46565,
+      "layoutIds": [
+        "SS12::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gsg.purpleo.kr/article/109736",
+        "https://www.openstreetmap.org/?mlat=37.580337&mlon=127.458814#map=14/37.580337/127.458814"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS13",
+      "name": "북악스카이웨이",
+      "kind": "road",
+      "label": "서울 자하문고개·윤동주문학관 정류장",
+      "role": "진입",
+      "latitude": 37.592187,
+      "longitude": 126.967126,
+      "layoutIds": [
+        "SS13::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gsg.purpleo.kr/article/219947",
+        "https://www.openstreetmap.org/way/37399902",
+        "https://www.ijongno.co.kr/www/125",
+        "https://www.openstreetmap.org/way/37400956",
+        "https://www.openstreetmap.org/way/183521103",
+        "https://www.openstreetmap.org/way/183521104",
+        "https://www.openstreetmap.org/way/222018530",
+        "https://www.openstreetmap.org/way/635356833",
+        "https://www.openstreetmap.org/way/820363544"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS14",
+      "name": "말티재",
+      "kind": "road",
+      "label": "보은 국립속리산말티재자연휴양림",
+      "role": "진입",
+      "latitude": 36.4902039777,
+      "longitude": 127.7822703483,
+      "layoutIds": [
+        "SS14::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://yoonoo.kr/travel/detail.php?contentid=2769697&page=368",
+        "https://www.openstreetmap.org/?mlat=36.498748&mlon=127.787134#map=14/36.498748/127.787134"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS15",
+      "name": "보발재",
+      "kind": "road",
+      "label": "단양 가곡면 보발1리 정류장",
+      "role": "진입",
+      "latitude": 37.029789,
+      "longitude": 128.446944,
+      "layoutIds": [
+        "SS15::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gsg.purpleo.kr/article/166198",
+        "https://www.openstreetmap.org/?mlat=37.035272&mlon=128.472318#map=14/37.035272/128.472318"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS16",
+      "name": "죽령 옛길",
+      "kind": "road",
+      "label": "단양 대강면 장림 정류장",
+      "role": "진입",
+      "latitude": 36.923058,
+      "longitude": 128.346752,
+      "layoutIds": [
+        "SS16::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gsg.purpleo.kr/article/165723",
+        "https://www.openstreetmap.org/?mlat=36.906913&mlon=128.430201#map=14/36.906913/128.430201"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS17",
+      "name": "이화령 옛길",
+      "kind": "road",
+      "label": "괴산 연풍면 행정복지센터",
+      "role": "진입",
+      "latitude": 36.766505,
+      "longitude": 128.000814,
+      "layoutIds": [
+        "SS17::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://www.jiwon24.kr/chungcheongbuk-do-goesan-gun-yeonpung-myeon/",
+        "https://www.openstreetmap.org/?mlat=36.752494&mlon=128.031885#map=14/36.752494/128.031885"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS18",
+      "name": "도마령",
+      "kind": "road",
+      "label": "영동 상촌면 행정복지센터",
+      "role": "진입",
+      "latitude": 36.148809,
+      "longitude": 127.91417,
+      "layoutIds": [
+        "SS18::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://www.jiwon24.kr/chungcheongbuk-do-yeongdong-gun-sangchon-myeon/",
+        "https://www.openstreetmap.org/?mlat=36.072764&mlon=127.833762#map=14/36.072764/127.833762"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS19",
+      "name": "오도재·지안재",
+      "kind": "road",
+      "label": "함양 구룡리 조동마을회관",
+      "role": "진입",
+      "latitude": 35.4809574,
+      "longitude": 127.6975443,
+      "layoutIds": [
+        "SS19::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://findby.co.kr/details/50030-488704838398-st-652c0f2bf27008be2c5e76a4",
+        "https://www.openstreetmap.org/?mlat=35.455480&mlon=127.699240#map=14/35.455480/127.699240"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "SS21",
+      "name": "제주 1100도로",
+      "kind": "road",
+      "label": "제주시 노형오거리 공영주차장",
+      "role": "진입",
+      "latitude": 33.4879455,
+      "longitude": 126.47717472,
+      "layoutIds": [
+        "SS21::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://parking.govpped.com/parking/405-1-000004",
+        "https://www.openstreetmap.org/?mlat=33.369919&mlon=126.471627#map=14/33.369919/126.471627"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X1",
+      "name": "남한산성로",
+      "kind": "road",
+      "label": "성남 산성역 앞 산성대로",
+      "role": "진입",
+      "latitude": 37.45689,
+      "longitude": 127.14993,
+      "layoutIds": [
+        "X1::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://k-raildex.com/stations/stn-sanseong/",
+        "https://www.openstreetmap.org/?mlat=37.477991&mlon=127.186357#map=14/37.477991/127.186357"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X2",
+      "name": "엽돈재·이티재",
+      "kind": "road",
+      "label": "안성 청룡저수지 안쪽 · 청룡사 앞 안내 지점",
+      "role": "진입",
+      "latitude": 36.9131308,
+      "longitude": 127.2881776,
+      "layoutIds": [
+        "X2::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://www.ggtour.or.kr/dulegil/usr/wap/detail.do?app=24910&seq=10042",
+        "https://www.openstreetmap.org/?mlat=36.912212&mlon=127.336248#map=14/36.912212/127.336248"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X3",
+      "name": "호명산 상지로",
+      "kind": "road",
+      "label": "청평면 상지로 78 앞",
+      "role": "진입",
+      "latitude": 37.768605,
+      "longitude": 127.460225,
+      "layoutIds": [
+        "X3::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://juso.zzxxccvv.com/a/%EA%B2%BD%EA%B8%B0/%EA%B0%80%ED%8F%89%EA%B5%B0/%EC%83%81%EC%A7%80%EB%A1%9C/78",
+        "https://www.openstreetmap.org/way/275678810",
+        "https://www.openstreetmap.org/way/278144408"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X4",
+      "name": "화악산로",
+      "kind": "road",
+      "label": "가평 화악2리 마을회관 앞",
+      "role": "진입",
+      "latitude": 37.953244,
+      "longitude": 127.531589,
+      "layoutIds": [
+        "X4::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://ko.findby.co.kr/details/12402-418203000144-st-652b044b8c641f9e388307ca",
+        "https://www.openstreetmap.org/?mlat=37.994106&mlon=127.522828#map=14/37.994106/127.522828"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X5",
+      "name": "피반령",
+      "kind": "road",
+      "label": "청주 가덕면 행정복지센터 앞",
+      "role": "진입",
+      "latitude": 36.5535842,
+      "longitude": 127.5487824,
+      "layoutIds": [
+        "X5::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://findby.co.kr/details/28203-431112014002-st-652b90cb8c641f9e38ac0788",
+        "https://www.openstreetmap.org/?mlat=36.535652&mlon=127.575049#map=14/36.535652/127.575049"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X6",
+      "name": "베틀재",
+      "kind": "road",
+      "label": "단양 동대2리 마을회관 앞",
+      "role": "진입",
+      "latitude": 37.07331258,
+      "longitude": 128.5466188,
+      "layoutIds": [
+        "X6::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://fshh.purpleo.co.kr/view/26535",
+        "https://www.openstreetmap.org/?mlat=37.068379&mlon=128.584018#map=14/37.068379/128.584018"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X7",
+      "name": "진고개",
+      "kind": "road",
+      "label": "평창 간평리 · 월정거리주유소 앞",
+      "role": "진입",
+      "latitude": 37.66832554,
+      "longitude": 128.59357579,
+      "layoutIds": [
+        "X7::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://statnorth.kr/toilets/강원/평창군/월정거리-주유소-895c42ae6bb0",
+        "https://www.openstreetmap.org/?mlat=37.776417&mlon=128.614634#map=14/37.776417/128.614634"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X8",
+      "name": "문치재",
+      "kind": "road",
+      "label": "정선 화암면 행정복지센터 앞",
+      "role": "진입",
+      "latitude": 37.340224,
+      "longitude": 128.787868,
+      "layoutIds": [
+        "X8::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://ffw.purpleo.co.kr/view/3523",
+        "https://www.openstreetmap.org/?mlat=37.363670&mlon=128.794819#map=14/37.363670/128.794819"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X9",
+      "name": "헌화로",
+      "kind": "road",
+      "label": "강릉 금진항 주차장",
+      "role": "진입",
+      "latitude": 37.65386669,
+      "longitude": 129.0503271,
+      "layoutIds": [
+        "X9::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://rainbo.tistory.com/entry/%ED%96%89%EC%A0%95%EC%95%88%EC%A0%84%EB%B6%80%EC%A0%84%EA%B5%AD-%EB%AA%85%EC%A0%88-%EB%AC%B4%EB%A3%8C%EC%A3%BC%EC%B0%A8%EC%9E%A5-%ED%98%84%ED%99%A920240207-1",
+        "https://www.openstreetmap.org/?mlat=37.659335&mlon=129.056025#map=14/37.659335/129.056025"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X10",
+      "name": "모래재",
+      "kind": "road",
+      "label": "완주 신촌리 · 모래재로 22-12 부근",
+      "role": "진입",
+      "latitude": 35.8408766,
+      "longitude": 127.2777506,
+      "layoutIds": [
+        "X10::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://findby.co.kr/details/55346-527103274051-st-652bb3218c641f9e38b089d2",
+        "https://www.openstreetmap.org/?mlat=35.832166&mlon=127.301005#map=14/35.832166/127.301005"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X11",
+      "name": "옥정호 순환도로",
+      "kind": "road",
+      "label": "임실 운암대교",
+      "role": "진입",
+      "latitude": 35.613514,
+      "longitude": 127.115922,
+      "layoutIds": [
+        "X11::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gtt.purpleo.kr/article/5271",
+        "https://www.openstreetmap.org/?mlat=35.628247&mlon=127.117901#map=14/35.628247/127.117901"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X12",
+      "name": "물미해안도로",
+      "kind": "road",
+      "label": "남해 물건항 주차장",
+      "role": "진입",
+      "latitude": 34.79419594,
+      "longitude": 128.0508291,
+      "layoutIds": [
+        "X12::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://statnorth.kr/parking/393-2-000015",
+        "https://www.openstreetmap.org/?mlat=34.749162&mlon=128.051290#map=14/34.749162/128.051290"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X13",
+      "name": "제주 5·16도로 숲터널",
+      "kind": "road",
+      "label": "한라산 성판악탐방안내소 앞",
+      "role": "진입",
+      "latitude": 33.38497,
+      "longitude": 126.61914,
+      "layoutIds": [
+        "X13::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://mapcarta.com/N11477683644",
+        "https://www.openstreetmap.org/?mlat=33.361842&mlon=126.621217#map=14/33.361842/126.621217"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "X14",
+      "name": "청평호반로",
+      "kind": "road",
+      "label": "가평 복장리 · 상지로 1099 부근",
+      "role": "진입",
+      "latitude": 37.7370647,
+      "longitude": 127.5038076,
+      "layoutIds": [
+        "X14::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://ko.findby.co.kr/details/12430-418203216021-st-652b03d88c641f9e3881bb9b",
+        "https://www.openstreetmap.org/?mlat=37.711170&mlon=127.482550#map=14/37.711170/127.482550"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP01",
+      "name": "아키나산 · 하루나산",
+      "kind": "road",
+      "label": "야세오네 고개 옛 요금소·급수탑 부근",
+      "role": "진입",
+      "latitude": 36.483111,
+      "longitude": 138.8965,
+      "layoutIds": [
+        "JP01::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gunma-kanko.jp/features/380",
+        "https://www.openstreetmap.org/?mlat=36.494363&mlon=138.905244#map=14/36.494363/138.905244"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP02",
+      "name": "아카기산",
+      "kind": "road",
+      "label": "아카기산 종합관광안내소 앞",
+      "role": "진입",
+      "latitude": 36.54355,
+      "longitude": 139.168137,
+      "layoutIds": [
+        "JP02::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gunma-kanko.jp/features/380",
+        "https://www.openstreetmap.org/?mlat=36.531776&mlon=139.165347#map=14/36.531776/139.165347"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP03",
+      "name": "묘기산",
+      "kind": "road",
+      "label": "미치노에키 묘기·묘기산 시영 주차장",
+      "role": "진입",
+      "latitude": 36.299373,
+      "longitude": 138.765192,
+      "layoutIds": [
+        "JP03::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gunma-kanko.jp/features/382",
+        "https://www.openstreetmap.org/?mlat=36.279416&mlon=138.755677#map=14/36.279416/138.755677"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP04",
+      "name": "우스이 고개",
+      "kind": "road",
+      "label": "가루이자와 쪽 나가노·군마 현경계 표지",
+      "role": "진입",
+      "latitude": 36.3447,
+      "longitude": 138.6509,
+      "layoutIds": [
+        "JP04::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://gunma-kanko.jp/features/382",
+        "https://www.openstreetmap.org/?mlat=36.353840&mlon=138.681800#map=14/36.353840/138.681800"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP05",
+      "name": "쇼마루 고개",
+      "kind": "road",
+      "label": "나구리 쪽 현도 53호·옛길 분기",
+      "role": "진입",
+      "latitude": 35.9353,
+      "longitude": 139.1546,
+      "layoutIds": [
+        "JP05::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://touge.net/2012/05/shomaru-touge.html",
+        "https://www.openstreetmap.org/?mlat=35.945181&mlon=139.166584#map=14/35.945181/139.166584",
+        "https://tozanguchinavi.com/trailhead/trailhead-972"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP06",
+      "name": "제1 이로하자카",
+      "kind": "road",
+      "label": "주젠지온천 방면 주유소 옆·제1 이로하자카 상단",
+      "role": "진입",
+      "latitude": 36.7402,
+      "longitude": 139.5034,
+      "layoutIds": [
+        "JP06::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/userid/1798979/blog/48495196/",
+        "https://www.openstreetmap.org/?mlat=36.746113&mlon=139.513775#map=14/36.746113/139.513775"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP07",
+      "name": "닛시오 모미지 라인",
+      "kind": "road",
+      "label": "후지미다이 주차장",
+      "role": "진입",
+      "latitude": 36.8997,
+      "longitude": 139.7403,
+      "layoutIds": [
+        "JP07::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/userid/1798979/blog/48508948/",
+        "https://www.openstreetmap.org/?mlat=36.882080&mlon=139.731552#map=14/36.882080/139.731552"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP10",
+      "name": "사다미네 고개",
+      "kind": "road",
+      "label": "사다미네 고갯마루·峠の茶屋 인근",
+      "role": "진입",
+      "latitude": 36.0114,
+      "longitude": 139.1638,
+      "layoutIds": [
+        "JP10::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/summary/2013/74154/",
+        "https://www.openstreetmap.org/?mlat=36.015631&mlon=139.167866#map=14/36.015631/139.167866"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP11",
+      "name": "마세 고개",
+      "kind": "road",
+      "label": "고케후도손(苔不動尊) 진입로 표지 인근",
+      "role": "진입",
+      "latitude": 36.1354,
+      "longitude": 139.0922,
+      "layoutIds": [
+        "JP11::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/userid/3412756/blog/45766142/",
+        "https://www.openstreetmap.org/?mlat=36.140418&mlon=139.096327#map=14/36.140418/139.096327"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP12",
+      "name": "쓰치사카 고개",
+      "kind": "road",
+      "label": "쓰치사카 터널 군마 쪽 갱구",
+      "role": "진입",
+      "latitude": 36.0961,
+      "longitude": 138.9435,
+      "layoutIds": [
+        "JP12::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/userid/1798979/blog/38573659/",
+        "https://www.openstreetmap.org/?mlat=36.104130&mlon=138.934387#map=14/36.104130/138.934387"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP13",
+      "name": "쓰쿠바 프루츠 라인",
+      "kind": "road",
+      "label": "아사히 고개·오모테쓰쿠바 스카이라인 분기",
+      "role": "진입",
+      "latitude": 36.171,
+      "longitude": 140.1687,
+      "layoutIds": [
+        "JP13::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://maduro-online.jp/car%26bike/25610",
+        "https://www.openstreetmap.org/?mlat=36.177191&mlon=140.161914#map=14/36.177191/140.161914"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP14",
+      "name": "야비쓰 고개",
+      "kind": "road",
+      "label": "야비쓰 고갯마루 버스 정류장·매점 인근",
+      "role": "진입",
+      "latitude": 35.4279,
+      "longitude": 139.2192,
+      "layoutIds": [
+        "JP14::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/userid/1798979/blog/48613540/",
+        "https://www.openstreetmap.org/?mlat=35.410614&mlon=139.211044#map=14/35.410614/139.211044"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP15",
+      "name": "나가오 고개",
+      "kind": "road",
+      "label": "하코네 스카이라인 요금소 앞 나가오 고개 쪽",
+      "role": "진입",
+      "latitude": 35.2588,
+      "longitude": 138.9732,
+      "layoutIds": [
+        "JP15::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/userid/3412756/blog/46487657/",
+        "https://www.openstreetmap.org/?mlat=35.272958&mlon=138.958588#map=14/35.272958/138.958588"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP16",
+      "name": "하코네 나나마가리",
+      "kind": "road",
+      "label": "오타마가이케(お玉ヶ池) 방면 현도 732호",
+      "role": "진입",
+      "latitude": 35.2055,
+      "longitude": 139.039,
+      "layoutIds": [
+        "JP16::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/userid/1798979/blog/38769854/",
+        "https://www.openstreetmap.org/?mlat=35.209526&mlon=139.057412#map=14/35.209526/139.057412"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP17",
+      "name": "하코네 턴파이크",
+      "kind": "road",
+      "label": "다이칸잔 정상·스카이라운지 출입부",
+      "role": "진입",
+      "latitude": 35.1842,
+      "longitude": 139.0485,
+      "layoutIds": [
+        "JP17::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://minkara.carview.co.jp/userid/3412756/blog/46967708/",
+        "https://www.openstreetmap.org/?mlat=35.212789&mlon=139.100630#map=14/35.212789/139.100630"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP18",
+      "name": "쓰바키 라인",
+      "kind": "road",
+      "label": "다이칸잔 정상 쪽 현도 75호 진입부",
+      "role": "진입",
+      "latitude": 35.1836,
+      "longitude": 139.0484,
+      "layoutIds": [
+        "JP18::road"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://www.tohge-project.jp/tohge/?id=27",
+        "https://www.openstreetmap.org/?mlat=35.164682&mlon=139.070637#map=14/35.164682/139.070637"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "JP-C3",
+      "name": "후지 스피드웨이",
+      "kind": "circuit",
+      "label": "후지 스피드웨이 동문 앞 버스정류장",
+      "role": "진입·진출",
+      "latitude": 35.367243,
+      "longitude": 138.93806,
+      "layoutIds": [
+        "JP-C3::osm-fuji-gp"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://initiald.fandom.com/wiki/Nissan_Skyline_GT-R",
+        "https://github.com/tobi/track-atlas/blob/8c12ac414ea74ffe4a3ef74b294a2eafab7ee60d/tracks/fuji/raw/layers/gp.geojson",
+        "https://www.vboxmotorsport.co.uk/en/customer-ct-track-database/",
+        "https://api.fia.com/news/2026-fia-sporting-calendars-approved-world-motor-sport-council"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "F1-nurburgring",
+      "name": "뉘르부르크링",
+      "kind": "circuit",
+      "label": "노르트슐라이페 · 되팅어 회에 진입부",
+      "role": "관광 주행 진입",
+      "latitude": 50.346645,
+      "longitude": 6.965807,
+      "layoutIds": [
+        "F1-nurburgring::bac-nurburgring",
+        "F1-nurburgring::osm-nordschleife"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://github.com/f1db/f1db/blob/v2026.23.0/src/data/circuits/nurburgring.yml",
+        "https://github.com/bacinger/f1-circuits/blob/master/circuits/de-1927.geojson",
+        "https://www.vboxmotorsport.co.uk/en/customer-ct-track-database/",
+        "https://www.nuerburgring.de/news/nuerburgring-gibt-ausblick-auf-den-jahreskalender-2026?locale=en",
+        "https://www.openstreetmap.org/way/41395670",
+        "https://nuerburgring.de/info/nuerburgring/records?locale=en"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "F1-suzuka",
+      "name": "스즈카 서킷",
+      "kind": "circuit",
+      "label": "공식 주차장 게이트",
+      "role": "차량 진입",
+      "latitude": 34.8526448,
+      "longitude": 136.5431385,
+      "layoutIds": [
+        "F1-suzuka::osm-suzuka-gp"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://github.com/f1db/f1db/blob/v2026.23.0/src/data/circuits/suzuka.yml",
+        "https://github.com/tobi/track-atlas/blob/8c12ac414ea74ffe4a3ef74b294a2eafab7ee60d/tracks/suzuka/raw/layers/gp.geojson",
+        "https://www.vboxmotorsport.co.uk/en/customer-ct-track-database/",
+        "https://api.fia.com/news/2026-fia-sporting-calendars-approved-world-motor-sport-council"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "F1-yeongam",
+      "name": "코리아 인터내셔널 서킷 (영암)",
+      "kind": "circuit",
+      "label": "Gate 2",
+      "role": "출입구",
+      "latitude": 34.7292054,
+      "longitude": 126.4221053,
+      "layoutIds": [
+        "F1-yeongam::osm-yeongam-gp"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://github.com/f1db/f1db/blob/v2026.23.0/src/data/circuits/yeongam.yml",
+        "https://www.openstreetmap.org/way/708763326",
+        "https://www.vboxmotorsport.co.uk/en/customer-ct-track-database/",
+        "https://www.fia.com/news/2013-korean-grand-prix-preview",
+        "https://kara.or.kr/static/upload/boardkara/20260416054401_1026195476_2.pdf#page=6"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    },
+    {
+      "venueId": "KR-INJE",
+      "name": "인제 스피디움",
+      "kind": "circuit",
+      "label": "메인게이트 · 차량 접근",
+      "role": "차량 출입",
+      "latitude": 38.0054124,
+      "longitude": 128.2905929,
+      "layoutIds": [
+        "KR-INJE::full",
+        "KR-INJE::north"
+      ],
+      "anchorUse": "notification_proximity",
+      "reviewDate": "2026-12-07",
+      "sourceUrls": [
+        "https://cc.speedium.co.kr/content/03facility/01_01.jsp",
+        "https://www.openstreetmap.org/way/651693293",
+        "https://drivingexperience.hyundai.co.kr/kr/common/pdf/2025%20Hyundai%20N%20Festival%20Regulations_1.2ver%202.1.pdf#page=51",
+        "https://www.openstreetmap.org/way/677355827",
+        "https://www.openstreetmap.org/copyright",
+        "https://www.openstreetmap.org/way/677355824"
+      ],
+      "sourceDate": "2026-12-07",
+      "accessState": "enabled_snapshot",
+      "validUntil": null,
+      "discoveryOnly": true
+    }
+  ]
+}

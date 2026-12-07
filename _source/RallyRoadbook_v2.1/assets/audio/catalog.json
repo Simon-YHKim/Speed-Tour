@@ -1,0 +1,53 @@
+{
+  "format": "PCM 16-bit mono 44100 Hz",
+  "sounds": {
+    "select": {
+      "file": "select.wav",
+      "use": "목록·선택 이동",
+      "durationMs": 85,
+      "peakDbFS": -26.9
+    },
+    "confirm": {
+      "file": "confirm.wav",
+      "use": "정차 화면 선택 확정",
+      "durationMs": 146,
+      "peakDbFS": -17.7
+    },
+    "back": {
+      "file": "back.wav",
+      "use": "이전 화면",
+      "durationMs": 103,
+      "peakDbFS": -20.4
+    },
+    "nearby": {
+      "file": "nearby.wav",
+      "use": "주변 코스 1회 안내",
+      "durationMs": 440,
+      "peakDbFS": -16.2
+    },
+    "armed": {
+      "file": "armed.wav",
+      "use": "정차 상태 계측 준비 확인",
+      "durationMs": 224,
+      "peakDbFS": -15.9
+    },
+    "saved": {
+      "file": "saved.wav",
+      "use": "세션 저장 성공",
+      "durationMs": 307,
+      "peakDbFS": -17.7
+    },
+    "signal-lost": {
+      "file": "signal-lost.wav",
+      "use": "GPS 상태가 저하된 순간",
+      "durationMs": 198,
+      "peakDbFS": -20.4
+    },
+    "restore": {
+      "file": "restore.wav",
+      "use": "GPS 상태 복구",
+      "durationMs": 177,
+      "peakDbFS": -18.4
+    }
+  }
+}

@@ -1,0 +1,74 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { color, font, minTarget, space } from '@/theme';
+
+type Props = {
+  label: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary';
+  /** Forward chevron; off for 돌아가기 and other non-forward actions. */
+  forward?: boolean;
+};
+
+/**
+ * Kit action button: a filled yellow plate (primary) or an outlined panel (secondary), with the
+ * cut top-left corner and offset lower edge of hud/button-*.svg drawn natively so it can stretch.
+ */
+export function ActionButton({ label, onPress, variant = 'primary', forward = true }: Props) {
+  const primary = variant === 'primary';
+  const ink = primary ? color.ink : color.paper;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
+    >
+      <View style={[styles.lip, primary ? styles.lipPrimary : styles.lipSecondary]} />
+      <View style={[styles.plate, primary ? styles.platePrimary : styles.plateSecondary]}>
+        <Text style={[styles.label, { color: ink }]}>{label}</Text>
+        {forward && (
+          <Text style={[styles.chevron, { color: ink }]} accessible={false}>
+            ›
+          </Text>
+        )}
+      </View>
+      <View style={styles.cut} />
+    </Pressable>
+  );
+}
+
+const CUT = 8;
+const LIP = 3;
+
+const styles = StyleSheet.create({
+  hit: { flex: 1, minHeight: minTarget + LIP, paddingRight: LIP, paddingBottom: LIP },
+  pressed: { transform: [{ translateX: 1 }, { translateY: 1 }] },
+  lip: { position: 'absolute', left: LIP, top: LIP, right: 0, bottom: 0 },
+  lipPrimary: { backgroundColor: color.disabled },
+  lipSecondary: { backgroundColor: color.topRail },
+  plate: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+  },
+  platePrimary: { backgroundColor: color.shared },
+  plateSecondary: { backgroundColor: color.panel, borderWidth: 1, borderColor: color.line },
+  label: { fontSize: font.body, fontWeight: '700' },
+  chevron: { fontSize: 20, fontWeight: '700', marginTop: -2 },
+  // Triangle in the page colour over the top-left corner.
+  cut: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    borderTopWidth: CUT,
+    borderRightWidth: CUT,
+    borderTopColor: color.base,
+    borderRightColor: 'transparent',
+  },
+});

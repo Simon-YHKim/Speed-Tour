@@ -1,0 +1,101 @@
+import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { kit } from '@/kit';
+import { color, font, space } from '@/theme';
+
+/** Dark page with the kit's top rail (brand lockup + DRIVER CARD). */
+export function Screen({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={[styles.rail, { paddingTop: insets.top + space.md }]}>
+        <Image
+          source={kit['roadbook-lockup']}
+          style={styles.lockup}
+          contentFit="contain"
+          accessibilityLabel="랠리 로드북"
+        />
+        <Text style={styles.railRight} accessible={false}>
+          DRIVER CARD
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Yellow display heading with a dashed track and a rule underneath, e.g. MODE SELECT. */
+export function SectionTitle({ children }: { children: string }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionText} accessibilityRole="header">
+        {children}
+      </Text>
+      <View style={styles.sectionTrack} />
+    </View>
+  );
+}
+
+/** Small spaced label above a page title, e.g. 주행 모드. */
+export function Eyebrow({ children }: { children: string }) {
+  return <Text style={styles.eyebrow}>{children}</Text>;
+}
+
+export function Title({ children }: { children: string }) {
+  return (
+    <Text style={styles.title} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: color.base },
+  rail: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.lg,
+    paddingBottom: space.md,
+    backgroundColor: color.topRail,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: color.line,
+  },
+  lockup: { width: 143, height: 24 },
+  railRight: { fontFamily: font.display, fontSize: 11, letterSpacing: 2, color: color.mutedText },
+  section: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    marginTop: space.xl,
+    marginHorizontal: space.lg,
+    paddingBottom: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: color.line,
+  },
+  sectionText: { fontFamily: font.display, fontSize: 24, color: color.shared },
+  sectionTrack: {
+    flex: 1,
+    height: 0,
+    borderTopWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: color.line,
+  },
+  eyebrow: {
+    marginTop: space.lg,
+    marginHorizontal: space.lg,
+    fontSize: 12,
+    letterSpacing: 2,
+    color: color.mutedText,
+  },
+  title: {
+    marginTop: space.xs,
+    marginHorizontal: space.lg,
+    fontSize: font.title,
+    fontWeight: '800',
+    color: color.paper,
+  },
+});

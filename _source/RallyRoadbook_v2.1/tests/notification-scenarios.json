@@ -1,0 +1,121 @@
+{
+  "contract": "Scenarios for native adapter/reducer; events are ordered; expectedNativeRequests counts requests to the simulated OS, not deliveries. Fresh state per scenario unless events imply an existing registration. These are test specifications, not an executable integration test.",
+  "venueId": "KR-INJE",
+  "cases": [
+    {
+      "id": "new-registration-inside",
+      "events": [
+        "register",
+        "initial_inside"
+      ],
+      "expected": "initial_state_only",
+      "expectedNativeRequests": 0
+    },
+    {
+      "id": "cross-when-background",
+      "events": [
+        "initial_outside",
+        "os_enter",
+        "os_enter_duplicate"
+      ],
+      "expected": "open_venue_on_tap",
+      "expectedNativeRequests": 1
+    },
+    {
+      "id": "cross-when-app-open",
+      "events": [
+        "initial_outside",
+        "os_enter_foreground"
+      ],
+      "expected": "single_in_app_banner",
+      "expectedNativeRequests": 0
+    },
+    {
+      "id": "no-realert-inside",
+      "events": [
+        "os_enter",
+        "wait_7h_still_inside"
+      ],
+      "expected": "no_repeat",
+      "expectedNativeRequests": 1
+    },
+    {
+      "id": "bounce-before-cooldown",
+      "events": [
+        "os_enter",
+        "os_exit",
+        "wait_30m",
+        "os_enter"
+      ],
+      "expected": "no_repeat",
+      "expectedNativeRequests": 1
+    },
+    {
+      "id": "separate-visits",
+      "events": [
+        "os_enter",
+        "os_exit",
+        "wait_7h",
+        "os_enter"
+      ],
+      "expected": "new_visit",
+      "expectedNativeRequests": 2
+    },
+    {
+      "id": "shared-layout",
+      "events": [
+        "full_registered",
+        "north_same_venue",
+        "os_enter"
+      ],
+      "expected": "one_venue_notification",
+      "expectedNativeRequests": 1
+    },
+    {
+      "id": "timing-and-notification-separated",
+      "events": [
+        "initial_outside",
+        "os_enter",
+        "tap"
+      ],
+      "expected": "detail_only",
+      "expectedNativeRequests": 1
+    },
+    {
+      "id": "demo",
+      "events": [
+        "synthetic_enter",
+        "synthetic_crossing"
+      ],
+      "expected": "no_native_delivery_or_real_history",
+      "expectedNativeRequests": 0
+    },
+    {
+      "id": "permission-off",
+      "events": [
+        "notification_denied",
+        "os_enter"
+      ],
+      "expected": "permission_state",
+      "expectedNativeRequests": 0
+    },
+    {
+      "id": "drive-in-progress",
+      "events": [
+        "recording",
+        "os_enter_other_venue"
+      ],
+      "expected": "no_interruption",
+      "expectedNativeRequests": 0
+    },
+    {
+      "id": "cached-generation",
+      "events": [
+        "cancel_region",
+        "old_generation_enter"
+      ],
+      "expected": "ignore",
+      "expectedNativeRequests": 0
+    }
+  ]
+}

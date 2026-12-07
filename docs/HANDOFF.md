@@ -1,0 +1,122 @@
+# HANDOFF — Speed Tour (RallyRoadbook)
+
+> prepend 전용 로그. 새 블록을 맨 위에 얹고 직전 `## Latest`는 날짜 헤더로 강등한다. 덮어쓰지 않는다.
+
+**목적**: 드라이브를 떠나고 싶을 때 근처 고갯길로 '유혹'하는 개인용 Android 앱. 디자인 키트 v2.1(`_source/`)을 기준으로 1차 24화면을 구현한다.
+
+## Latest — 2026-12-07 22:37 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지**
+- S1.5 검증 게이트: jest-expo·ESLint(flat, eslint-config-expo) 설치, `mobile/src/data/route.ts` 디코더를 TDD로 작성(파이썬 `decode_route`와 같은 알고리즘, 54곳 전체가 키트 좌표와 비트 단위로 일치하는 테스트 포함). `cd mobile; npm run verify` = tsc + lint + jest 4/4 + 파이썬 11/11, 종료코드 0.
+- S2 UI 기반: G01 시작, G03 모드 선택, 하단 탭(탐색/저장/기록/설정), 공용 부품(`src/ui/` Screen·ActionButton·ModeCard·Placeholder), 테마(`src/theme.ts`가 `tokens.json`을 직접 읽음), 표시 서체 useFonts. 아직 안 만든 화면(G04·G06·G11·G12·W01)은 "S○에서 열려요" 임시 화면이다.
+- 키트 자산은 복사하지 않고 Metro가 `_source/`를 직접 읽는다(`mobile/metro.config.js`, DECISIONS 22:34). `expo export --platform android` 성공(에셋 307개).
+- 에뮬레이터에서 G01 → 시작하기 → G03 → 와인딩 카드 → W01 → 뒤로 → 설정 탭을 눌러 캡처로 확인, Metro 오류 0.
+- `DESIGN.md`(루트): 키트 포인터 + simon-design-first 진단 기록. 전역 design-first 훅이 신규 .tsx 작성 전에 요구한다.
+- Gemini 4 Hydrogen 리뷰(S1.5+S2 17개 파일): NO_FINDINGS.
+
+**다음 1개**: S3 탐색 — SQLite 0→3 이관(`engineering/storage*.sql` 순서대로 읽고 시작) → G01 최초 실행 저장 → G04 벡터 주변 화면 → G05·G06.
+
+**막힌 것**
+- Codex 경로: Orca 보호 어댑터 미시도(`check_tooling.py --local-codex` 먼저).
+- Claude host 5시간 사용량: 브리지에 five_hour 값 없음(원인 미확인). seven_day 36%.
+- git 저장소가 아니다. 파일 자체가 영속본이며 커밋은 사용자 요청 시에만 한다.
+
+### TODO (1차)
+- [x] S0 툴체인: 빈 앱 에뮬레이터 빌드·설치·렌더
+- [x] S1 데이터 파이프라인 (Gemini 리뷰 완료)
+- [x] S1.5 검증 게이트: jest-expo, route.ts 디코더, ESLint, `npm run verify`
+- [x] S2 UI 기반: 토큰·서체·키트 아이콘·하단 탭, G01·G03 (G02는 S7)
+- [ ] S3 탐색: SQLite 0→3 이관, G01 최초 실행 저장, G04 벡터 주변 화면, G05 검색, G06 저장
+- [ ] S4 와인딩 선택: W01–W04
+- [ ] S5 주행: W05 HUD(전경 GPS·미니맵 투영), W06, 세션 트랜잭션, G13 복구
+- [ ] S6 기록: W07, W08, G11
+- [ ] S7 유혹: G02 권한, G07 근접 알림(지오펜스·TaskManager), G08 방향 화살표, 일몰 문구, G12 설정
+- [ ] S8 G14 출처·라이선스, 실기기 검수
+
+### 미해결 질문
+- 없음
+
+### 요청
+- 없음
+
+### 메모
+- 첫 실행 때 '근처 기기' 권한 창이 뜬다(병합 매니페스트 `ACCESS_LOCAL_NETWORK`, 개발 빌드의 Metro 접속용으로 보임 — 출처 모듈 미확인). 릴리스 APK에 남는지 S8에서 확인.
+- `mobile/.claude/settings.json`(Expo 템플릿이 만든 파일)이 플러그인 `expo@claude-plugins-official`을 켠다. 그대로 뒀다.
+
+### /vibe 실행 기록 (DB `%LOCALAPPDATA%/SimonK/vibe/runs.sqlite3`)
+- `speedtour-p1-gate-261207`: devdeps-install verified.
+- `speedtour-p1-ui-261207`: android-export, metro-restart verified.
+- `speedtour-review-ui-261207`: ui-foundation-review verified(NO_FINDINGS, 38,222 토큰, Gemini 주간 사용량 19.4%).
+
+## 2026-12-07 22:18 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지**
+- S0 툴체인 완료: 첫 빌드는 `:app:buildCMakeDebug[x86_64]`에서 Ninja 1.10.2 경로 260자 제한으로 실패 → SDK CMake 3.31.6을 설치하고 `mobile/app.config.js`(win32 한정 expo-build-properties `cmakeVersion`)로 고정(DECISIONS 22:10) → prebuild --clean 후 BUILD SUCCESSFUL 3m 23s.
+- 에뮬레이터 `Pixel_9_Pro_XL`(emulator-5554)에 설치하고 `adb reverse tcp:8081` + Metro로 템플릿 화면 렌더를 캡처로 확인했다. 첫 실행 때 '근처 기기' 권한 창이 뜬다(병합 매니페스트의 `ACCESS_LOCAL_NETWORK`, 개발 빌드 Metro 접속용으로 보임 — 출처 모듈 미확인).
+- S1 데이터 파이프라인 Gemini 4 Hydrogen 리뷰: NO_FINDINGS. 지적된 증빙 공백에 따라 소수 6자리 초과 좌표를 거부하는 가드와 테스트를 추가했다(11/11 통과).
+
+**다음 1개**: jest-expo 설정 → `mobile/src/data/route.ts` 디코더(파이썬 `decode_route`와 패리티 테스트) → ESLint + `npm run verify` 단일 게이트 → S2 ui-foundation.
+
+**막힌 것**
+- Codex 경로: Orca 보호 어댑터 미시도(`check_tooling.py --local-codex` 먼저).
+- Claude host 5시간 사용량: 브리지에 five_hour 값 없음(원인 미확인). seven_day 36%.
+- git 저장소가 아니다. 파일 자체가 영속본이며 커밋은 사용자 요청 시에만 한다.
+
+### TODO (1차)
+- [x] S0 툴체인: 빈 앱 에뮬레이터 빌드·설치·렌더
+- [x] S1 데이터 파이프라인 (Gemini 리뷰 완료)
+- [ ] S1.5 검증 게이트: jest-expo, route.ts 디코더, ESLint, `npm run verify`
+- [ ] S2 UI 기반: 토큰·폰트·키트 아이콘·하단 탭, G01–G03
+- [ ] S3 탐색: G04 벡터 주변 화면, G05 검색, G06 저장, SQLite 0→3 이관
+- [ ] S4 와인딩 선택: W01–W04
+- [ ] S5 주행: W05 HUD(전경 GPS·미니맵 투영), W06, 세션 트랜잭션, G13 복구
+- [ ] S6 기록: W07, W08, G11
+- [ ] S7 유혹: G02 권한, G07 근접 알림(지오펜스·TaskManager), G08 방향 화살표, 일몰 문구, G12 설정
+- [ ] S8 G14 출처·라이선스, 실기기 검수
+
+### 미해결 질문
+- 없음
+
+### 요청
+- 없음
+
+### /vibe 실행 기록 (DB `%LOCALAPPDATA%/SimonK/vibe/runs.sqlite3`)
+- `speedtour-review-data-261207`: Gemini 리뷰 1차 — 러너 송신 전 `CollectorError:timeout`, not_started·정산 0.
+- `speedtour-review-data-2-261207`: data-pipeline-review verified(NO_FINDINGS).
+- `speedtour-p1-build2-261207`: prebuild-clean, toolchain-build-2 verified.
+- `speedtour-p1-metro-261207`: adb-reverse, metro-start verified. Metro는 백그라운드로 계속 실행 중.
+
+## 2026-12-07 22:00 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지**
+- 키트 v2.1을 `_source/`에 전개하고 inventory 1,076개 SHA-256 일치를 확인했다. v2.0은 이력으로만 둔다.
+- Expo SDK 58 스캐폴드(`mobile/`, expo-router, TypeScript)를 만들었다. 패키지 `com.speedtour.rallyroadbook`, 스킴 `rallyroadbook`.
+- 데이터 파이프라인: `tools/build_app_data.py` → `mobile/src/data/generated/winding.json`(와인딩 54곳, 주행 일지 50곳, 알림 지점 50곳, 198 KB). 경로는 마이크로도 정수 차분으로 손실 없이 인코딩. 테스트 10/10 통과.
+- /vibe 계획기: 로컬 노드(에뮬레이터·빌드)는 ready. 코딩 노드는 Claude host QUOTA_UNKNOWN(브리지에 five_hour 없음), Codex 과금 미검증, Gemini 읽기 전용으로 모두 막혔고, 사용자 승인으로 host 코딩 예외를 적용했다(DECISIONS 21:57).
+
+**다음 1개**: 에뮬레이터 빌드 결과 확인 → 데이터 파이프라인 Gemini 리뷰 → ui-foundation(토큰·폰트·아이콘·탭 셸·G01–G03).
+
+**막힌 것**
+- Codex 경로: Orca 보호 어댑터의 생성·과금 증빙이 없다(시도 예정).
+- Claude host 5시간 사용량: AI Usage Widget 브리지에 five_hour 값이 없다(원인 미확인).
+
+## TODO (1차)
+- [ ] S0 툴체인: 빈 앱 에뮬레이터 빌드·설치
+- [x] S1 데이터 파이프라인 (리뷰 대기)
+- [ ] S2 UI 기반: 토큰·폰트·키트 아이콘·하단 탭, G01–G03
+- [ ] S3 탐색: G04 벡터 주변 화면, G05 검색, G06 저장, SQLite 0→3 이관
+- [ ] S4 와인딩 선택: W01–W04
+- [ ] S5 주행: W05 HUD(전경 GPS·미니맵 투영), W06, 세션 트랜잭션, G13 복구
+- [ ] S6 기록: W07, W08, G11
+- [ ] S7 유혹: G02 권한, G07 근접 알림(지오펜스·TaskManager), G08 방향 화살표, 일몰 문구, G12 설정
+- [ ] S8 G14 출처·라이선스, 실기기 검수
+
+## 미해결 질문
+- 없음
+
+## 요청
+- 없음
+
+## /vibe 실행 기록
+- run `speedtour-p1-local-261207`(로컬 노드 2개) — DB `%LOCALAPPDATA%/SimonK/vibe/runs.sqlite3`. 계획·런타임 스냅샷은 세션 스크래치패드에 있어 휘발성이다.
+- run `speedtour-p1-w1-261207`(코딩 그래프) — 계획기 판정 blocked, 등록 안 함. 코딩 노드는 사용자 승인 예외로 host가 직접 수행한다.

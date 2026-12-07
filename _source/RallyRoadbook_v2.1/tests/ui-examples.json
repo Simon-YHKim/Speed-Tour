@@ -1,0 +1,40 @@
+{
+  "source": "demo",
+  "notes": "아래는 화면 디자인용 가상 값입니다. 실제 사용자 기록과 합치지 않습니다.",
+  "road": {
+    "title": "미시령 옛길",
+    "elapsedMs": 1872000,
+    "movingMs": 1575000,
+    "stoppedMs": 240000,
+    "unknownMs": 57000,
+    "distanceM": 11790
+  },
+  "circuit": {
+    "title": "인제 스피디움",
+    "layoutId": "KR-INJE::full",
+    "gateStatus": "provisional",
+    "sessionElapsedMs": 480000,
+    "laps": [
+      {
+        "ordinal": 1,
+        "lapMs": 137800,
+        "quality": "estimated",
+        "pbEligible": false
+      },
+      {
+        "ordinal": 2,
+        "lapMs": 135400,
+        "quality": "estimated",
+        "pbEligible": false
+      },
+      {
+        "ordinal": 3,
+        "lapMs": null,
+        "quality": "invalid",
+        "reason": "fix_gap",
+        "pbEligible": false
+      }
+    ],
+    "personalBest": null
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "2026-12-07",
+  "unspecifiedLayoutPolicy": "unknown_no_automatic_laps",
+  "gates": [
+    {
+      "gateId": "inje-full-north-beta1",
+      "gateVersion": "2026-12-07.beta1",
+      "layoutIds": [
+        "KR-INJE::full",
+        "KR-INJE::north"
+      ],
+      "status": "provisional",
+      "fieldValidated": false,
+      "initialProductionTiming": "reference_only_opt_in",
+      "centerLonLat": [
+        128.2913617,
+        38.000419
+      ],
+      "vboxReferenceLonLat": [
+        128.2913021,
+        38.0004194
+      ],
+      "distanceVboxToCenterM": 5.23,
+      "leftLonLat": [
+        128.29122508,
+        38.00041989
+      ],
+      "rightLonLat": [
+        128.29149832,
+        38.00041811
+      ],
+      "halfWidthM": 12,
+      "forwardENU": [
+        0.00822901,
+        0.999966141
+      ],
+      "rightENU": [
+        0.999966141,
+        -0.00822901
+      ],
+      "forwardBearingDeg": 0.47149,
+      "sources": [
+        "https://cc.speedium.co.kr/content/03facility/01_01.jsp",
+        "https://www.vboxmotorsport.co.uk/en/customer-ct-track-database/",
+        "https://www.openstreetmap.org/way/651693293",
+        "https://www.openstreetmap.org/way/677355824",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      "gatesByLayout": {
+        "KR-INJE::full": {
+          "completeness": [
+            {
+              "progress": 0.25,
+              "lonLat": [
+                128.294559174,
+                38.003807114
+              ],
+              "radiusM": 20
+            },
+            {
+              "progress": 0.5,
+              "lonLat": [
+                128.292650256,
+                37.999775059
+              ],
+              "radiusM": 20
+            },
+            {
+              "progress": 0.75,
+              "lonLat": [
+                128.286491768,
+                37.999128316
+              ],
+              "radiusM": 20
+            }
+          ],
+          "layoutIdentity": {
+            "progress": 0.78,
+            "lonLat": [
+              128.285355905,
+              37.999398716
+            ],
+            "radiusM": 15
+          }
+        },
+        "KR-INJE::north": {
+          "completeness": [
+            {
+              "progress": 0.25,
+              "lonLat": [
+                128.29261852,
+                38.005887101
+              ],
+              "radiusM": 20
+            },
+            {
+              "progress": 0.5,
+              "lonLat": [
+                128.292263275,
+                38.004321907
+              ],
+              "radiusM": 20
+            },
+            {
+              "progress": 0.75,
+              "lonLat": [
+                128.292647238,
+                37.999770974
+              ],
+              "radiusM": 20
+            }
+          ],
+          "layoutIdentity": {
+            "progress": 0.9,
+            "lonLat": [
+              128.291263705,
+              37.998050252
+            ],
+            "radiusM": 15
+          }
+        }
+      }
+    }
+  ],
+  "explicitUnknownLayouts": [
+    {
+      "layoutId": "KR-INJE::south",
+      "status": "unknown",
+      "manualSessionTimeAllowed": true
+    }
+  ]
+}

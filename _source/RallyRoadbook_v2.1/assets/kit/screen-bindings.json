@@ -1,0 +1,292 @@
+{
+  "G01": [
+    "roadbook-lockup",
+    "recovery",
+    "button-primary",
+    "button-secondary"
+  ],
+  "G02": [
+    "gps",
+    "nearby",
+    "location-privacy",
+    "external-map",
+    "settings",
+    "button-primary",
+    "button-secondary"
+  ],
+  "G03": [
+    "roadbook-wordmark",
+    "circuit",
+    "winding",
+    "card-circuit",
+    "card-winding",
+    "map",
+    "archive",
+    "journal",
+    "settings"
+  ],
+  "G04": [
+    "map",
+    "mode-both",
+    "circuit",
+    "winding",
+    "waypoint",
+    "pin-entry",
+    "pin-exit",
+    "navigation",
+    "gps",
+    "search",
+    "filter"
+  ],
+  "G05": [
+    "search",
+    "filter",
+    "layers",
+    "source-collection",
+    "badge-fiction",
+    "saved",
+    "close",
+    "check"
+  ],
+  "G06": [
+    "saved",
+    "favorite",
+    "destination",
+    "external-map",
+    "entry",
+    "card-circuit",
+    "card-winding"
+  ],
+  "G07": [
+    "toast-nearby",
+    "nearby",
+    "alert-muted",
+    "entry",
+    "return"
+  ],
+  "G08": [
+    "external-map",
+    "pin-entry",
+    "pin-exit",
+    "destination",
+    "navigation",
+    "button-primary"
+  ],
+  "G09": [
+    "archive",
+    "source-collection",
+    "circuit",
+    "winding",
+    "preview",
+    "badge-fiction",
+    "badge-verified"
+  ],
+  "G10": [
+    "preview",
+    "layers",
+    "cloudless",
+    "badge-fiction",
+    "saved",
+    "play",
+    "pause"
+  ],
+  "G11": [
+    "journal",
+    "mode-tab-circuit",
+    "mode-tab-winding",
+    "timer",
+    "clock",
+    "recovery",
+    "reference"
+  ],
+  "G12": [
+    "settings",
+    "nearby",
+    "alert-muted",
+    "voice",
+    "haptic",
+    "location-privacy",
+    "offline"
+  ],
+  "G13": [
+    "recovery",
+    "gps-weak",
+    "pause",
+    "play",
+    "reference",
+    "button-primary",
+    "button-secondary"
+  ],
+  "G14": [
+    "offline",
+    "info",
+    "source-collection",
+    "layers"
+  ],
+  "C01": [
+    "circuit",
+    "card-circuit",
+    "mode-tab-circuit",
+    "waypoint",
+    "filter"
+  ],
+  "C02": [
+    "layers",
+    "circuit",
+    "sample-track-line",
+    "gate",
+    "reference",
+    "badge-verified",
+    "check"
+  ],
+  "C03": [
+    "map-frame",
+    "pin-entry",
+    "pin-track-gate",
+    "pin-pit",
+    "checkered-flag",
+    "reference",
+    "external-map"
+  ],
+  "C04": [
+    "ready",
+    "gps",
+    "gate",
+    "pit",
+    "check",
+    "button-disabled",
+    "button-primary"
+  ],
+  "C05": [
+    "plate-shared",
+    "gate",
+    "pin-track-gate",
+    "vehicle-circuit",
+    "gps-levels",
+    "reference"
+  ],
+  "C06": [
+    "panel-circuit",
+    "vehicle-circuit",
+    "map-frame",
+    "lap-progress",
+    "pin-track-gate",
+    "timer",
+    "lap",
+    "pit",
+    "gps-weak",
+    "voice",
+    "bend-left",
+    "bend-right",
+    "hairpin",
+    "sound-off"
+  ],
+  "C07": [
+    "pit",
+    "pause",
+    "play",
+    "stop",
+    "button-primary",
+    "button-secondary"
+  ],
+  "C08": [
+    "checkered-flag",
+    "compare",
+    "reference",
+    "badge-verified",
+    "lap",
+    "timer",
+    "journal"
+  ],
+  "C09": [
+    "lap",
+    "compare",
+    "map-frame",
+    "vehicle-circuit",
+    "gps-weak",
+    "location-privacy",
+    "reference"
+  ],
+  "W01": [
+    "winding",
+    "card-winding",
+    "mode-tab-winding",
+    "waypoint",
+    "filter"
+  ],
+  "W02": [
+    "swap-direction",
+    "entry",
+    "exit",
+    "pin-entry",
+    "pin-exit",
+    "sample-road-line"
+  ],
+  "W03": [
+    "map-frame",
+    "sample-road-line",
+    "pin-entry",
+    "pin-exit",
+    "clock",
+    "distance",
+    "external-map"
+  ],
+  "W04": [
+    "ready",
+    "gps",
+    "entry",
+    "location-privacy",
+    "button-primary",
+    "button-disabled"
+  ],
+  "W05": [
+    "panel-winding",
+    "slope-plate",
+    "vehicle-winding",
+    "map-frame",
+    "bend-left",
+    "bend-right",
+    "straight",
+    "hairpin",
+    "pin-exit",
+    "gps-weak",
+    "voice",
+    "sound-off"
+  ],
+  "W06": [
+    "rest",
+    "pause",
+    "play",
+    "stop",
+    "clock",
+    "button-primary",
+    "button-secondary"
+  ],
+  "W07": [
+    "exit",
+    "clock",
+    "distance",
+    "rest",
+    "reference",
+    "note",
+    "journal"
+  ],
+  "W08": [
+    "journal",
+    "clock",
+    "distance",
+    "note",
+    "location-privacy",
+    "map-frame"
+  ],
+  "G15": [
+    "voice",
+    "bend-left",
+    "bend-right",
+    "hairpin",
+    "gps-weak",
+    "sound-off",
+    "preview",
+    "return"
+  ]
+}

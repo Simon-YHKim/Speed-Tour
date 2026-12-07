@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "2.1.0",
+  "fixtureVersion": "2026-12-07.demo.1",
+  "source": "demo",
+  "coordinateSystem": "synthetic_chainage_m",
+  "productionEligible": false,
+  "locale": "ko-KR",
+  "policy": {
+    "leadSeconds": {
+      "early": 9,
+      "normal": 6,
+      "late": 4
+    },
+    "minLeadM": 40,
+    "maxLeadM": 180,
+    "freshSamples": 2,
+    "maxSampleAgeS": 3,
+    "maxHorizontalAccuracyM": 15,
+    "minSpokenTimeS": 2,
+    "minMovingMps": 1.5,
+    "maxChainGapM": 80,
+    "minChainGapM": 0,
+    "maxChainNotes": 2
+  },
+  "profiles": [
+    {
+      "id": "demo-misiryeong-ab",
+      "layoutId": "SS1::road",
+      "surfaceMode": "winding",
+      "direction": "AB",
+      "geometryRevision": "synthetic-v1",
+      "geometryLengthM": 1000,
+      "approval": "demo_only",
+      "liveEligible": false,
+      "derivedFrom": null,
+      "notes": [
+        {
+          "featureId": "bend-01",
+          "startM": 400,
+          "endM": 440,
+          "turn": "right",
+          "shape": "sweeping",
+          "cornerNo": null,
+          "shortKo": "큰 오른쪽 굽이",
+          "spokenKo": "오른쪽으로 크게 굽습니다.",
+          "chainNext": "bend-02"
+        },
+        {
+          "featureId": "bend-02",
+          "startM": 510,
+          "endM": 540,
+          "turn": "left",
+          "shape": "bend",
+          "cornerNo": null,
+          "shortKo": "왼쪽 굽이",
+          "spokenKo": "왼쪽 굽이입니다.",
+          "chainNext": null
+        }
+      ]
+    },
+    {
+      "id": "demo-misiryeong-ba",
+      "layoutId": "SS1::road",
+      "surfaceMode": "winding",
+      "direction": "BA",
+      "geometryRevision": "synthetic-v1",
+      "geometryLengthM": 1000,
+      "approval": "demo_only",
+      "liveEligible": false,
+      "derivedFrom": "demo-misiryeong-ab",
+      "notes": [
+        {
+          "featureId": "bend-02",
+          "startM": 460,
+          "endM": 490,
+          "turn": "right",
+          "shape": "bend",
+          "cornerNo": null,
+          "shortKo": "오른쪽 굽이",
+          "spokenKo": "오른쪽 굽이입니다.",
+          "chainNext": "bend-01"
+        },
+        {
+          "featureId": "bend-01",
+          "startM": 560,
+          "endM": 600,
+          "turn": "left",
+          "shape": "sweeping",
+          "cornerNo": null,
+          "shortKo": "큰 왼쪽 굽이",
+          "spokenKo": "왼쪽으로 크게 굽습니다.",
+          "chainNext": null
+        }
+      ]
+    },
+    {
+      "id": "demo-inje-full-forward",
+      "layoutId": "KR-INJE::full",
+      "surfaceMode": "circuit",
+      "direction": "forward",
+      "geometryRevision": "synthetic-v1",
+      "geometryLengthM": 1200,
+      "approval": "demo_only",
+      "liveEligible": false,
+      "derivedFrom": null,
+      "notes": [
+        {
+          "featureId": "corner-03",
+          "startM": 480,
+          "endM": 530,
+          "turn": "right",
+          "shape": "hairpin",
+          "cornerNo": 3,
+          "shortKo": "3번 · 오른쪽 헤어핀",
+          "spokenKo": "3번 코너, 오른쪽 헤어핀입니다.",
+          "chainNext": null
+        },
+        {
+          "featureId": "corner-04",
+          "startM": 890,
+          "endM": 920,
+          "turn": "left",
+          "shape": "bend",
+          "cornerNo": 4,
+          "shortKo": "4번 · 왼쪽 굽이",
+          "spokenKo": "4번 코너, 왼쪽 굽이입니다.",
+          "chainNext": null
+        }
+      ]
+    }
+  ]
+}

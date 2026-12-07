@@ -1,0 +1,18 @@
+# 키트 ZIP은 전송용 컨테이너 — 전개본(_source/RallyRoadbook_v2.1/)이 원본이다
+_source/*.zip
+
+# 시크릿
+.env
+.env.*
+!.env.example
+
+# OS·에디터
+Thumbs.db
+.DS_Store
+.vscode/
+
+# 로컬 Claude 설정
+.claude/settings.local.json
+
+# Python
+__pycache__/

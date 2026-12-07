@@ -1,0 +1,2 @@
+# Store every file byte-for-byte: kit hashes (inventory.json, generated headers) must survive checkout.
+* -text

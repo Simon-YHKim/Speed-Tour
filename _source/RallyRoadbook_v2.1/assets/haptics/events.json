@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "unit": "ms",
+  "defaults": {
+    "enabled": true,
+    "respectSystemSettings": true,
+    "silenceDuringDriving": true,
+    "dedupKey": "sessionId + event + transitionId"
+  },
+  "events": {
+    "browse.select": {
+      "ios": "selection",
+      "android": "CLOCK_TICK",
+      "cooldown": 120
+    },
+    "browse.confirm": {
+      "ios": "impactLight",
+      "android": "CONFIRM",
+      "cooldown": 250
+    },
+    "browse.back": {
+      "ios": "none",
+      "android": "none",
+      "cooldown": 0
+    },
+    "session.armed": {
+      "ios": "impactMedium",
+      "android": "CONFIRM",
+      "cooldown": 1000,
+      "stationaryOnly": true
+    },
+    "session.saved": {
+      "ios": "notificationSuccess",
+      "android": "CONFIRM",
+      "cooldown": 1500,
+      "stationaryOnly": true
+    },
+    "location.lost": {
+      "ios": "none",
+      "android": "none",
+      "cooldown": 0
+    },
+    "location.restored": {
+      "ios": "none",
+      "android": "none",
+      "cooldown": 0
+    },
+    "visit.nearby": {
+      "ios": "systemNotificationPolicy",
+      "android": "notificationChannelPolicy",
+      "cooldown": 0,
+      "customHaptic": false
+    }
+  }
+}

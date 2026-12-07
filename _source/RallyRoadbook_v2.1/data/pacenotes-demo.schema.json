@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "시연 자료 전용 계약. 현장 승인 노트는 별도 판본 및 승인 경로에서 발행합니다.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "2.1.0"
+    },
+    "fixtureVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "const": "demo"
+    },
+    "coordinateSystem": {
+      "const": "synthetic_chainage_m"
+    },
+    "productionEligible": {
+      "const": false
+    },
+    "locale": {
+      "const": "ko-KR"
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "leadSeconds": {
+          "type": "object",
+          "properties": {
+            "early": {
+              "const": 9
+            },
+            "normal": {
+              "const": 6
+            },
+            "late": {
+              "const": 4
+            }
+          },
+          "required": [
+            "early",
+            "normal",
+            "late"
+          ],
+          "additionalProperties": false
+        },
+        "minLeadM": {
+          "const": 40
+        },
+        "maxLeadM": {
+          "const": 180
+        },
+        "freshSamples": {
+          "const": 2
+        },
+        "maxSampleAgeS": {
+          "const": 3
+        },
+        "maxHorizontalAccuracyM": {
+          "const": 15
+        },
+        "minSpokenTimeS": {
+          "const": 2
+        },
+        "minMovingMps": {
+          "const": 1.5
+        },
+        "maxChainGapM": {
+          "const": 80
+        },
+        "minChainGapM": {
+          "const": 0
+        },
+        "maxChainNotes": {
+          "const": 2
+        }
+      },
+      "required": [
+        "leadSeconds",
+        "minLeadM",
+        "maxLeadM",
+        "freshSamples",
+        "maxSampleAgeS",
+        "maxHorizontalAccuracyM",
+        "minSpokenTimeS",
+        "minMovingMps",
+        "maxChainGapM",
+        "minChainGapM",
+        "maxChainNotes"
+      ],
+      "additionalProperties": false
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/profile"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "fixtureVersion",
+    "source",
+    "coordinateSystem",
+    "productionEligible",
+    "locale",
+    "policy",
+    "profiles"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "note": {
+      "type": "object",
+      "properties": {
+        "featureId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "startM": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endM": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "turn": {
+          "enum": [
+            "left",
+            "right",
+            "straight"
+          ]
+        },
+        "shape": {
+          "enum": [
+            "sweeping",
+            "bend",
+            "hairpin",
+            "straight"
+          ]
+        },
+        "cornerNo": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "shortKo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spokenKo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "chainNext": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "featureId",
+        "startM",
+        "endM",
+        "turn",
+        "shape",
+        "cornerNo",
+        "shortKo",
+        "spokenKo",
+        "chainNext"
+      ],
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layoutId": {
+          "enum": [
+            "SS1::road",
+            "KR-INJE::full"
+          ]
+        },
+        "surfaceMode": {
+          "enum": [
+            "winding",
+            "circuit"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "AB",
+            "BA",
+            "forward"
+          ]
+        },
+        "geometryRevision": {
+          "const": "synthetic-v1"
+        },
+        "geometryLengthM": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "approval": {
+          "const": "demo_only"
+        },
+        "liveEligible": {
+          "const": false
+        },
+        "derivedFrom": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "layoutId",
+        "surfaceMode",
+        "direction",
+        "geometryRevision",
+        "geometryLengthM",
+        "approval",
+        "liveEligible",
+        "derivedFrom",
+        "notes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

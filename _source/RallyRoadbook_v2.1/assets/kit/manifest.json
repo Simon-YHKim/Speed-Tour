@@ -1,0 +1,1422 @@
+{
+  "version": "2.0",
+  "unit": "logical px",
+  "colors": {
+    "ink": "#101722",
+    "paper": "#F4F1E8",
+    "circuit": "#57D7F2",
+    "winding": "#FF9C57",
+    "shared": "#FFE083",
+    "disabled": "#74929A"
+  },
+  "assets": [
+    {
+      "id": "circuit",
+      "group": "icons",
+      "ko": "서킷",
+      "purpose": "서킷 · 서킷. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/circuit.svg",
+      "png": {
+        "1": "png/icons/circuit.png",
+        "2": "png/icons/circuit@2x.png",
+        "3": "png/icons/circuit@3x.png"
+      }
+    },
+    {
+      "id": "winding",
+      "group": "icons",
+      "ko": "와인딩 로드",
+      "purpose": "와인딩 · 와인딩 로드. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/winding.svg",
+      "png": {
+        "1": "png/icons/winding.png",
+        "2": "png/icons/winding@2x.png",
+        "3": "png/icons/winding@3x.png"
+      }
+    },
+    {
+      "id": "home",
+      "group": "icons",
+      "ko": "모드 선택",
+      "purpose": "공통 · 모드 선택. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/home.svg",
+      "png": {
+        "1": "png/icons/home.png",
+        "2": "png/icons/home@2x.png",
+        "3": "png/icons/home@3x.png"
+      }
+    },
+    {
+      "id": "map",
+      "group": "icons",
+      "ko": "주변 지도",
+      "purpose": "공통 · 주변 지도. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/map.svg",
+      "png": {
+        "1": "png/icons/map.png",
+        "2": "png/icons/map@2x.png",
+        "3": "png/icons/map@3x.png"
+      }
+    },
+    {
+      "id": "archive",
+      "group": "icons",
+      "ko": "코스 아카이브",
+      "purpose": "공통 · 코스 아카이브. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/archive.svg",
+      "png": {
+        "1": "png/icons/archive.png",
+        "2": "png/icons/archive@2x.png",
+        "3": "png/icons/archive@3x.png"
+      }
+    },
+    {
+      "id": "journal",
+      "group": "icons",
+      "ko": "내 기록",
+      "purpose": "공통 · 내 기록. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/journal.svg",
+      "png": {
+        "1": "png/icons/journal.png",
+        "2": "png/icons/journal@2x.png",
+        "3": "png/icons/journal@3x.png"
+      }
+    },
+    {
+      "id": "saved",
+      "group": "icons",
+      "ko": "저장한 코스",
+      "purpose": "공통 · 저장한 코스. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/saved.svg",
+      "png": {
+        "1": "png/icons/saved.png",
+        "2": "png/icons/saved@2x.png",
+        "3": "png/icons/saved@3x.png"
+      }
+    },
+    {
+      "id": "search",
+      "group": "icons",
+      "ko": "검색",
+      "purpose": "공통 · 검색. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/search.svg",
+      "png": {
+        "1": "png/icons/search.png",
+        "2": "png/icons/search@2x.png",
+        "3": "png/icons/search@3x.png"
+      }
+    },
+    {
+      "id": "filter",
+      "group": "icons",
+      "ko": "필터",
+      "purpose": "공통 · 필터. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/filter.svg",
+      "png": {
+        "1": "png/icons/filter.png",
+        "2": "png/icons/filter@2x.png",
+        "3": "png/icons/filter@3x.png"
+      }
+    },
+    {
+      "id": "settings",
+      "group": "icons",
+      "ko": "설정",
+      "purpose": "공통 · 설정. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/settings.svg",
+      "png": {
+        "1": "png/icons/settings.png",
+        "2": "png/icons/settings@2x.png",
+        "3": "png/icons/settings@3x.png"
+      }
+    },
+    {
+      "id": "nearby",
+      "group": "icons",
+      "ko": "근접 알림",
+      "purpose": "공통 · 근접 알림. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/nearby.svg",
+      "png": {
+        "1": "png/icons/nearby.png",
+        "2": "png/icons/nearby@2x.png",
+        "3": "png/icons/nearby@3x.png"
+      }
+    },
+    {
+      "id": "alert-muted",
+      "group": "icons",
+      "ko": "알림 끔",
+      "purpose": "공통 · 알림 끔. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/alert-muted.svg",
+      "png": {
+        "1": "png/icons/alert-muted.png",
+        "2": "png/icons/alert-muted@2x.png",
+        "3": "png/icons/alert-muted@3x.png"
+      }
+    },
+    {
+      "id": "gps",
+      "group": "icons",
+      "ko": "GPS 수신",
+      "purpose": "공통 · GPS 수신. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/gps.svg",
+      "png": {
+        "1": "png/icons/gps.png",
+        "2": "png/icons/gps@2x.png",
+        "3": "png/icons/gps@3x.png"
+      }
+    },
+    {
+      "id": "gps-weak",
+      "group": "icons",
+      "ko": "GPS 신호 불안정",
+      "purpose": "공통 · GPS 신호 불안정. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/gps-weak.svg",
+      "png": {
+        "1": "png/icons/gps-weak.png",
+        "2": "png/icons/gps-weak@2x.png",
+        "3": "png/icons/gps-weak@3x.png"
+      }
+    },
+    {
+      "id": "navigation",
+      "group": "icons",
+      "ko": "진행 방향",
+      "purpose": "공통 · 진행 방향. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/navigation.svg",
+      "png": {
+        "1": "png/icons/navigation.png",
+        "2": "png/icons/navigation@2x.png",
+        "3": "png/icons/navigation@3x.png"
+      }
+    },
+    {
+      "id": "entry",
+      "group": "icons",
+      "ko": "진입점",
+      "purpose": "공통 · 진입점. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/entry.svg",
+      "png": {
+        "1": "png/icons/entry.png",
+        "2": "png/icons/entry@2x.png",
+        "3": "png/icons/entry@3x.png"
+      }
+    },
+    {
+      "id": "exit",
+      "group": "icons",
+      "ko": "진출점",
+      "purpose": "공통 · 진출점. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/exit.svg",
+      "png": {
+        "1": "png/icons/exit.png",
+        "2": "png/icons/exit@2x.png",
+        "3": "png/icons/exit@3x.png"
+      }
+    },
+    {
+      "id": "swap-direction",
+      "group": "icons",
+      "ko": "방향 전환",
+      "purpose": "공통 · 방향 전환. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/swap-direction.svg",
+      "png": {
+        "1": "png/icons/swap-direction.png",
+        "2": "png/icons/swap-direction@2x.png",
+        "3": "png/icons/swap-direction@3x.png"
+      }
+    },
+    {
+      "id": "gate",
+      "group": "icons",
+      "ko": "계측선",
+      "purpose": "공통 · 계측선. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/gate.svg",
+      "png": {
+        "1": "png/icons/gate.png",
+        "2": "png/icons/gate@2x.png",
+        "3": "png/icons/gate@3x.png"
+      }
+    },
+    {
+      "id": "pit",
+      "group": "icons",
+      "ko": "피트",
+      "purpose": "서킷 · 피트. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/pit.svg",
+      "png": {
+        "1": "png/icons/pit.png",
+        "2": "png/icons/pit@2x.png",
+        "3": "png/icons/pit@3x.png"
+      }
+    },
+    {
+      "id": "lap",
+      "group": "icons",
+      "ko": "랩",
+      "purpose": "서킷 · 랩. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/lap.svg",
+      "png": {
+        "1": "png/icons/lap.png",
+        "2": "png/icons/lap@2x.png",
+        "3": "png/icons/lap@3x.png"
+      }
+    },
+    {
+      "id": "timer",
+      "group": "icons",
+      "ko": "계측 시간",
+      "purpose": "서킷 · 계측 시간. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/timer.svg",
+      "png": {
+        "1": "png/icons/timer.png",
+        "2": "png/icons/timer@2x.png",
+        "3": "png/icons/timer@3x.png"
+      }
+    },
+    {
+      "id": "sector",
+      "group": "icons",
+      "ko": "구간 표시",
+      "purpose": "서킷 · 구간 표시. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/sector.svg",
+      "png": {
+        "1": "png/icons/sector.png",
+        "2": "png/icons/sector@2x.png",
+        "3": "png/icons/sector@3x.png"
+      }
+    },
+    {
+      "id": "checkered-flag",
+      "group": "icons",
+      "ko": "체커기",
+      "purpose": "서킷 · 체커기. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/checkered-flag.svg",
+      "png": {
+        "1": "png/icons/checkered-flag.png",
+        "2": "png/icons/checkered-flag@2x.png",
+        "3": "png/icons/checkered-flag@3x.png"
+      }
+    },
+    {
+      "id": "pause",
+      "group": "icons",
+      "ko": "일시정지",
+      "purpose": "공통 · 일시정지. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/pause.svg",
+      "png": {
+        "1": "png/icons/pause.png",
+        "2": "png/icons/pause@2x.png",
+        "3": "png/icons/pause@3x.png"
+      }
+    },
+    {
+      "id": "play",
+      "group": "icons",
+      "ko": "재개",
+      "purpose": "공통 · 재개. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/play.svg",
+      "png": {
+        "1": "png/icons/play.png",
+        "2": "png/icons/play@2x.png",
+        "3": "png/icons/play@3x.png"
+      }
+    },
+    {
+      "id": "stop",
+      "group": "icons",
+      "ko": "종료",
+      "purpose": "공통 · 종료. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/stop.svg",
+      "png": {
+        "1": "png/icons/stop.png",
+        "2": "png/icons/stop@2x.png",
+        "3": "png/icons/stop@3x.png"
+      }
+    },
+    {
+      "id": "rest",
+      "group": "icons",
+      "ko": "휴식",
+      "purpose": "와인딩 · 휴식. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/rest.svg",
+      "png": {
+        "1": "png/icons/rest.png",
+        "2": "png/icons/rest@2x.png",
+        "3": "png/icons/rest@3x.png"
+      }
+    },
+    {
+      "id": "bend-left",
+      "group": "icons",
+      "ko": "왼쪽 굽이",
+      "purpose": "와인딩 · 왼쪽 굽이. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/bend-left.svg",
+      "png": {
+        "1": "png/icons/bend-left.png",
+        "2": "png/icons/bend-left@2x.png",
+        "3": "png/icons/bend-left@3x.png"
+      }
+    },
+    {
+      "id": "bend-right",
+      "group": "icons",
+      "ko": "오른쪽 굽이",
+      "purpose": "와인딩 · 오른쪽 굽이. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/bend-right.svg",
+      "png": {
+        "1": "png/icons/bend-right.png",
+        "2": "png/icons/bend-right@2x.png",
+        "3": "png/icons/bend-right@3x.png"
+      }
+    },
+    {
+      "id": "straight",
+      "group": "icons",
+      "ko": "직진",
+      "purpose": "와인딩 · 직진. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/straight.svg",
+      "png": {
+        "1": "png/icons/straight.png",
+        "2": "png/icons/straight@2x.png",
+        "3": "png/icons/straight@3x.png"
+      }
+    },
+    {
+      "id": "hairpin",
+      "group": "icons",
+      "ko": "급굽이",
+      "purpose": "와인딩 · 급굽이. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/hairpin.svg",
+      "png": {
+        "1": "png/icons/hairpin.png",
+        "2": "png/icons/hairpin@2x.png",
+        "3": "png/icons/hairpin@3x.png"
+      }
+    },
+    {
+      "id": "destination",
+      "group": "icons",
+      "ko": "지정 목적지",
+      "purpose": "공통 · 지정 목적지. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/destination.svg",
+      "png": {
+        "1": "png/icons/destination.png",
+        "2": "png/icons/destination@2x.png",
+        "3": "png/icons/destination@3x.png"
+      }
+    },
+    {
+      "id": "voice",
+      "group": "icons",
+      "ko": "음성",
+      "purpose": "공통 · 음성. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/voice.svg",
+      "png": {
+        "1": "png/icons/voice.png",
+        "2": "png/icons/voice@2x.png",
+        "3": "png/icons/voice@3x.png"
+      }
+    },
+    {
+      "id": "haptic",
+      "group": "icons",
+      "ko": "진동",
+      "purpose": "공통 · 진동. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/haptic.svg",
+      "png": {
+        "1": "png/icons/haptic.png",
+        "2": "png/icons/haptic@2x.png",
+        "3": "png/icons/haptic@3x.png"
+      }
+    },
+    {
+      "id": "offline",
+      "group": "icons",
+      "ko": "오프라인 자료",
+      "purpose": "공통 · 오프라인 자료. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/offline.svg",
+      "png": {
+        "1": "png/icons/offline.png",
+        "2": "png/icons/offline@2x.png",
+        "3": "png/icons/offline@3x.png"
+      }
+    },
+    {
+      "id": "location-privacy",
+      "group": "icons",
+      "ko": "경로 보관",
+      "purpose": "공통 · 경로 보관. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/location-privacy.svg",
+      "png": {
+        "1": "png/icons/location-privacy.png",
+        "2": "png/icons/location-privacy@2x.png",
+        "3": "png/icons/location-privacy@3x.png"
+      }
+    },
+    {
+      "id": "info",
+      "group": "icons",
+      "ko": "정보",
+      "purpose": "공통 · 정보. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/info.svg",
+      "png": {
+        "1": "png/icons/info.png",
+        "2": "png/icons/info@2x.png",
+        "3": "png/icons/info@3x.png"
+      }
+    },
+    {
+      "id": "warning",
+      "group": "icons",
+      "ko": "주의",
+      "purpose": "공통 · 주의. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/warning.svg",
+      "png": {
+        "1": "png/icons/warning.png",
+        "2": "png/icons/warning@2x.png",
+        "3": "png/icons/warning@3x.png"
+      }
+    },
+    {
+      "id": "ready",
+      "group": "icons",
+      "ko": "준비 완료",
+      "purpose": "공통 · 준비 완료. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/ready.svg",
+      "png": {
+        "1": "png/icons/ready.png",
+        "2": "png/icons/ready@2x.png",
+        "3": "png/icons/ready@3x.png"
+      }
+    },
+    {
+      "id": "reference",
+      "group": "icons",
+      "ko": "참고 기록",
+      "purpose": "공통 · 참고 기록. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/reference.svg",
+      "png": {
+        "1": "png/icons/reference.png",
+        "2": "png/icons/reference@2x.png",
+        "3": "png/icons/reference@3x.png"
+      }
+    },
+    {
+      "id": "compare",
+      "group": "icons",
+      "ko": "랩 비교",
+      "purpose": "서킷 · 랩 비교. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/compare.svg",
+      "png": {
+        "1": "png/icons/compare.png",
+        "2": "png/icons/compare@2x.png",
+        "3": "png/icons/compare@3x.png"
+      }
+    },
+    {
+      "id": "distance",
+      "group": "icons",
+      "ko": "이동 거리",
+      "purpose": "와인딩 · 이동 거리. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/distance.svg",
+      "png": {
+        "1": "png/icons/distance.png",
+        "2": "png/icons/distance@2x.png",
+        "3": "png/icons/distance@3x.png"
+      }
+    },
+    {
+      "id": "clock",
+      "group": "icons",
+      "ko": "경과 시간",
+      "purpose": "와인딩 · 경과 시간. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/clock.svg",
+      "png": {
+        "1": "png/icons/clock.png",
+        "2": "png/icons/clock@2x.png",
+        "3": "png/icons/clock@3x.png"
+      }
+    },
+    {
+      "id": "note",
+      "group": "icons",
+      "ko": "메모",
+      "purpose": "공통 · 메모. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/note.svg",
+      "png": {
+        "1": "png/icons/note.png",
+        "2": "png/icons/note@2x.png",
+        "3": "png/icons/note@3x.png"
+      }
+    },
+    {
+      "id": "external-map",
+      "group": "icons",
+      "ko": "외부 지도",
+      "purpose": "공통 · 외부 지도. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/external-map.svg",
+      "png": {
+        "1": "png/icons/external-map.png",
+        "2": "png/icons/external-map@2x.png",
+        "3": "png/icons/external-map@3x.png"
+      }
+    },
+    {
+      "id": "layers",
+      "group": "icons",
+      "ko": "레이아웃",
+      "purpose": "서킷 · 레이아웃. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/layers.svg",
+      "png": {
+        "1": "png/icons/layers.png",
+        "2": "png/icons/layers@2x.png",
+        "3": "png/icons/layers@3x.png"
+      }
+    },
+    {
+      "id": "cloudless",
+      "group": "icons",
+      "ko": "자료 없음",
+      "purpose": "공통 · 자료 없음. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/cloudless.svg",
+      "png": {
+        "1": "png/icons/cloudless.png",
+        "2": "png/icons/cloudless@2x.png",
+        "3": "png/icons/cloudless@3x.png"
+      }
+    },
+    {
+      "id": "preview",
+      "group": "icons",
+      "ko": "프리뷰",
+      "purpose": "공통 · 프리뷰. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/preview.svg",
+      "png": {
+        "1": "png/icons/preview.png",
+        "2": "png/icons/preview@2x.png",
+        "3": "png/icons/preview@3x.png"
+      }
+    },
+    {
+      "id": "sound-off",
+      "group": "icons",
+      "ko": "음소거",
+      "purpose": "공통 · 음소거. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/sound-off.svg",
+      "png": {
+        "1": "png/icons/sound-off.png",
+        "2": "png/icons/sound-off@2x.png",
+        "3": "png/icons/sound-off@3x.png"
+      }
+    },
+    {
+      "id": "return",
+      "group": "icons",
+      "ko": "뒤로",
+      "purpose": "공통 · 뒤로. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/return.svg",
+      "png": {
+        "1": "png/icons/return.png",
+        "2": "png/icons/return@2x.png",
+        "3": "png/icons/return@3x.png"
+      }
+    },
+    {
+      "id": "forward",
+      "group": "icons",
+      "ko": "상세 열기",
+      "purpose": "공통 · 상세 열기. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/forward.svg",
+      "png": {
+        "1": "png/icons/forward.png",
+        "2": "png/icons/forward@2x.png",
+        "3": "png/icons/forward@3x.png"
+      }
+    },
+    {
+      "id": "close",
+      "group": "icons",
+      "ko": "닫기",
+      "purpose": "공통 · 닫기. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/close.svg",
+      "png": {
+        "1": "png/icons/close.png",
+        "2": "png/icons/close@2x.png",
+        "3": "png/icons/close@3x.png"
+      }
+    },
+    {
+      "id": "check",
+      "group": "icons",
+      "ko": "선택됨",
+      "purpose": "공통 · 선택됨. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/check.svg",
+      "png": {
+        "1": "png/icons/check.png",
+        "2": "png/icons/check@2x.png",
+        "3": "png/icons/check@3x.png"
+      }
+    },
+    {
+      "id": "favorite",
+      "group": "icons",
+      "ko": "즐겨찾기",
+      "purpose": "공통 · 즐겨찾기. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/favorite.svg",
+      "png": {
+        "1": "png/icons/favorite.png",
+        "2": "png/icons/favorite@2x.png",
+        "3": "png/icons/favorite@3x.png"
+      }
+    },
+    {
+      "id": "refresh",
+      "group": "icons",
+      "ko": "다시 찾기",
+      "purpose": "공통 · 다시 찾기. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/refresh.svg",
+      "png": {
+        "1": "png/icons/refresh.png",
+        "2": "png/icons/refresh@2x.png",
+        "3": "png/icons/refresh@3x.png"
+      }
+    },
+    {
+      "id": "lock",
+      "group": "icons",
+      "ko": "보호됨",
+      "purpose": "공통 · 보호됨. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/lock.svg",
+      "png": {
+        "1": "png/icons/lock.png",
+        "2": "png/icons/lock@2x.png",
+        "3": "png/icons/lock@3x.png"
+      }
+    },
+    {
+      "id": "waypoint",
+      "group": "icons",
+      "ko": "경유 지점",
+      "purpose": "공통 · 경유 지점. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/waypoint.svg",
+      "png": {
+        "1": "png/icons/waypoint.png",
+        "2": "png/icons/waypoint@2x.png",
+        "3": "png/icons/waypoint@3x.png"
+      }
+    },
+    {
+      "id": "mode-both",
+      "group": "icons",
+      "ko": "전체 카테고리",
+      "purpose": "공통 · 전체 카테고리. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/mode-both.svg",
+      "png": {
+        "1": "png/icons/mode-both.png",
+        "2": "png/icons/mode-both@2x.png",
+        "3": "png/icons/mode-both@3x.png"
+      }
+    },
+    {
+      "id": "source-collection",
+      "group": "icons",
+      "ko": "출처 컬렉션",
+      "purpose": "공통 · 출처 컬렉션. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/source-collection.svg",
+      "png": {
+        "1": "png/icons/source-collection.png",
+        "2": "png/icons/source-collection@2x.png",
+        "3": "png/icons/source-collection@3x.png"
+      }
+    },
+    {
+      "id": "badge-fiction",
+      "group": "icons",
+      "ko": "가상 코스",
+      "purpose": "공통 · 가상 코스. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/badge-fiction.svg",
+      "png": {
+        "1": "png/icons/badge-fiction.png",
+        "2": "png/icons/badge-fiction@2x.png",
+        "3": "png/icons/badge-fiction@3x.png"
+      }
+    },
+    {
+      "id": "badge-verified",
+      "group": "icons",
+      "ko": "검증된 계측",
+      "purpose": "서킷 · 검증된 계측. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/badge-verified.svg",
+      "png": {
+        "1": "png/icons/badge-verified.png",
+        "2": "png/icons/badge-verified@2x.png",
+        "3": "png/icons/badge-verified@3x.png"
+      }
+    },
+    {
+      "id": "recovery",
+      "group": "icons",
+      "ko": "기록 복구",
+      "purpose": "공통 · 기록 복구. 이름을 별도의 접근성 레이블로 제공.",
+      "width": 32,
+      "height": 32,
+      "svg": "svg/icons/recovery.svg",
+      "png": {
+        "1": "png/icons/recovery.png",
+        "2": "png/icons/recovery@2x.png",
+        "3": "png/icons/recovery@3x.png"
+      }
+    },
+    {
+      "id": "panel-circuit",
+      "group": "hud",
+      "ko": "서킷 HUD 패널",
+      "purpose": "타이머·속도 등 동적 텍스트용 패널. 별도 네이티브 텍스트를 얹는다.",
+      "width": 300,
+      "height": 106,
+      "svg": "svg/hud/panel-circuit.svg",
+      "png": {
+        "1": "png/hud/panel-circuit.png",
+        "2": "png/hud/panel-circuit@2x.png",
+        "3": "png/hud/panel-circuit@3x.png"
+      },
+      "contentRect": [
+        20,
+        20,
+        260,
+        71
+      ]
+    },
+    {
+      "id": "vehicle-circuit",
+      "group": "hud",
+      "ko": "서킷 현재 위치",
+      "purpose": "지도 위 차량 진행 방향. 0도는 북쪽, 소스의 중앙 기준점을 차량 좌표에 맞춘다.",
+      "width": 40,
+      "height": 48,
+      "svg": "svg/hud/vehicle-circuit.svg",
+      "png": {
+        "1": "png/hud/vehicle-circuit.png",
+        "2": "png/hud/vehicle-circuit@2x.png",
+        "3": "png/hud/vehicle-circuit@3x.png"
+      },
+      "anchor": [
+        20,
+        24
+      ]
+    },
+    {
+      "id": "card-circuit",
+      "group": "hud",
+      "ko": "서킷 코스 카드",
+      "purpose": "코스 목록 공통 카드. 텍스트와 섬네일은 별도 레이어.",
+      "width": 288,
+      "height": 64,
+      "svg": "svg/hud/card-circuit.svg",
+      "png": {
+        "1": "png/hud/card-circuit.png",
+        "2": "png/hud/card-circuit@2x.png",
+        "3": "png/hud/card-circuit@3x.png"
+      },
+      "contentRect": [
+        26,
+        9,
+        231,
+        43
+      ]
+    },
+    {
+      "id": "mode-tab-circuit",
+      "group": "hud",
+      "ko": "서킷 모드 탭",
+      "purpose": "선택된 모드 탭. 아이콘과 모드명은 렌더러가 공급한다.",
+      "width": 144,
+      "height": 42,
+      "svg": "svg/hud/mode-tab-circuit.svg",
+      "png": {
+        "1": "png/hud/mode-tab-circuit.png",
+        "2": "png/hud/mode-tab-circuit@2x.png",
+        "3": "png/hud/mode-tab-circuit@3x.png"
+      },
+      "contentRect": [
+        11,
+        4,
+        111,
+        27
+      ]
+    },
+    {
+      "id": "panel-winding",
+      "group": "hud",
+      "ko": "와인딩 HUD 패널",
+      "purpose": "타이머·속도 등 동적 텍스트용 패널. 별도 네이티브 텍스트를 얹는다.",
+      "width": 300,
+      "height": 106,
+      "svg": "svg/hud/panel-winding.svg",
+      "png": {
+        "1": "png/hud/panel-winding.png",
+        "2": "png/hud/panel-winding@2x.png",
+        "3": "png/hud/panel-winding@3x.png"
+      },
+      "contentRect": [
+        20,
+        20,
+        260,
+        71
+      ]
+    },
+    {
+      "id": "vehicle-winding",
+      "group": "hud",
+      "ko": "와인딩 현재 위치",
+      "purpose": "지도 위 차량 진행 방향. 0도는 북쪽, 소스의 중앙 기준점을 차량 좌표에 맞춘다.",
+      "width": 40,
+      "height": 48,
+      "svg": "svg/hud/vehicle-winding.svg",
+      "png": {
+        "1": "png/hud/vehicle-winding.png",
+        "2": "png/hud/vehicle-winding@2x.png",
+        "3": "png/hud/vehicle-winding@3x.png"
+      },
+      "anchor": [
+        20,
+        24
+      ]
+    },
+    {
+      "id": "card-winding",
+      "group": "hud",
+      "ko": "와인딩 코스 카드",
+      "purpose": "코스 목록 공통 카드. 텍스트와 섬네일은 별도 레이어.",
+      "width": 288,
+      "height": 64,
+      "svg": "svg/hud/card-winding.svg",
+      "png": {
+        "1": "png/hud/card-winding.png",
+        "2": "png/hud/card-winding@2x.png",
+        "3": "png/hud/card-winding@3x.png"
+      },
+      "contentRect": [
+        26,
+        9,
+        231,
+        43
+      ]
+    },
+    {
+      "id": "mode-tab-winding",
+      "group": "hud",
+      "ko": "와인딩 모드 탭",
+      "purpose": "선택된 모드 탭. 아이콘과 모드명은 렌더러가 공급한다.",
+      "width": 144,
+      "height": 42,
+      "svg": "svg/hud/mode-tab-winding.svg",
+      "png": {
+        "1": "png/hud/mode-tab-winding.png",
+        "2": "png/hud/mode-tab-winding@2x.png",
+        "3": "png/hud/mode-tab-winding@3x.png"
+      },
+      "contentRect": [
+        11,
+        4,
+        111,
+        27
+      ]
+    },
+    {
+      "id": "plate-shared",
+      "group": "hud",
+      "ko": "공통 상태 표시판",
+      "purpose": "알림·GPS 상태 한 줄 텍스트 배경.",
+      "width": 224,
+      "height": 44,
+      "svg": "svg/hud/plate-shared.svg",
+      "png": {
+        "1": "png/hud/plate-shared.png",
+        "2": "png/hud/plate-shared@2x.png",
+        "3": "png/hud/plate-shared@3x.png"
+      },
+      "contentRect": [
+        21,
+        7,
+        180,
+        24
+      ]
+    },
+    {
+      "id": "button-primary",
+      "group": "hud",
+      "ko": "기본 행동 버튼",
+      "purpose": "기본 행동용 채움 형태. 잉크색 레이블을 컨테이너 중앙에 얹는다.",
+      "width": 224,
+      "height": 52,
+      "svg": "svg/hud/button-primary.svg",
+      "png": {
+        "1": "png/hud/button-primary.png",
+        "2": "png/hud/button-primary@2x.png",
+        "3": "png/hud/button-primary@3x.png"
+      },
+      "contentRect": [
+        19,
+        9,
+        168,
+        31
+      ]
+    },
+    {
+      "id": "button-secondary",
+      "group": "hud",
+      "ko": "보조 행동 버튼",
+      "purpose": "보조 행동 버튼용 외곽선. 밝은 레이블과 함께 사용.",
+      "width": 224,
+      "height": 52,
+      "svg": "svg/hud/button-secondary.svg",
+      "png": {
+        "1": "png/hud/button-secondary.png",
+        "2": "png/hud/button-secondary@2x.png",
+        "3": "png/hud/button-secondary@3x.png"
+      },
+      "contentRect": [
+        17,
+        9,
+        189,
+        31
+      ]
+    },
+    {
+      "id": "button-focus",
+      "group": "hud",
+      "ko": "패드 초점 링",
+      "purpose": "선택 시 버튼 바깥에 겹쳐 표시. 히트 영역은 원본 컨트롤이 유지.",
+      "width": 236,
+      "height": 64,
+      "svg": "svg/hud/button-focus.svg",
+      "png": {
+        "1": "png/hud/button-focus.png",
+        "2": "png/hud/button-focus@2x.png",
+        "3": "png/hud/button-focus@3x.png"
+      }
+    },
+    {
+      "id": "button-disabled",
+      "group": "hud",
+      "ko": "비활성 버튼",
+      "purpose": "비활성 사유를 별도 레이블로 제공. 단색에서도 보이는 두 해치가 있음.",
+      "width": 224,
+      "height": 52,
+      "svg": "svg/hud/button-disabled.svg",
+      "png": {
+        "1": "png/hud/button-disabled.png",
+        "2": "png/hud/button-disabled@2x.png",
+        "3": "png/hud/button-disabled@3x.png"
+      },
+      "contentRect": [
+        17,
+        9,
+        170,
+        31
+      ]
+    },
+    {
+      "id": "map-frame",
+      "group": "hud",
+      "ko": "미니맵 테두리",
+      "purpose": "투명한 중앙에 실제 코스 선과 지도 핀을 넣는다.",
+      "width": 184,
+      "height": 144,
+      "svg": "svg/hud/map-frame.svg",
+      "png": {
+        "1": "png/hud/map-frame.png",
+        "2": "png/hud/map-frame@2x.png",
+        "3": "png/hud/map-frame@3x.png"
+      },
+      "contentRect": [
+        11,
+        12,
+        162,
+        120
+      ]
+    },
+    {
+      "id": "pin-entry",
+      "group": "hud",
+      "ko": "지도 진입점 핀",
+      "purpose": "방문 진입점 또는 방향별 진입점 좌표. 아래 꼭짓점이 좌표다.",
+      "width": 32,
+      "height": 42,
+      "svg": "svg/hud/pin-entry.svg",
+      "png": {
+        "1": "png/hud/pin-entry.png",
+        "2": "png/hud/pin-entry@2x.png",
+        "3": "png/hud/pin-entry@3x.png"
+      },
+      "anchor": [
+        16,
+        40
+      ]
+    },
+    {
+      "id": "pin-exit",
+      "group": "hud",
+      "ko": "지도 진출점 핀",
+      "purpose": "방향별 진출점 좌표. 다 닫힌 도착 깃발 형태로 진입 핀과 구분.",
+      "width": 32,
+      "height": 42,
+      "svg": "svg/hud/pin-exit.svg",
+      "png": {
+        "1": "png/hud/pin-exit.png",
+        "2": "png/hud/pin-exit@2x.png",
+        "3": "png/hud/pin-exit@3x.png"
+      },
+      "anchor": [
+        16,
+        40
+      ]
+    },
+    {
+      "id": "pin-track-gate",
+      "group": "hud",
+      "ko": "서킷 계측선 마커",
+      "purpose": "계측선 시각화용 중심 마커. 실제 선의 점 좌표와 진행 방향은 데이터에서 읽는다.",
+      "width": 42,
+      "height": 42,
+      "svg": "svg/hud/pin-track-gate.svg",
+      "png": {
+        "1": "png/hud/pin-track-gate.png",
+        "2": "png/hud/pin-track-gate@2x.png",
+        "3": "png/hud/pin-track-gate@3x.png"
+      },
+      "anchor": [
+        21,
+        21
+      ]
+    },
+    {
+      "id": "pin-pit",
+      "group": "hud",
+      "ko": "피트 위치 핀",
+      "purpose": "피트 위치 마커. 아래 꼭짓점을 지도 좌표에 둔다.",
+      "width": 32,
+      "height": 42,
+      "svg": "svg/hud/pin-pit.svg",
+      "png": {
+        "1": "png/hud/pin-pit.png",
+        "2": "png/hud/pin-pit@2x.png",
+        "3": "png/hud/pin-pit@3x.png"
+      },
+      "anchor": [
+        16,
+        40
+      ]
+    },
+    {
+      "id": "toast-nearby",
+      "group": "hud",
+      "ko": "근접 알림 배너",
+      "purpose": "앱 내부 근접 알림. 실제 OS 알림은 네이티브 템플릿에 아이콘과 텍스트를 전달한다.",
+      "width": 328,
+      "height": 76,
+      "svg": "svg/hud/toast-nearby.svg",
+      "png": {
+        "1": "png/hud/toast-nearby.png",
+        "2": "png/hud/toast-nearby@2x.png",
+        "3": "png/hud/toast-nearby@3x.png"
+      },
+      "contentRect": [
+        64,
+        9,
+        238,
+        56
+      ]
+    },
+    {
+      "id": "rule-divider",
+      "group": "hud",
+      "ko": "정보 행 구분선",
+      "purpose": "브리핑 정보 행·세션 결과 제목 아래 가로 구분선.",
+      "width": 236,
+      "height": 8,
+      "svg": "svg/hud/rule-divider.svg",
+      "png": {
+        "1": "png/hud/rule-divider.png",
+        "2": "png/hud/rule-divider@2x.png",
+        "3": "png/hud/rule-divider@3x.png"
+      }
+    },
+    {
+      "id": "gps-levels",
+      "group": "hud",
+      "ko": "GPS 신호 레벨 틀",
+      "purpose": "GPS 상태용 중립 외곽선. 실제 품질과 레이블은 센서 상태로 갱신.",
+      "width": 72,
+      "height": 24,
+      "svg": "svg/hud/gps-levels.svg",
+      "png": {
+        "1": "png/hud/gps-levels.png",
+        "2": "png/hud/gps-levels@2x.png",
+        "3": "png/hud/gps-levels@3x.png"
+      },
+      "contentRect": [
+        2,
+        3,
+        48,
+        18
+      ]
+    },
+    {
+      "id": "sample-track-line",
+      "group": "hud",
+      "ko": "서킷 경로 범례",
+      "purpose": "실제 좌표에서 그려질 센터라인의 범례용 표본. 특정 서킷의 형상을 나타내지 않는다.",
+      "width": 96,
+      "height": 24,
+      "svg": "svg/hud/sample-track-line.svg",
+      "png": {
+        "1": "png/hud/sample-track-line.png",
+        "2": "png/hud/sample-track-line@2x.png",
+        "3": "png/hud/sample-track-line@3x.png"
+      }
+    },
+    {
+      "id": "sample-road-line",
+      "group": "hud",
+      "ko": "와인딩 경로 범례",
+      "purpose": "실제 경로 궤적에 겹칠 진행 방향의 범례용 표본.",
+      "width": 96,
+      "height": 24,
+      "svg": "svg/hud/sample-road-line.svg",
+      "png": {
+        "1": "png/hud/sample-road-line.png",
+        "2": "png/hud/sample-road-line@2x.png",
+        "3": "png/hud/sample-road-line@3x.png"
+      }
+    },
+    {
+      "id": "lap-progress",
+      "group": "hud",
+      "ko": "랩 진행 막대 틀",
+      "purpose": "랩 위치 표시용 빈 트랙. 계측된 구간이 없는 경우 세부 구간 레이블을 만들지 않는다.",
+      "width": 240,
+      "height": 16,
+      "svg": "svg/hud/lap-progress.svg",
+      "png": {
+        "1": "png/hud/lap-progress.png",
+        "2": "png/hud/lap-progress@2x.png",
+        "3": "png/hud/lap-progress@3x.png"
+      },
+      "contentRect": [
+        9,
+        4,
+        221,
+        8
+      ]
+    },
+    {
+      "id": "slope-plate",
+      "group": "hud",
+      "ko": "굽이 안내 패널",
+      "purpose": "실제 다음 굽이가 있으면 방향 아이콘을 중앙에 올린다. 신호가 약하면 상태 문구로 대체.",
+      "width": 96,
+      "height": 76,
+      "svg": "svg/hud/slope-plate.svg",
+      "png": {
+        "1": "png/hud/slope-plate.png",
+        "2": "png/hud/slope-plate@2x.png",
+        "3": "png/hud/slope-plate@3x.png"
+      },
+      "contentRect": [
+        13,
+        10,
+        66,
+        52
+      ]
+    },
+    {
+      "id": "micro-status",
+      "group": "hud",
+      "ko": "상태 배지 틀",
+      "purpose": "참고·대기·선택 등 작은 보조 상태. 옆에 별도의 글자를 둔다.",
+      "width": 88,
+      "height": 28,
+      "svg": "svg/hud/micro-status.svg",
+      "png": {
+        "1": "png/hud/micro-status.png",
+        "2": "png/hud/micro-status@2x.png",
+        "3": "png/hud/micro-status@3x.png"
+      },
+      "contentRect": [
+        15,
+        3,
+        65,
+        20
+      ]
+    },
+    {
+      "id": "roadbook-mark",
+      "group": "brand",
+      "ko": "로드북 심벌",
+      "purpose": "경로가 접히며 생기는 R과 두 개의 리본. 앱 내부 헤더·선택 화면 전용 심벌.",
+      "width": 62,
+      "height": 50,
+      "svg": "svg/brand/roadbook-mark.svg",
+      "png": {
+        "1": "png/brand/roadbook-mark.png",
+        "2": "png/brand/roadbook-mark@2x.png",
+        "3": "png/brand/roadbook-mark@3x.png"
+      }
+    },
+    {
+      "id": "roadbook-wordmark",
+      "group": "brand",
+      "ko": "RALLY ROADBOOK 워드마크",
+      "purpose": "직접 그린 개별 글자 윤곽으로 구성된 앱 이름. 배경이 어두운 헤더와 오프닝에 사용.",
+      "width": 250,
+      "height": 40,
+      "svg": "svg/brand/roadbook-wordmark.svg",
+      "png": {
+        "1": "png/brand/roadbook-wordmark.png",
+        "2": "png/brand/roadbook-wordmark@2x.png",
+        "3": "png/brand/roadbook-wordmark@3x.png"
+      }
+    },
+    {
+      "id": "roadbook-lockup",
+      "group": "brand",
+      "ko": "심벌·이름 결합형",
+      "purpose": "기기 시작 화면용 가로 서명. 심벌 옆에서 RALLY ROADBOOK을 한 줄로 읽는다.",
+      "width": 322,
+      "height": 54,
+      "svg": "svg/brand/roadbook-lockup.svg",
+      "png": {
+        "1": "png/brand/roadbook-lockup.png",
+        "2": "png/brand/roadbook-lockup@2x.png",
+        "3": "png/brand/roadbook-lockup@3x.png"
+      }
+    }
+  ]
+}

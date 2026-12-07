@@ -4,7 +4,18 @@
 
 **목적**: 드라이브를 떠나고 싶을 때 근처 고갯길로 '유혹'하는 개인용 Android 앱. 디자인 키트 v2.1(`_source/`)을 기준으로 1차 24화면을 구현한다.
 
-## Latest — 2026-12-08 00:06 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+## Latest — 2026-12-08 00:16 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지**
+- S5(W05 HUD·W06·G13·세션 저장) 머지 `5bd3481`. Carbon 최종 리뷰 지적 8건 전부 실제 경로로 확인 후 수정(DECISIONS 00:15). verify Jest 90 · Python 15, `feat/s3-explore` 푸시(PR #1 CI 재실행).
+- S6(W07 결과·W08 일지·G11 기록함) Codex Sol high 발주(`E:/st-wt/s6`, 브랜치 `feat/s6`). 발주서에 '자식 테이블 명시 삭제(CASCADE 금지)' 반영.
+- S7(G02·G07·G08·G12·지오펜스·로컬 알림) Codex Astra 진행 중(`E:/st-wt/s7`).
+
+**다음 1개**: S7·S6 결과 검토 → 리뷰 → 머지 → 개발 빌드 재설치 후 에뮬레이터 전체 흐름 QA.
+
+**막힌 것**: 없음.
+
+## 2026-12-08 00:06 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
 
 **지금까지** (모두 `feat/s3-explore`, 초안 PR #1, CI 초록)
 - S3b G04 주변 지도(Gemini 지적 1건 수정), S3c G05 검색·G06 저장/목적지, S4 W01–W04, G14 출처 화면(Claude 작성) 머지. 각 슬라이스 Gemini Hydrogen 리뷰 NO_FINDINGS(S3b 1건 수정 후).

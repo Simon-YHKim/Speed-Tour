@@ -207,3 +207,21 @@ it('does not claim a preserved checkpoint when a stale pause finds no open journ
   await expect(c.pause()).rejects.toBeInstanceOf(store.StaleCheckpoint);
   expect(c.getSnapshot()).toMatchObject({ phase: 'idle', notice: '열린 일지가 없어요.' });
 });
+
+it('skips a fix stamped a clock tolerance ahead without dropping the normal fixes after it', async () => {
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  tick = 1000; sample(11000, 2);
+  tick = 2000; sample(2000, 2);
+  tick = 3000; sample(3000, 2);
+  expect(c.getSnapshot().metrics).toMatchObject({ speed: 7, totals: { elapsedMs: 3000 } });
+});
+
+it('stores trace only for fixes the recorder accepted', async () => {
+  row = { ...initial, trace_opted_in: 1 };
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  tick = 1000; sample(1300, 2); sample(1600, 2); // distinct stamps placed at the same arrival tick
+  await c.pause();
+  expect(jest.mocked(store.pauseSession).mock.lastCall?.[1]).toHaveLength(1);
+});

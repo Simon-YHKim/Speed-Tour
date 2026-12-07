@@ -98,7 +98,10 @@ export class DriveController {
         if (!current() || !this.recorder) return;
         const now = gps.tickNow();
         if (!this.clock(now) || !Number.isSafeInteger(raw.utcMs)) { this.refresh(now); return; }
-        // A fix timestamp may lead this device's clock slightly; such a fix counts at its arrival.
+        // A stamp within the clock tolerance ahead of this device counts at its arrival. One further
+        // ahead cannot be placed on this timeline: skip it without letting it reorder later fixes.
+        const lead = raw.utcMs - this.offset - now;
+        if (lead >= 1000) { this.refresh(now); return; }
         const tick = Math.min(raw.utcMs - this.offset, now);
         if (tick < this.epochStart || (this.lastObservationUtc !== null && raw.utcMs < this.lastObservationUtc)) {
           lost(); return;
@@ -106,7 +109,7 @@ export class DriveController {
         if (raw.utcMs === this.lastObservationUtc) return;
         this.lastObservationUtc = raw.utcMs;
         const fix = { ...raw, tick };
-        this.recorder.observe(fix);
+        if (!this.recorder.observe(fix)) { this.refresh(now); return; }
         if (this.state.row?.trace_opted_in && goodPosition(fix)) {
           // Keep the in-memory retry buffer bounded during prolonged storage failure.
           if (this.traces.length >= 600) this.traces.shift();

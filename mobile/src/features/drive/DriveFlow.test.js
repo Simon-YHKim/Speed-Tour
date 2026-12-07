@@ -115,3 +115,11 @@ it('shows a cold G13 before starting GPS and discards only after explicit confir
   expect(await getActiveSession()).toBeNull();
   expect(router.replace).toHaveBeenCalledWith('/explore');
 });
+
+it('offers a way out of G13 when no journal is open', async () => {
+  await screen(<Recovery />);
+  expect(drive.getSnapshot().phase).toBe('idle');
+  expect(button('이어서 기록').props.disabled ?? button('이어서 기록').props.accessibilityState?.disabled).toBeTruthy();
+  await tap('탐색으로');
+  expect(router.replace).toHaveBeenCalledWith('/explore');
+});

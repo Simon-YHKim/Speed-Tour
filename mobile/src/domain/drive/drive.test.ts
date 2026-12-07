@@ -133,3 +133,12 @@ it('keeps the arrival offer through exit jitter and a later loss until the drive
   r.setPaused(false, 22000);
   expect(r.snapshot(22000).suggestEnd).toBe(false);
 });
+
+it('never bridges a real observation gap that a late callback placed closer together', () => {
+  const r = recorder();
+  expect(r.observe(fix(0, 2))).toBe(true);
+  expect(r.observe(fix(4000, 2, { lon: 0.0005, utcMs: 5623 }))).toBe(true);
+  expect(r.snapshot(4000).distanceM).toBe(0);
+  expect(r.observe(fix(4000, 2, { utcMs: 5700 }))).toBe(false);
+  expect(r.observe(fix(3000, 2))).toBe(false);
+});

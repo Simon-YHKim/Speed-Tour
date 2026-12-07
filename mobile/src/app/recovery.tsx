@@ -17,11 +17,12 @@ export default function Recovery() {
   const [gps, setGps] = useState('확인 중');
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [checked, setChecked] = useState(false);
   useEffect(() => {
     let active = true;
     drive.enter().then(async phase => {
       if (active && phase === 'live') router.replace('/drive');
-      if (active) setLoadError('');
+      if (active) { setLoadError(''); setChecked(true); }
     }).catch(() => { if (active) setLoadError('저장된 일지를 읽을 수 없어요.'); });
     return () => { active = false; };
   }, [attempt]);
@@ -35,6 +36,8 @@ export default function Recovery() {
     return () => { active = false; listener.remove(); };
   }, []));
   const enabled = (state.phase === 'rest' || state.phase === 'recovery') && !action.busy;
+  // No open journal (none saved, or closed or discarded elsewhere): offer a way out, not dead buttons.
+  const closed = checked && !loadError && !action.busy && (state.phase === 'idle' || state.phase === 'done');
   function discard() {
     Alert.alert('이 일지를 폐기할까요?', '이 일지와 함께 저장된 궤적을 기기에서 삭제합니다.', [
       { text: '취소', style: 'cancel' }, { text: '폐기', style: 'destructive', onPress: () => void action.run(async () => {
@@ -61,13 +64,16 @@ export default function Recovery() {
       <ActionButton label="권한 확인" variant="secondary" onPress={() => router.push('/permissions')} />
       {state.row?.status === 'active' && <ActionButton label="폐기" variant="secondary" disabled={!enabled} onPress={discard} />}
       {!!loadError && <ActionButton label="다시 열기" onPress={() => setAttempt(n => n + 1)} />}
-      {!!(action.error || loadError) && <Text accessibilityRole="alert" style={s.caption}>{action.error || loadError}</Text>}
+      {closed && <ActionButton label="탐색으로" variant="secondary" onPress={() => router.replace('/explore')} />}
+      {!!(closed || action.error || loadError) && <Text accessibilityRole="alert" style={s.caption}>
+        {closed ? '열린 일지가 없어요.' : action.error || loadError}
+      </Text>}
     </View>
   </ScrollView><View style={[s.footer, { paddingBottom: Math.max(8, insets.bottom) }]}>
     <ActionButton label="이어서 기록" disabled={!enabled} onPress={() => void action.run(async () => {
       followResume(await drive.resume());
     }, '재개하지 못했어요.')} />
-    <ActionButton label={action.error === saveFailed ? '다시 저장' : '여기까지 저장'} disabled={!enabled} variant="secondary"
+    <ActionButton label={action.error === saveFailed && !closed ? '다시 저장' : '여기까지 저장'} disabled={!enabled} variant="secondary"
       onPress={() => void action.run(async () => {
         const sessionId = await drive.finish();
         router.replace({ pathname: '/drive/result/[sessionId]', params: { sessionId } });

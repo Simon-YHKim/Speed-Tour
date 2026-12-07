@@ -84,16 +84,20 @@ export class DriveRecorder {
       this.cursor, Math.max(this.cursor, tick)) };
   }
 
-  observe(fix: Fix) {
-    if (this.paused || !Number.isSafeInteger(fix.tick) || !Number.isSafeInteger(fix.utcMs)) return;
+  /** Returns whether the fix entered the observation chain (only those may be stored as trace). */
+  observe(fix: Fix): boolean {
+    if (this.paused || !Number.isSafeInteger(fix.tick) || !Number.isSafeInteger(fix.utcMs)) return false;
     if (fix.tick < this.cursor) {
       this.disconnect(this.cursor);
-      return;
+      return false;
     }
-    if (fix.tick === this.previous?.tick) return;
+    if (fix.tick === this.previous?.tick) return false;
     const previous = this.previous;
     const good = goodPosition(fix);
-    const adjacent = previous !== null && good && goodPosition(previous) && fix.tick - previous.tick <= maxGapMs;
+    // Both the placed ticks and the observation stamps must be within the gap, so a late callback
+    // can never shrink a real signal gap into an adjacent pair.
+    const adjacent = previous !== null && good && goodPosition(previous) && fix.tick - previous.tick <= maxGapMs &&
+      fix.utcMs > previous.utcMs && fix.utcMs - previous.utcMs <= maxGapMs;
     const speed = speedKmh(fix.speed) !== null ? fix.speed : null;
     const timed = adjacent && speed !== null && speedKmh(previous.speed) !== null;
     if (!timed) {
@@ -134,6 +138,7 @@ export class DriveRecorder {
     if (good) this.lastFixUtcMs = fix.utcMs;
     this.previous = fix;
     this.cursor = fix.tick;
+    return true;
   }
 
   snapshot(tick: number) {

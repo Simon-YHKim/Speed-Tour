@@ -30,7 +30,7 @@ export default function DriveRest() {
   return <WindingPage section="DRIVE PAUSED" footer={<>
     <ActionButton label="같은 일지 재개" variant="winding" disabled={!enabled}
       onPress={() => void action.run(async () => { followResume(await drive.resume()); }, '재개하지 못했어요.')} />
-    <ActionButton label={action.error === saveFailed ? '다시 저장' : '종료하고 저장'} variant="secondary" disabled={!enabled}
+    <ActionButton label={action.error === saveFailed && !closed ? '다시 저장' : '종료하고 저장'} variant="secondary" disabled={!enabled}
       onPress={() => void action.run(async () => {
         const sessionId = await drive.finish();
         router.replace({ pathname: '/drive/result/[sessionId]', params: { sessionId } });
@@ -50,6 +50,8 @@ export default function DriveRest() {
     </>}
     {closed ? <ActionButton label="탐색으로" variant="secondary" onPress={() => router.replace('/explore')} />
       : <ActionButton label="신호 확인" variant="secondary" disabled={action.busy} onPress={() => router.replace('/recovery')} />}
-    {!!(action.error || loadError || state.notice) && <Text style={s.caption} accessibilityRole="alert">{action.error || loadError || state.notice}</Text>}
+    {!!(closed || action.error || loadError || state.notice) && <Text style={s.caption} accessibilityRole="alert">
+      {closed ? state.notice || loadError || '열린 일지가 없어요.' : action.error || loadError || state.notice}
+    </Text>}
   </WindingPage>;
 }

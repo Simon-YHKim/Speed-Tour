@@ -48,9 +48,11 @@ export function startRoadSession(input: StartRoad) {
   });
 }
 
+export const roadEndEvent = { arrival: 'result/arrival', ended: 'result/ended' } as const;
+
 export type Checkpoint = DriveSummary & {
   sessionId: string; revision: number; eventKey: string; epoch: string; tick: number;
-  lastFixUtcMs: number | null; activity: Activity;
+  lastFixUtcMs: number | null; activity: Activity; endEvidence?: keyof typeof roadEndEvent;
 };
 export type TraceSample = Pick<Fix, 'source' | 'tick' | 'lat' | 'lon' | 'accuracy'> & { epoch: string };
 
@@ -67,6 +69,10 @@ function commit(point: Checkpoint, status: RoadSession['status'], endedUtcMs: nu
       ON CONFLICT(session_id,event_key) DO NOTHING`, point.sessionId, point.eventKey);
     if (!receipt.changes) return row;
     if (row.revision !== point.revision) throw new StaleCheckpoint('저장된 일지를 다시 확인해 주세요.');
+    if (point.endEvidence) {
+      await tx.runAsync(`INSERT INTO session_applied_event(session_id, event_key) VALUES (?, ?)
+        ON CONFLICT(session_id,event_key) DO NOTHING`, point.sessionId, roadEndEvent[point.endEvidence]);
+    }
     if (row.trace_opted_in) {
       for (const fix of traces) {
         if (fix.source !== 'device') continue;

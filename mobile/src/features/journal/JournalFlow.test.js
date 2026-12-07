@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
+import { router, useLocalSearchParams } from 'expo-router';
+import { act } from 'react';
+import { createRoot } from 'test-renderer';
+
+import Records from '@/app/(tabs)/records';
+import Result from '@/app/drive/result/[sessionId]';
+import JournalDetail from '@/app/journal/[sessionId]';
+import { getDatabase } from '@/storage/database';
+import { getJournal, readSessionNote } from '@/storage/journal';
+import { finishSession, getActiveSession, startRoadSession } from '@/storage/sessions';
+import { writeTracePreference } from '@/storage/tracePreference';
+import { sessionDatabase } from '../../../tests/support/sessionDatabase';
+
+jest.mock('@/storage/database', () => ({ getDatabase: jest.fn() }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() },
+  useLocalSearchParams: jest.fn(),
+  useFocusEffect: effect => jest.requireActual('react').useEffect(effect, [effect]),
+}));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, bottom: 20, left: 0, right: 0 }) }));
+
+let root, db;
+const id = 'journal';
+const started = 1700000000000;
+const start = (sessionId = id, startedUtcMs = started, traceOptedIn = false) => startRoadSession({
+  sessionId, venueId: 'SS1', layoutId: 'SS1::road', direction: 'AB', startedUtcMs, traceOptedIn,
+});
+const finish = (traces = [], endEvidence = 'arrival') => finishSession({
+  sessionId: id, revision: 0, eventKey: 'finish', tick: 1872000, epoch: 'road/1700000000000/a', activity: 'moving',
+  lastFixUtcMs: started + 1872000, totals: { elapsedMs: 1872000, movingMs: 1575000, stoppedMs: 240000, unknownMs: 57000, lapCount: 0 },
+  distanceM: 5370, complete: false, endEvidence,
+}, started + 1872000, traces);
+const all = label => root.container.queryAll(node => node.props.accessibilityLabel === label);
+const button = label => all(label).find(node => node.props.onClick);
+const tap = async label => act(async () => button(label).props.onClick());
+const screen = async element => act(async () => root.render(element));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  const memory = sessionDatabase();
+  db = memory.db;
+  db.exec('PRAGMA foreign_keys = OFF');
+  getDatabase.mockResolvedValue({
+    ...memory.connection, getAllAsync: async (sql, ...params) => db.prepare(sql).all(...params),
+  });
+  useLocalSearchParams.mockReturnValue({ sessionId: id });
+  root = createRoot();
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  db.close();
+});
+
+it('shows the rounded result, saves a memo, and opens the linked journal', async () => {
+  await start();
+  await finish();
+  await screen(<Result />);
+  for (const label of ['확인된 구간 합계, 31분 12초', '이동, 26분 15초', '정차, 4분', '미확인, 57초', '관측 거리, 5.4킬로미터']) {
+    expect(all(label).length).toBeGreaterThan(0);
+  }
+  const input = all('주행 메모, 선택 입력').find(node => node.props.onChangeText);
+  await act(async () => input.props.onChangeText('정상 부근 전망'));
+  await tap('메모 저장');
+  expect(await readSessionNote(id)).toBe('정상 부근 전망');
+  await tap('일지 상세');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/journal/[sessionId]', params: { sessionId: id } });
+  await tap('기록함');
+  expect(router.navigate).toHaveBeenCalledWith('/records');
+});
+
+it('retries the same pending result after a transaction failure', async () => {
+  await start();
+  await screen(<Result />);
+  db.exec("CREATE TEMP TRIGGER fail_finish BEFORE UPDATE OF status ON sessions BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+  await tap('다시 저장');
+  expect((await getActiveSession()).session_id).toBe(id);
+  expect(button('다시 저장')).toBeDefined();
+  db.exec('DROP TRIGGER fail_finish');
+  await act(async () => {
+    const retry = button('다시 저장').props.onClick;
+    retry();
+    retry();
+  });
+  expect(await getActiveSession()).toBeNull();
+  expect(await getJournal(id)).toMatchObject({ status: 'completed', outcome: 'early' });
+  expect(button('일지 상세')).toBeDefined();
+});
+
+it('opens only the consented saved trace and asks before either deletion', async () => {
+  await writeTracePreference(true);
+  await start(id, started, true);
+  const sample = { source: 'device', epoch: 'road/1700000000000/a', tick: 1000, lat: 38.22, lon: 128.408, accuracy: 5 };
+  await finish([sample, { ...sample, tick: 2000, lon: 128.409 }, { ...sample, tick: 8000, lon: 128.41 }]);
+  await screen(<JournalDetail />);
+  const map = '코스 선과 저장된 주행 궤적, 북쪽이 위';
+  expect(all(map)).toHaveLength(0);
+  await tap('정밀 궤적');
+  expect(all(map).length).toBeGreaterThan(0);
+  expect(root.container.queryAll(node => node.type === 'RNSVGPath' && node.props.d)).toHaveLength(3);
+  expect(root.container.queryAll(node => node.type === 'RNSVGCircle')).toHaveLength(1);
+  await tap('같은 길 브리핑');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/briefing', params: { id: 'SS1', direction: 'AB' } });
+  await tap('정밀 궤적 삭제');
+  expect((await getJournal(id)).hasTrace).toBe(true);
+  await tap('정밀 궤적 삭제 확인');
+  expect(await getJournal(id)).toMatchObject({ hasTrace: false, elapsed_ms: 1872000 });
+  expect(all(map)).toHaveLength(0);
+  await tap('기록 삭제');
+  await tap('취소');
+  expect(await getJournal(id)).not.toBeNull();
+  await tap('기록 삭제');
+  await tap('기록 삭제 확인');
+  expect(await getJournal(id)).toBeNull();
+  expect(router.dismissTo).toHaveBeenCalledWith('/records');
+});
+
+it('shows recovery above winding records and exposes the empty-state route', async () => {
+  await screen(<Records />);
+  await tap('와인딩 고르기');
+  expect(router.navigate).toHaveBeenCalledWith('/winding');
+  await start();
+  await finish([], 'ended');
+  await start('active', started + 2000000);
+  await screen(<JournalDetail />);
+  expect(button('정밀 궤적')).toBeUndefined();
+  expect(button('정밀 궤적 삭제')).toBeUndefined();
+  await screen(<Records />);
+  await tap('주행 복구');
+  expect(router.push).toHaveBeenCalledWith('/recovery');
+  expect(all('서킷, 다음 업데이트').some(node => node.props.accessibilityState?.disabled)).toBe(true);
+  await tap('미시령 옛길, 중단, 확인된 구간 합계 31분 12초, 관측 거리 5.4킬로미터');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/journal/[sessionId]', params: { sessionId: id } });
+});

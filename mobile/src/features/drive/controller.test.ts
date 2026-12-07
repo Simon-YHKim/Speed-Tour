@@ -1,5 +1,6 @@
 import * as gps from '@/adapters/location';
 import * as store from '@/storage/sessions';
+import * as catalog from '@/winding/catalog';
 import { DriveController } from './controller';
 
 jest.mock('@/adapters/location', () => ({
@@ -97,6 +98,26 @@ it('removes a late native subscription before reacquiring, ignores old callbacks
   expect(gps.watchDrive).toHaveBeenCalledTimes(2);
   stale({ utcMs: offset, speed: 42, lat: 0, lon: 0, accuracy: 4, source: 'device' });
   expect(c.getSnapshot().metrics?.speed).toBeNull();
+});
+
+it('preserves a confirmed exit across pause and a failed checkpoint for the journal result', async () => {
+  const course = catalog.findCourse('SS1')!;
+  const entry = { lat: 0, lon: 0, label: 'A' };
+  const exit = { lat: 0, lon: 0.001, label: 'B' };
+  jest.spyOn(catalog, 'findCourse').mockReturnValue({ ...course, entry, exit, route: [entry, exit] });
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  for (const lon of [0, 0.001, 0.001]) {
+    callback({ utcMs: offset + tick, speed: 2, lat: 0, lon, accuracy: 4, source: 'device' });
+    tick += 1000;
+  }
+  expect(c.getSnapshot().metrics?.suggestEnd).toBe(true);
+  jest.mocked(store.pauseSession).mockRejectedValueOnce(new Error('write failed'));
+  await expect(c.pause()).rejects.toThrow('write failed');
+  expect(c.getSnapshot().metrics?.suggestEnd).toBe(false);
+  expect(store.pauseSession).toHaveBeenCalledWith(expect.objectContaining({ endEvidence: 'arrival' }), []);
+  await c.finish();
+  expect(store.finishSession).toHaveBeenCalledWith(expect.objectContaining({ endEvidence: 'arrival' }), offset + tick, []);
 });
 
 it('seals clock corrections and out-of-order batches as unknown without a time or distance jump', async () => {

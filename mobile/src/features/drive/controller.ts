@@ -26,6 +26,7 @@ export class DriveController {
   private state = initial;
   private listeners = new Set<() => void>();
   private recorder: DriveRecorder | null = null;
+  private arrivedBeforePause = false;
   private commands: Promise<unknown> = Promise.resolve();
   private generation = 0;
   private watchQueue: Promise<void> = Promise.resolve();
@@ -159,6 +160,7 @@ export class DriveController {
     const reverse = row.direction === 'BA';
     const points = course?.route ?? [];
     this.traces = [];
+    this.arrivedBeforePause = false;
     this.newEpoch(tick);
     this.recorder = new DriveRecorder(tick, summary(row, recovered), new DriveRoute(
       reverse ? [...points].reverse() : points, course ? selectDirection(course, row.direction).exit : null));
@@ -215,6 +217,9 @@ export class DriveController {
       epoch: stored ? row.clock_epoch_id! : this.epoch, tick: stored ? row.last_tick_ms! : tick,
       totals: m.totals, distanceM: m.distanceM, complete: seal ? !!row.elapsed_complete : m.complete,
       lastFixUtcMs: m.lastFixUtcMs ?? row.last_fix_utc_ms, activity: m.activity };
+    // Pausing clears the HUD suggestion. Keep the observed arrival with the checkpoint.
+    if (this.arrivedBeforePause && (kind === 'pause' || kind === 'finish')) point.endEvidence = 'arrival';
+    else if (kind === 'finish') point.endEvidence = 'ended';
     let saved: store.RoadSession;
     try {
       if (kind === 'finish') saved = await store.finishSession(point, seal ? this.state.savedUtc! : Date.now(), traces);
@@ -243,6 +248,7 @@ export class DriveController {
       if (this.state.phase !== 'live') return;
       const tick = gps.tickNow();
       this.stopWatch();
+      this.arrivedBeforePause ||= this.recorder!.snapshot(tick).suggestEnd;
       this.recorder!.setPaused(true, tick);
       this.publish({ phase: 'rest', pausedAt: this.recorder!.snapshot(tick).totals.elapsedMs });
       this.refresh(tick);
@@ -299,6 +305,7 @@ export class DriveController {
   private clear() {
     this.stopResources();
     this.recorder = null;
+    this.arrivedBeforePause = false;
     this.traces = [];
     this.publish(initial);
   }

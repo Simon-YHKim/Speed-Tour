@@ -94,7 +94,7 @@ async function startWatch() {
   else subscription.remove();
 }
 
-function reportFailure() { report('감시 상태를 확인하지 못했어요. 다시 갱신해 주세요.'); }
+function reportFailure() { report('알림 상태를 확인하지 못했어요. 다시 갱신해 주세요.'); }
 
 async function selectCandidates(center: Coordinate | null, radius: Radius) {
   const [trip, saved, rules] = await Promise.all([getTripVenue(), listSaved(), store.venuePreferences()]);

@@ -62,7 +62,8 @@ const styles = StyleSheet.create({
   },
   platePrimary: { backgroundColor: color.shared },
   plateSecondary: { backgroundColor: color.panel, borderWidth: 1, borderColor: color.line },
-  label: { fontSize: font.body, fontWeight: '700' },
+  // Shrink and wrap instead of pushing the chevron out at large text sizes.
+  label: { flexShrink: 1, textAlign: 'center', fontSize: font.body, fontWeight: '700' },
   chevron: { fontSize: 20, fontWeight: '700', marginTop: -2 },
   // Triangle in the page colour over the top-left corner.
   cut: {

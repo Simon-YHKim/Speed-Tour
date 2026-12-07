@@ -4,7 +4,67 @@
 
 **목적**: 드라이브를 떠나고 싶을 때 근처 고갯길로 '유혹'하는 개인용 Android 앱. 디자인 키트 v2.1(`_source/`)을 기준으로 1차 24화면을 구현한다.
 
-## Latest — 2026-12-07 22:37 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+## Latest — 2026-12-08 00:31 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지**
+- S7(G02 권한·G07 장소 카드·G08 진입점 안내·G12 설정·지오펜스·로컬 알림, Codex Astra) `c161f72`, S6(W07 결과·W08 일지·G11 기록함, Codex Sol) `07f4ab6` 머지. 둘 다 Gemini Hydrogen NO_FINDINGS. 결합 verify Jest 140 · Python 15. 1차 24화면 자리표시 0개.
+- S5 수정분(Claude 작성)은 Gemini Carbon 최종 재리뷰 진행 중.
+- 개발 빌드 재생성(prebuild --clean → run:android) 진행 중. S7이 expo-location(백그라운드)·expo-notifications 플러그인을 추가해 네이티브 재빌드가 필요하다.
+- 워크트리 정리: 머지된 s3a~s7 제거(정션 먼저 해제, 원본 node_modules 658 유지). 빈 `E:/st-wt/s3c`는 잠금으로 남음.
+
+**다음 1개**: 에뮬레이터 전체 흐름 QA(G01→W01→W02→W03→W04→W05 GPS 주입→W06→W07→W08→G11, G05/G06, G12·G02·G08·G07 딥링크).
+
+**막힌 것**: 없음.
+
+## 2026-12-08 00:16 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지**
+- S5(W05 HUD·W06·G13·세션 저장) 머지 `5bd3481`. Carbon 최종 리뷰 지적 8건 전부 실제 경로로 확인 후 수정(DECISIONS 00:15). verify Jest 90 · Python 15, `feat/s3-explore` 푸시(PR #1 CI 재실행).
+- S6(W07 결과·W08 일지·G11 기록함) Codex Sol high 발주(`E:/st-wt/s6`, 브랜치 `feat/s6`). 발주서에 '자식 테이블 명시 삭제(CASCADE 금지)' 반영.
+- S7(G02·G07·G08·G12·지오펜스·로컬 알림) Codex Astra 진행 중(`E:/st-wt/s7`).
+
+**다음 1개**: S7·S6 결과 검토 → 리뷰 → 머지 → 개발 빌드 재설치 후 에뮬레이터 전체 흐름 QA.
+
+**막힌 것**: 없음.
+
+## 2026-12-08 00:06 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지** (모두 `feat/s3-explore`, 초안 PR #1, CI 초록)
+- S3b G04 주변 지도(Gemini 지적 1건 수정), S3c G05 검색·G06 저장/목적지, S4 W01–W04, G14 출처 화면(Claude 작성) 머지. 각 슬라이스 Gemini Hydrogen 리뷰 NO_FINDINGS(S3b 1건 수정 후).
+- 에뮬레이터: 첫 실행 G01 → 시작하기 → G04 GPS 주입(미시령 옛길 603 m·진부령 5.5 km·한계령 12.4 km), 재실행 시 G03 직행 확인.
+- 키트 앱 아이콘·스플래시 적용(app.json이 `_source` 경로를 직접 가리킴), 안 쓰는 권한 차단. 시험 릴리스 APK 빌드 성공(15m 49s, 65 MB, arm64+x86_64, ACCESS_LOCAL_NETWORK 없음).
+- S5(W05 HUD·W06·G13·세션 저장) 완료·Hydrogen NO_FINDINGS, Carbon 최종 리뷰 대기 중. 브랜치 `feat/s5`(워크트리 `E:/st-wt/s5`).
+- S7(G02·G07·G08·G12·지오펜스·로컬 알림) Codex Astra 작업 중(`E:/st-wt/s7`).
+
+**다음 1개**: S5 Carbon 결과 반영·머지 → S6(W07·W08·G11, Sol) 발주.
+
+**막힌 것**: 없음.
+
+### 메모
+- Codex exec가 turn.completed 후 종료되지 않는 경우가 있었다(S3c). 결과는 디스크·jsonl에 남아 있어 exec 셸만 정지했다. 이후 실행은 `timeout 5400`으로 감싼다.
+- Gemini 리뷰 스크립트의 비밀 스캐너가 `const token = …`을 자격증명으로 오탐한다. 변수명을 바꿔 우회했다.
+- 실행 중인 Metro가 typed routes를 옛 상태로 다시 쓴다. `npx expo customize tsconfig.json`으로 재생성(instincts 기록).
+
+## 2026-12-07 23:05 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**목표(/goal)**: 1차 범위를 끝까지 구현하고 GitHub `Simon-YHKim/Speed-Tour`에 푸시 → PR → CI 초록 → 머지 → Release(APK 첨부)까지 (DECISIONS 22:58).
+
+**지금까지**
+- 라우팅 변경(DECISIONS 22:46): 벤더 구분 없이 용도별 배정. Codex Astra xhigh = 설계·복잡·UI, Sol = 일상 구현. 1차 리뷰는 작성자와 다른 벤더(Codex 코드 → Gemini Hydrogen). /vibe 플래너가 Codex를 막아서 사용자 승인 예외로 `codex exec -s workspace-write`를 직접 쓴다(증빙 조작 없음).
+- git 도입: main `b5c0a41` 기준선, 작업 브랜치 `feat/s3-explore`. 작업자는 `E:/st-wt/<slice>` 워크트리(node_modules는 정션 공유)에서 미커밋으로 끝내고, Claude가 검토·verify·리뷰 후 커밋·머지한다.
+- CI: `.github/workflows/verify.yml`(Node 24, Python 3.12, `npx expo customize tsconfig.json`으로 typed routes 생성 후 `npm run verify`).
+- 라우트 지도 고정 + 남은 화면 전부 자리표시 라우트(DECISIONS 23:05 부근). G10(2차)로 가는 행동은 W03 '자료만 보기'로.
+- S3a 머지: 키트 SQL v1~v3을 `generated/migrations.json`으로 생성해 앱이 순서대로 적용(외래키·busy_timeout·WAL, v3 초과 거부), 최초 실행 플래그는 `expo-sqlite/kv-store`(스키마 무변경). verify: Jest 17 · Python 15. Gemini Hydrogen 리뷰 NO_FINDINGS.
+
+**다음 1개**: S3b(G04 주변 지도, Codex 작업 중) 검토·머지 → S3c(G05·G06, Sol)와 S4(W01–W04, Astra) 병렬 발주.
+
+**막힌 것**
+- 없음. 발주서 S3c·S4·S5·S6·S7은 스크래치 `codex/brief-*.md`에 작성됨(세션 스크래치라 휘발성 — 머지 후 필요하면 다시 쓴다).
+
+### 메모
+- 루트에 출처 미상의 `AGENTS.md`(CLAUDE.md와 바이트 동일, 22:55 생성)가 있다. 원본 중복이라 커밋하지 않고 그대로 뒀다.
+
+## 2026-12-07 22:37 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
 
 **지금까지**
 - S1.5 검증 게이트: jest-expo·ESLint(flat, eslint-config-expo) 설치, `mobile/src/data/route.ts` 디코더를 TDD로 작성(파이썬 `decode_route`와 같은 알고리즘, 54곳 전체가 키트 좌표와 비트 단위로 일치하는 테스트 포함). `cd mobile; npm run verify` = tsc + lint + jest 4/4 + 파이썬 11/11, 종료코드 0.

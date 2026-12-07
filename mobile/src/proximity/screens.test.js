@@ -1,0 +1,139 @@
+import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
+import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
+import { router, useLocalSearchParams } from 'expo-router';
+import { act } from 'react';
+import { AppState, Linking, StyleSheet } from 'react-native';
+import { createRoot } from 'test-renderer';
+import Settings from '@/app/(tabs)/settings';
+import Guide from '@/app/guide/[id]';
+import Permissions from '@/app/permissions';
+import Venue from '@/app/venue/[id]';
+import { configureNearby } from '@/adapters/geofence';
+import { closeVisitAlert, ensureChannel } from '@/adapters/notifications';
+import { getWindingCourse } from '@/data/winding';
+import { hasActiveSession, readPreferences, readVisit, writeDisplay } from '@/storage/proximity';
+import { writeTracePreference } from '@/storage/tracePreference';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn() }, useLocalSearchParams: jest.fn(),
+  useFocusEffect: effect => jest.requireActual('react').useEffect(effect, [effect]),
+}));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ left: 0, right: 0, top: 0, bottom: 0 }) }));
+jest.mock('expo-location', () => ({ Accuracy: { High: 4 }, getForegroundPermissionsAsync: jest.fn(),
+  requestForegroundPermissionsAsync: jest.fn(), getBackgroundPermissionsAsync: jest.fn(), requestBackgroundPermissionsAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(), getLastKnownPositionAsync: jest.fn(), watchPositionAsync: jest.fn(), watchHeadingAsync: jest.fn() }));
+jest.mock('expo-notifications', () => ({ getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn(),
+  getNotificationChannelAsync: jest.fn(), AndroidImportance: { NONE: 2 } }));
+jest.mock('@/adapters/geofence', () => ({ configureNearby: jest.fn(), refreshRegistration: jest.fn(),
+  registrationStatus: () => '꺼짐', subscribeStatus: () => () => {} }));
+jest.mock('@/adapters/notifications', () => ({ ensureChannel: jest.fn(), closeVisitAlert: jest.fn() }));
+jest.mock('@/storage/proximity', () => ({ readPreferences: jest.fn(), writeDisplay: jest.fn(), hasActiveSession: jest.fn(), readVisit: jest.fn() }));
+jest.mock('@/storage/tracePreference', () => ({ writeTracePreference: jest.fn() }));
+
+const grant = { granted: true, canAskAgain: true, status: 'granted', android: {accuracy: 'fine'} };
+const denied = { granted: false, canAskAgain: true, status: 'denied' };
+const originalState = AppState.currentState;
+let root;
+const button = label => root.container.queryAll(n => n.props.accessibilityLabel === label && n.props.onClick)[0];
+const click = label => act(async () => button(label).props.onClick());
+const render = Component => act(async () => root.render(<Component />));
+beforeEach(() => {
+  jest.clearAllMocks();
+  root = createRoot();
+  AppState.currentState = 'active';
+  useLocalSearchParams.mockReturnValue({ id: 'SS1' });
+  Location.getForegroundPermissionsAsync.mockResolvedValue(grant);
+  Location.hasServicesEnabledAsync.mockResolvedValue(true);
+  Location.getBackgroundPermissionsAsync.mockResolvedValue(denied);
+  Location.getLastKnownPositionAsync.mockResolvedValue(null);
+  Location.watchPositionAsync.mockResolvedValue({ remove: jest.fn() });
+  Location.watchHeadingAsync.mockResolvedValue({ remove: jest.fn() });
+  Notifications.getPermissionsAsync.mockResolvedValue(denied);
+  Notifications.getNotificationChannelAsync.mockResolvedValue(null);
+  readPreferences.mockResolvedValue({ near_enabled: 0, radius_m: 1000, trace_enabled: 0, private_notification: 1 });
+  readVisit.mockResolvedValue({ visit_seq: 3, occupancy: 'inside', updated_at_utc_ms: 10000 });
+  hasActiveSession.mockResolvedValue(false);
+});
+afterEach(async () => { await act(async () => root.unmount()); AppState.currentState = originalState; jest.restoreAllMocks(); });
+
+it('does not prompt on launch or resume after denial and exposes system settings only for a blocked request', async () => {
+  const changes = jest.spyOn(AppState, 'addEventListener');
+  const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+  Location.getForegroundPermissionsAsync.mockResolvedValue(denied);
+  await render(Permissions);
+  expect(button('기기 설정 열기')).toBeUndefined();
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  await click('앱 사용 중 위치 허용');
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ ...denied, canAskAgain: false });
+  await act(async () => changes.mock.calls.find(([event]) => event === 'change')[1]('active'));
+  expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+  await click('기기 설정 열기');
+  expect(settings).toHaveBeenCalledTimes(1);
+  await click('둘러보기');
+  expect(router.replace).toHaveBeenCalledWith('/explore');
+});
+it('asks for notifications before always-location, only after opting in with a radius', async () => {
+  useLocalSearchParams.mockReturnValue({ radius: '3000' });
+  Notifications.requestPermissionsAsync.mockResolvedValueOnce(denied).mockResolvedValueOnce(grant);
+  await render(Permissions);
+  expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  await click('근처 도착 알림 켜기');
+  expect(ensureChannel).toHaveBeenCalledTimes(1);
+  expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+  await click('근처 도착 알림 켜기');
+  expect(Location.requestBackgroundPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(configureNearby).toHaveBeenCalledWith(true, 3000);
+});
+it('keeps trace and display changes independent and routes first-time enablement to G02', async () => {
+  await render(Settings);
+  await click('500 m');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/permissions', params: { radius: '500' } });
+  await click('정밀 경로 보관, 꺼짐');
+  expect(writeTracePreference).toHaveBeenCalledWith(true);
+  await click('알림 내용 숨기기, 켜짐');
+  expect(writeDisplay).toHaveBeenCalledWith('private_notification', false);
+  expect(configureNearby).not.toHaveBeenCalled();
+  await click('오프라인 자료·앱 정보');
+  expect(router.push).toHaveBeenCalledWith('/sources');
+});
+it('prioritizes recovery for an active session and offers a list for an unknown venue', async () => {
+  hasActiveSession.mockResolvedValue(true);
+  await render(Venue);
+  expect(button('와인딩 살펴보기')).toBeUndefined();
+  await click('진행 중인 주행 확인');
+  expect(router.replace).toHaveBeenCalledWith('/recovery');
+  useLocalSearchParams.mockReturnValue({ id: 'missing' });
+  await render(Venue);
+  await click('돌아가기');
+  expect(router.replace).toHaveBeenCalledWith('/nearby');
+});
+it('opens details and closes only the displayed visit', async () => {
+  await render(Venue);
+  await click('와인딩 살펴보기');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]', params: { id: 'SS1' } });
+  await click('이번 방문 알림 닫기');
+  expect(closeVisitAlert).toHaveBeenCalledWith('SS1', 3);
+  expect(router.replace).toHaveBeenCalledWith('/nearby');
+});
+it('waits for a real fresh fix, rotates by relative bearing, and exposes ready only on arrival', async () => {
+  await render(Guide);
+  expect(button('와인딩 준비로')).toBeUndefined();
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  const point = getWindingCourse('SS1').entry;
+  const receive = Location.watchPositionAsync.mock.calls[0][1];
+  const fix = (offset, mocked = false) => ({
+    timestamp: Date.now(), coords: { latitude: point.lat, longitude: point.lon - offset, accuracy: 5 }, mocked,
+  });
+  await act(async () => receive(fix(0, true)));
+  expect(button('와인딩 준비로')).toBeUndefined();
+  await act(async () => receive(fix(0.01)));
+  expect(button('와인딩 준비로')).toBeUndefined();
+  await act(async () => Location.watchHeadingAsync.mock.calls[0][0]({ accuracy: 3, trueHeading: 90, magHeading: 90 }));
+  const arrow = root.container.queryAll(node => node.props.accessibilityLabel === '진입점은 동쪽')[0];
+  const rotation = parseFloat(StyleSheet.flatten(arrow.props.style).transform[0].rotate);
+  expect(Math.min(rotation, 360 - rotation)).toBeLessThan(0.01);
+  await act(async () => receive(fix(0)));
+  await click('와인딩 준비로');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/ready', params: { id: 'SS1', direction: 'AB' } });
+});

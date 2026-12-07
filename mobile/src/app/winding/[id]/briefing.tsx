@@ -1,0 +1,45 @@
+import { router } from 'expo-router';
+import { Text, View } from 'react-native';
+
+import { ActionButton } from '@/ui/ActionButton';
+import { endpointStatus, isBrowseOnly, selectDirection } from '@/winding/catalog';
+import { CourseMap } from '@/winding/CourseMap';
+import { Fact, MissingCourse, s, useCourseParams, WindingPage } from '@/winding/WindingPage';
+
+export default function WindingBriefing() {
+  const { course, direction } = useCourseParams();
+  if (!course) return <MissingCourse />;
+  const trip = selectDirection(course, direction);
+  const browse = isBrowseOnly(course);
+  return <WindingPage section="ROUTE BRIEF" footer={<>
+    {!browse && <ActionButton label="드라이브 준비" variant="winding"
+      onPress={() => router.push({ pathname: '/winding/[id]/ready', params: trip.params })} />}
+    <ActionButton label="진입점 길안내" variant="secondary" disabled={!trip.guide}
+      onPress={() => { if (trip.guide) router.push(trip.guide); }} />
+  </>}>
+    <Text style={s.caption}>{course.region} · 와인딩 브리핑</Text>
+    <Text accessibilityRole="header" style={s.title}>{course.name}</Text>
+    <CourseMap course={course} />
+    {browse && <Text style={s.accent}>이 코스는 자료만 볼 수 있어요</Text>}
+    <View>
+      <Fact label="선택 방향" value={trip.label} />
+      <Fact label={`진입 ${trip.entryLetter}`} value={trip.entry?.label ?? '지점 미확인'} />
+      <Fact label={`진출 ${trip.exitLetter}`} value={trip.exit?.label ?? '지점 미확인'} />
+      <Fact label="진출입 자료" value={endpointStatus(course)} />
+      {course.km != null && <Fact label="코스 길이" value={`${course.km} km`} />}
+      <Fact label="자료 기준 방향 (A → B)" value={course.directionKnown ? course.direction : '방향 미확인'} />
+    </View>
+    <Text style={s.body}>{course.summary}</Text>
+    {!browse && <Text style={s.caption}>드라이브 일지에 경과·이동·정차 시간을 기록해요.</Text>}
+    <View style={s.panel}>
+      <Text style={s.accent}>자료 출처</Text>
+      <Text style={s.name}>{course.credit}</Text>
+      <Text style={s.caption}>라이선스 · {course.license}</Text>
+      <Text style={s.caption}>원본 · {course.src}</Text>
+    </View>
+    <View style={s.row}>
+      <ActionButton label="방향 변경" variant="secondary" onPress={() => router.navigate({ pathname: '/winding/[id]', params: trip.params })} />
+      <ActionButton label="저장 목록" variant="secondary" onPress={() => router.navigate('/saved')} />
+    </View>
+  </WindingPage>;
+}

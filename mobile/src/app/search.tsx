@@ -1,5 +1,126 @@
-import { Placeholder } from '@/ui/Placeholder';
+import { router } from 'expo-router';
+import { useMemo, useReducer, useState } from 'react';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { windingCourses } from '@/data/winding';
+import { filterCourses, hasFilters, initialSearch, searchReducer, sourceLabels } from '@/search/winding';
+import { useSaved } from '@/storage/useSaved';
+import { color, font, minTarget, space } from '@/theme';
+import { ActionButton } from '@/ui/ActionButton';
+import { CatalogCourseRow } from '@/ui/CatalogCourseRow';
+import { CatalogOption } from '@/ui/CatalogOption';
+import { SavedFeedback } from '@/ui/SavedFeedback';
+import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
 
 export default function Search() {
-  return <Placeholder section="SEARCH" screenId="G05" title="검색·필터" note="코스명·출처로 찾는 화면은 S3에서 열려요." back />;
+  const insets = useSafeAreaInsets();
+  const [search, dispatch] = useReducer(searchReducer, initialSearch);
+  const [expanded, setExpanded] = useState(false);
+  const saved = useSaved();
+  const { filters, query } = search;
+  const result = useMemo(() => filterCourses(windingCourses, search, saved.savedIds), [search, saved.savedIds]);
+  const filtered = hasFilters(filters);
+  const waitingForSaved = filters.savedOnly && saved.status !== 'ready';
+
+  return (
+    <Screen>
+      <FlatList
+        data={waitingForSaved ? [] : result.courses}
+        keyExtractor={({ id }) => id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={<>
+          <SectionTitle>FIND COURSE</SectionTitle>
+          <Eyebrow>{`전체 카탈로그 · ${windingCourses.length}곳`}</Eyebrow>
+          <Title>코스 찾기</Title>
+          <View style={styles.header}>
+            <TextInput
+              value={query}
+              onChangeText={(value) => dispatch({ type: 'query', query: value })}
+              placeholder="미시령, 인제, 아키나 등"
+              placeholderTextColor={color.mutedText}
+              accessibilityLabel="코스명, 지역, 설명 검색"
+              accessibilityState={{ disabled: false }}
+              autoCapitalize="none"
+              returnKeyType="search"
+              style={styles.input}
+            />
+            <View style={styles.options}>
+              <CatalogOption label={expanded ? '필터 접기' : filtered ? '필터 열기 · 적용 중' : '필터 열기'}
+                expanded={expanded} onPress={() => setExpanded(!expanded)} />
+              {filtered && <CatalogOption label="필터 초기화" onPress={() => dispatch({ type: 'resetFilters' })} />}
+            </View>
+            {expanded && (
+              <View style={styles.filters}>
+                <Text style={styles.groupLabel}>분류</Text>
+                <View style={styles.options}>
+                  <Text style={styles.category} accessibilityLabel="현재 분류, 와인딩">와인딩</Text>
+                  <CatalogOption label="서킷 · 다음 업데이트" disabled />
+                </View>
+                <Text style={styles.groupLabel}>출처</Text>
+                <View style={styles.options}>
+                  <CatalogOption label="국내" selected={filters.sources.includes('kr')}
+                    onPress={() => dispatch({ type: 'source', source: 'kr' })} />
+                  <CatalogOption label="이니셜 D" selected={filters.sources.includes('id')}
+                    onPress={() => dispatch({ type: 'source', source: 'id' })} />
+                  <CatalogOption label="그란 투리스모 · 미지원" disabled />
+                  <CatalogOption label="F1 · 미지원" disabled />
+                </View>
+                <Text style={styles.groupLabel}>이용 조건</Text>
+                <View style={styles.options}>
+                  <CatalogOption label="저장됨" selected={filters.savedOnly} disabled={saved.status !== 'ready'}
+                    onPress={() => dispatch({ type: 'toggle', filter: 'savedOnly' })} />
+                  <CatalogOption label="현장 GPS 가능" selected={filters.gpsOnly}
+                    onPress={() => dispatch({ type: 'toggle', filter: 'gpsOnly' })} />
+                </View>
+              </View>
+            )}
+            {!waitingForSaved && result.status === 'results' && (
+              <Text accessibilityLiveRegion="polite" style={styles.caption}>{`검색 결과 ${result.courses.length}곳`}</Text>
+            )}
+          </View>
+        </>}
+        ListEmptyComponent={waitingForSaved ? undefined : (
+          <Text accessibilityLiveRegion="polite" style={[styles.caption, styles.row]}>
+            {result.status === 'no-filter-matches' ? '선택한 조건에 맞는 코스가 없어요.' : '검색 결과가 없어요.'}
+          </Text>
+        )}
+        renderItem={({ item }) => (
+          <View style={styles.row}>
+            <CatalogCourseRow id={item.id} name={item.name} detail={item.region}
+              badges={[
+                ...item.sourceTags.map((tag) => sourceLabels[tag] ?? tag),
+                ...(item.eligibility === 'browse_only' ? ['프리뷰'] : []),
+              ]}
+              saved={saved.savedIds.has(item.id)} trip={saved.tripId === item.id} canSetTrip={!!item.entry}
+              disabled={!saved.canEdit} onSave={saved.save} onTrip={saved.chooseTrip} />
+          </View>
+        )}
+      />
+      <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm }]}>
+        <SavedFeedback error={saved.error} writeError={saved.writeError} onRetry={saved.retry} />
+        <View style={styles.actions}>
+          <ActionButton label="지도에서 보기" onPress={() => router.navigate('/nearby')} />
+        </View>
+      </View>
+    </Screen>
+  );
 }
+
+const styles = StyleSheet.create({
+  list: { paddingBottom: space.md },
+  header: { margin: space.lg, gap: space.sm },
+  input: { minHeight: minTarget, backgroundColor: color.panel, borderWidth: 1, borderColor: color.line,
+    paddingHorizontal: space.md, paddingVertical: space.sm, color: color.paper, fontSize: font.body },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  category: { backgroundColor: color.shared, color: color.ink, fontSize: font.secondary, fontWeight: '700',
+    paddingHorizontal: space.sm, paddingVertical: space.sm, textAlignVertical: 'center', minHeight: minTarget },
+  filters: { gap: space.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, paddingBottom: space.sm },
+  groupLabel: { color: color.mutedText, fontSize: font.secondary, marginTop: space.xs },
+  caption: { color: color.mutedText, fontSize: font.secondary },
+  row: { marginHorizontal: space.lg, marginBottom: space.xs },
+  footer: { gap: space.sm, backgroundColor: color.topRail, paddingHorizontal: space.lg,
+    paddingTop: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  actions: { flexDirection: 'row' },
+});

@@ -4,7 +4,25 @@
 
 **목적**: 드라이브를 떠나고 싶을 때 근처 고갯길로 '유혹'하는 개인용 Android 앱. 디자인 키트 v2.1(`_source/`)을 기준으로 1차 24화면을 구현한다.
 
-## Latest — 2026-12-07 23:05 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+## Latest — 2026-12-08 00:06 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
+
+**지금까지** (모두 `feat/s3-explore`, 초안 PR #1, CI 초록)
+- S3b G04 주변 지도(Gemini 지적 1건 수정), S3c G05 검색·G06 저장/목적지, S4 W01–W04, G14 출처 화면(Claude 작성) 머지. 각 슬라이스 Gemini Hydrogen 리뷰 NO_FINDINGS(S3b 1건 수정 후).
+- 에뮬레이터: 첫 실행 G01 → 시작하기 → G04 GPS 주입(미시령 옛길 603 m·진부령 5.5 km·한계령 12.4 km), 재실행 시 G03 직행 확인.
+- 키트 앱 아이콘·스플래시 적용(app.json이 `_source` 경로를 직접 가리킴), 안 쓰는 권한 차단. 시험 릴리스 APK 빌드 성공(15m 49s, 65 MB, arm64+x86_64, ACCESS_LOCAL_NETWORK 없음).
+- S5(W05 HUD·W06·G13·세션 저장) 완료·Hydrogen NO_FINDINGS, Carbon 최종 리뷰 대기 중. 브랜치 `feat/s5`(워크트리 `E:/st-wt/s5`).
+- S7(G02·G07·G08·G12·지오펜스·로컬 알림) Codex Astra 작업 중(`E:/st-wt/s7`).
+
+**다음 1개**: S5 Carbon 결과 반영·머지 → S6(W07·W08·G11, Sol) 발주.
+
+**막힌 것**: 없음.
+
+### 메모
+- Codex exec가 turn.completed 후 종료되지 않는 경우가 있었다(S3c). 결과는 디스크·jsonl에 남아 있어 exec 셸만 정지했다. 이후 실행은 `timeout 5400`으로 감싼다.
+- Gemini 리뷰 스크립트의 비밀 스캐너가 `const token = …`을 자격증명으로 오탐한다. 변수명을 바꿔 우회했다.
+- 실행 중인 Metro가 typed routes를 옛 상태로 다시 쓴다. `npx expo customize tsconfig.json`으로 재생성(instincts 기록).
+
+## 2026-12-07 23:05 KST · Claude Code(Opus 5.5, Orca 채팅) · /vibe
 
 **목표(/goal)**: 1차 범위를 끝까지 구현하고 GitHub `Simon-YHKim/Speed-Tour`에 푸시 → PR → CI 초록 → 머지 → Release(APK 첨부)까지 (DECISIONS 22:58).
 

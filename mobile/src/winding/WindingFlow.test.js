@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
+import * as Location from 'expo-location';
+import { router, useLocalSearchParams } from 'expo-router';
+import { act } from 'react';
+import { AppState } from 'react-native';
+import { createRoot } from 'test-renderer';
+
+import List from '@/app/winding';
+import Direction from '@/app/winding/[id]';
+import Briefing from '@/app/winding/[id]/briefing';
+import Ready from '@/app/winding/[id]/ready';
+import { getDatabase } from '@/storage/database';
+import { findCourse } from './catalog';
+
+jest.mock('expo-location', () => ({
+  Accuracy: { High: 4 }, getForegroundPermissionsAsync: jest.fn(), requestForegroundPermissionsAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(), getLastKnownPositionAsync: jest.fn(), watchPositionAsync: jest.fn(),
+}));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), setParams: jest.fn() },
+  useLocalSearchParams: jest.fn(), useFocusEffect: effect => jest.requireActual('react').useEffect(effect, [effect]),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ left: 0, right: 0, top: 0, bottom: 0 }),
+}));
+jest.mock('@/storage/database', () => ({ getDatabase: jest.fn() }));
+
+let root;
+const remove = jest.fn();
+const db = { getFirstAsync: jest.fn(), runAsync: jest.fn() };
+const initialAppState = AppState.currentState;
+const point = findCourse('SS1').entry;
+const sample = () => ({ timestamp: Date.now(), coords: { latitude: point.lat, longitude: point.lon } });
+const controls = (label, role = 'button') => root.container.queryAll(node =>
+  node.props.accessibilityRole === role && node.props.accessibilityLabel === label);
+const render = async element => act(async () => root.render(element));
+const click = async (label, role) => act(async () => controls(label, role)[0].props.onClick());
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  AppState.currentState = 'active';
+  useLocalSearchParams.mockReturnValue({ id: 'SS1', direction: 'BA' });
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
+  Location.hasServicesEnabledAsync.mockResolvedValue(true);
+  Location.getLastKnownPositionAsync.mockResolvedValue(null);
+  Location.watchPositionAsync.mockResolvedValue({ remove });
+  db.getFirstAsync.mockResolvedValue({ trace_enabled: 0 });
+  db.runAsync.mockResolvedValue({ changes: 1 });
+  getDatabase.mockResolvedValue(db);
+  root = createRoot();
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  AppState.currentState = initialAppState;
+  jest.restoreAllMocks();
+});
+
+it('opens the full list without location and only asks for foreground permission on a tap', async () => {
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
+  await render(<List />);
+  expect(controls('근처', 'radio')[0].props.accessibilityState.disabled).toBe(true);
+  expect(controls('전체', 'radio')[0].props.accessibilityState.checked).toBe(true);
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  const [row] = root.container.queryAll(node => node.props.accessibilityLabel?.startsWith('미시령 옛길,'));
+  await act(async () => row.props.onClick());
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]', params: { id: 'SS1' } });
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
+  Location.getLastKnownPositionAsync.mockResolvedValue(sample());
+  await click('현재 위치로 찾기');
+  expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(controls('근처', 'radio')[0].props.accessibilityState.checked).toBe(true);
+  await click('전체', 'radio');
+  expect(controls('전체', 'radio')[0].props.accessibilityState.checked).toBe(true);
+});
+
+it('passes the confirmed direction to guide and briefing and blocks ready for browse-only deep links', async () => {
+  await render(<Direction />);
+  expect(controls('B → A', 'radio')).toHaveLength(0);
+  await click('진입점 길안내');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/guide/[id]', params: { id: 'SS1', direction: 'AB', endpoint: 'entry' } });
+  await click('이 방향으로 브리핑');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/briefing', params: { id: 'SS1', direction: 'AB' } });
+  await render(<Briefing />);
+  await click('드라이브 준비');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/ready', params: { id: 'SS1', direction: 'AB' } });
+  useLocalSearchParams.mockReturnValue({ id: 'JP09' });
+  await render(<Briefing />);
+  expect(controls('드라이브 준비')).toHaveLength(0);
+  expect(controls('진입점 길안내')[0].props.accessibilityState.disabled).toBe(true);
+  await render(<Ready />);
+  expect(controls('일지 시작')).toHaveLength(0);
+  expect(Location.getForegroundPermissionsAsync).not.toHaveBeenCalled();
+  expect(getDatabase).not.toHaveBeenCalled();
+});
+
+it.each([Direction, Briefing, Ready])('provides a way back to the catalog for an invalid ID', async Component => {
+  useLocalSearchParams.mockReturnValue({ id: 'missing' });
+  await render(<Component />);
+  await click('와인딩 목록');
+  expect(router.replace).toHaveBeenCalledWith('/winding');
+});
+
+it('persists consent, rejects mocked and stale samples, and sends one manual start after arrival', async () => {
+  await render(<Ready />);
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  expect(db.getFirstAsync).toHaveBeenCalledWith(expect.stringContaining('trace_enabled'));
+  await click('정밀 궤적 보관', 'switch');
+  expect(db.runAsync).toHaveBeenCalledWith(expect.stringContaining('UPDATE preferences'), 1);
+  expect(controls('정밀 궤적 보관', 'switch')[0].props.accessibilityState.checked).toBe(true);
+  const receive = Location.watchPositionAsync.mock.calls[0][1];
+  for (const bad of [{ ...sample(), mocked: true }, { ...sample(), timestamp: Date.now() - 21_000 }]) {
+    await act(async () => receive(bad));
+    expect(controls('일지 시작')[0].props.accessibilityState.disabled).toBe(true);
+  }
+  await act(async () => receive(sample()));
+  expect(router.replace).not.toHaveBeenCalled();
+  const [button] = controls('일지 시작');
+  expect(button.props.accessibilityState.disabled).toBe(false);
+  await act(async () => { button.props.onClick(); button.props.onClick(); });
+  expect(router.replace).toHaveBeenCalledTimes(1);
+  expect(router.replace).toHaveBeenCalledWith({ pathname: '/drive', params: {
+    venueId: 'SS1', direction: 'AB', cmd: expect.stringMatching(/^[0-9a-z]+-[0-9a-z]+$/),
+  } });
+  expect(db.runAsync).toHaveBeenCalledTimes(1);
+});
+
+it('keeps ready usable with a real fix outside the arrival radius even if storage fails', async () => {
+  getDatabase.mockRejectedValue(new Error('storage unavailable'));
+  const fix = sample();
+  fix.coords.latitude += 0.02;
+  Location.getLastKnownPositionAsync.mockResolvedValue(fix);
+  await render(<Ready />);
+  expect(controls('정밀 궤적 보관', 'switch')[0].props.accessibilityState.disabled).toBe(true);
+  expect(controls('일지 시작')[0].props.accessibilityState.disabled).toBe(false);
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+it('disables start when a cached device fix expires without further callbacks', async () => {
+  jest.useFakeTimers();
+  try {
+    Location.getLastKnownPositionAsync.mockResolvedValue({ ...sample(), timestamp: Date.now() - 19_000 });
+    await render(<Ready />);
+    expect(controls('일지 시작')[0].props.accessibilityState.disabled).toBe(false);
+    await act(async () => jest.advanceTimersByTime(1_000));
+    expect(controls('일지 시작')[0].props.accessibilityState.disabled).toBe(true);
+    expect(router.replace).not.toHaveBeenCalled();
+  } finally {
+    jest.useRealTimers();
+  }
+});

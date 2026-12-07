@@ -6,7 +6,7 @@ type Props = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'winding';
   /** Forward chevron; off for 돌아가기 and other non-forward actions. */
   forward?: boolean;
 };
@@ -16,7 +16,7 @@ type Props = {
  * cut top-left corner and offset lower edge of hud/button-*.svg drawn natively so it can stretch.
  */
 export function ActionButton({ label, onPress, disabled, variant = 'primary', forward = true }: Props) {
-  const primary = variant === 'primary';
+  const primary = variant !== 'secondary';
   const ink = primary ? color.ink : color.paper;
   return (
     <Pressable
@@ -28,7 +28,8 @@ export function ActionButton({ label, onPress, disabled, variant = 'primary', fo
       style={({ pressed }) => [styles.hit, pressed && styles.pressed, disabled && styles.disabled]}
     >
       <View style={[styles.lip, primary ? styles.lipPrimary : styles.lipSecondary]} />
-      <View style={[styles.plate, primary ? styles.platePrimary : styles.plateSecondary]}>
+      <View style={[styles.plate, primary ? styles.platePrimary : styles.plateSecondary,
+        variant === 'winding' && { backgroundColor: color.winding }]}>
         <Text style={[styles.label, { color: ink }]}>{label}</Text>
         {forward && (
           <Text style={[styles.chevron, { color: ink }]} accessible={false}>

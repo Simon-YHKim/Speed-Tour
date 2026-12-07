@@ -7,7 +7,7 @@ import { kit } from '@/kit';
 import { color, font, space } from '@/theme';
 
 /** Dark page with the kit's top rail (brand lockup + DRIVER CARD). */
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, winding = false }: { children: ReactNode; winding?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
@@ -19,7 +19,7 @@ export function Screen({ children }: { children: ReactNode }) {
           accessibilityLabel="랠리 로드북"
         />
         <Text style={styles.railRight} accessible={false}>
-          DRIVER CARD
+          {winding ? 'WINDING' : 'DRIVER CARD'}
         </Text>
       </View>
       {children}
@@ -28,10 +28,10 @@ export function Screen({ children }: { children: ReactNode }) {
 }
 
 /** Yellow display heading with a dashed track and a rule underneath, e.g. MODE SELECT. */
-export function SectionTitle({ children }: { children: string }) {
+export function SectionTitle({ children, winding = false }: { children: string; winding?: boolean }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionText} accessibilityRole="header">
+      <Text style={[styles.sectionText, winding && { color: color.winding }]} accessibilityRole="header">
         {children}
       </Text>
       <View style={styles.sectionTrack} />

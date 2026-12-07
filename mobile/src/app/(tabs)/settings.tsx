@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { configureNearby, refreshRegistration } from '@/adapters/geofence';
 import { permissionSummary } from '@/adapters/proximityPermissions';
 import type { Radius } from '@/domain/proximity/regions';
@@ -7,6 +7,10 @@ import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
 import { usePreferences } from '@/proximity/usePreferences';
 import { writeDisplay, type DisplayKey } from '@/storage/proximity';
 import { writeTracePreference } from '@/storage/tracePreference';
+import { writeConsent } from '@/telemetry/consent';
+import { monetization } from '@/telemetry/flags';
+import { useConsent } from '@/telemetry/useConsent';
+import { color, minTarget } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { CatalogOption } from '@/ui/CatalogOption';
 
@@ -15,6 +19,28 @@ const toggles: [DisplayKey | 'trace_enabled', string][] = [
   ['trace_enabled', '정밀 경로 보관'], ['menu_sounds', '메뉴 소리'], ['drive_sounds', '주행 소리'],
   ['haptics_enabled', '진동'], ['reduce_motion', '동작 줄이기'], ['private_notification', '알림 내용 숨기기'],
 ];
+const consentToggles = [
+  ['analytics', '익명 사용 통계', monetization.analytics || monetization.clarity],
+  ['ads', '맞춤 광고', monetization.ads],
+] as const;
+
+function MonetizationSettings({ busy, act }: { busy: boolean; act: (work: () => Promise<void>) => Promise<void> }) {
+  const consent = useConsent();
+  return <View style={s.panel}>
+    <Text accessibilityRole="header" style={s.name}>사용 통계·광고</Text>
+    {consentToggles.map(([key, label, available]) => {
+      const checked = available && !!consent?.[key];
+      const disabled = !available || !consent || busy;
+      return <View key={key} style={s.row}>
+        <Text style={s.name}>{label}</Text>
+        <Switch accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked, disabled }}
+          value={checked} disabled={disabled} trackColor={{ false: color.line, true: color.shared }}
+          style={{ minHeight: minTarget, minWidth: minTarget }}
+          onValueChange={value => void act(() => writeConsent({ [key]: value }))} />
+      </View>;
+    })}
+  </View>;
+}
 
 export default function Settings() {
   const { values, permissions, status, busy, act, message } = usePreferences();
@@ -45,6 +71,7 @@ export default function Settings() {
         selected={!!values?.[key]} accessibilityLabel={`${label}, ${values?.[key] ? '켜짐' : '꺼짐'}`}
         onPress={() => { if (values) void act(() => key === 'trace_enabled' ? writeTracePreference(!values[key]) : writeDisplay(key, !values[key])); }} />
     </View>)}
+    {consentToggles.some(([, , available]) => available) && <MonetizationSettings busy={busy} act={act} />}
     {!!message && <Text accessibilityRole="alert" style={s.note}>{message}</Text>}
   </NearbyPage>;
 }

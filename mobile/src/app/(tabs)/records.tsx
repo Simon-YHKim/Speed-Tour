@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
+import { AdSlot } from '@/ads/AdSlot';
 import { JournalLoadError } from '@/features/journal/JournalPage';
 import { driveDate, driveDateTime, elapsedLabel, observedDistance } from '@/features/journal/JournalSummary';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
@@ -70,6 +71,7 @@ function RecordsHeader({ active }: { active?: RoadSession | null }) {
         <Text style={s.accent}>와인딩</Text>
       </View>
     </View>
+    <AdSlot placement="records" />
   </View>;
 }
 

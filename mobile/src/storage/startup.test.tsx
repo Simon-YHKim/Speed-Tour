@@ -8,7 +8,7 @@ import Start from '@/app/index';
 import * as database from './database';
 import { getActiveSession } from './sessions';
 
-jest.mock('expo-router', () => ({ Redirect: jest.fn(() => null), router: { push: jest.fn() }, Stack: 'Stack' }));
+jest.mock('expo-router', () => ({ Redirect: jest.fn(() => null), router: { push: jest.fn(), replace: jest.fn() }, Stack: 'Stack' }));
 jest.mock('./sessions', () => ({ getActiveSession: jest.fn(async () => null) }));
 jest.mock('@/adapters/geofence', () => ({}));
 jest.mock('@/proximity/NearbyRuntime', () => ({ NearbyRuntime: () => null }));
@@ -44,7 +44,7 @@ it('offers recovery for a returning driver with an active road journal', async (
   expect(router.push).toHaveBeenCalledWith('/recovery');
 });
 
-it('waits for the first tap to persist before navigating, then skips G01 on relaunch', async () => {
+it('waits for the first tap to persist before opening G02, then skips G01 on relaunch', async () => {
   const values = new Map<string, string>();
   let finishWrite!: () => void;
   jest.mocked(store.getItemAsync).mockImplementation(async (key) => values.get(key) ?? null);
@@ -55,8 +55,10 @@ it('waits for the first tap to persist before navigating, then skips G01 on rela
   expect(store.setItemAsync).not.toHaveBeenCalled();
   await act(async () => button('시작하기').props.onClick());
   expect(Redirect).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
   await act(async () => finishWrite());
-  expect(jest.mocked(Redirect).mock.lastCall?.[0].href).toBe('/explore');
+  expect(router.replace).toHaveBeenCalledWith('/permissions');
+  expect(Redirect).not.toHaveBeenCalled();
 
   await act(async () => root.unmount());
   root = createRoot();

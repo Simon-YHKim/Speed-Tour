@@ -4,19 +4,27 @@ import { useCallback, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { closeVisitAlert } from '@/adapters/notifications';
 import { getWindingCourse } from '@/data/winding';
+import { passArt } from '@/art';
+import { passLight } from '@/domain/sun/copy';
 import { withSubject } from '@/format/particle';
-import { art } from '@/kit';
+import { bearingDegrees, compass8, haversineKm } from '@/geo/nearby';
+import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
 import { hasActiveSession, readVisit } from '@/storage/proximity';
 import { color, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { CatalogOption } from '@/ui/CatalogOption';
+import { SunLine } from '@/ui/SunLine';
+import { useSun } from '@/sun/useSun';
+import { formatDistance } from '@/winding/catalog';
 
 export default function VenueAlert() {
   const { id, source } = useLocalSearchParams<{ id: string; source?: string }>();
   const course = typeof id === 'string' && (!source || source === 'nearby') ? getWindingCourse(id) : undefined;
   const [check, setCheck] = useState<{ id: string; active: boolean; visit: Awaited<ReturnType<typeof readVisit>> } | null>(null);
   const [message, setMessage] = useState('');
+  const position = useLastKnownPosition();
+  const sun = useSun(course?.alert);
   useFocusEffect(useCallback(() => {
     let version = 0;
     async function refresh() {
@@ -38,6 +46,9 @@ export default function VenueAlert() {
   </NearbyPage>;
   const verified = check?.id === id ? check : null;
   const visit = verified?.visit;
+  const target = course.alert;
+  const away = position ? haversineKm(position, target) : null;
+  const bearing = position ? bearingDegrees(position, target) : null;
   const canMute = visit && visit.visit_seq > 0 && (visit.occupancy === 'inside' || visit.occupancy === 'exit_candidate');
   async function closeVisit() {
     try {
@@ -53,18 +64,22 @@ export default function VenueAlert() {
       onPress={() => router.push({ pathname: '/guide/[id]', params: { id } })} />
   </>}>
     <View style={styles.hero}>
-      <Image source={art.mountainPass} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
+      <Image source={passArt[passLight(sun?.state.phase ?? null)]} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
       <View style={styles.legend}>
         <Text style={s.accent}>근처 코스 알림 · 와인딩</Text>
         <Text accessibilityRole="header" style={s.title}>{withSubject(course.name)} 근처에 있어요</Text>
       </View>
     </View>
+    <SunLine at={target} />
     <Row label="진입점" value={course.alert.label} />
+    <Row label="진입점까지 직선" value={away === null ? '— · 위치 없음'
+      : `${formatDistance(away)}${bearing === null ? '' : ` · ${compass8(bearing)}쪽`}`} />
+    <Row label="코스" value={`${course.region} · ${course.km === null ? '길이 미확인' : formatDistance(course.km)}`} />
     <Row label="마지막 확인" value={visit ? new Date(visit.updated_at_utc_ms).toLocaleString('ko-KR') : verified ? '방문 시각 없음' : '확인 중'} />
     {verified?.active && <Text style={s.note}>기록 중인 주행이 있어요. 주행 복구 화면에서 먼저 확인하세요.</Text>}
     {!!message && <Text style={s.note} accessibilityRole="alert">{message}</Text>}
-    <CatalogOption label="이번 방문 알림 닫기" disabled={!canMute} onPress={() => void closeVisit()} />
     <View style={s.choices}>
+      <CatalogOption label={canMute ? '이번 방문 알림 닫기' : '알림 닫기 · 방문 중에만'} disabled={!canMute} onPress={() => void closeVisit()} />
       <CatalogOption label="알림 설정" onPress={() => router.push('/settings')} />
       <CatalogOption label="돌아가기" onPress={() => router.replace('/nearby')} />
     </View>

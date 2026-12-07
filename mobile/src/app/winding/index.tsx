@@ -3,6 +3,8 @@ import { memo, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useJournalQuery } from '@/features/journal/useJournalQuery';
+import { listJournals } from '@/storage/journal';
 import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Screen, SectionTitle } from '@/ui/Screen';
@@ -11,9 +13,17 @@ import { CourseMap } from '@/winding/CourseMap';
 import { useWindingLocation } from '@/winding/useWindingLocation';
 import { Choice, s } from '@/winding/WindingPage';
 
-const CourseRow = memo(function CourseRow({ course, distanceKm }: { course: WindingCourse; distanceKm: number | null }) {
+/** Courses that allow a drive journal: the denominator of the collection line. */
+const journalCourses = listCourses(null).filter(({ course }) => !isBrowseOnly(course)).length;
+
+async function loadDriven() {
+  return new Set((await listJournals()).flatMap(row => row.venue_id ? [row.venue_id] : []));
+}
+
+const CourseRow = memo(function CourseRow({ course, distanceKm, driven }: { course: WindingCourse; distanceKm: number | null; driven: boolean }) {
   const badges = sourceBadges(course.sourceTags);
   if (isBrowseOnly(course)) badges.push('자료만 보기');
+  if (driven) badges.unshift('일지 있음');
   const details = [course.region, course.km == null ? null : `${course.km} km`, endpointStatus(course)].filter(Boolean);
   const distance = distanceKm == null ? null : `코스까지 ${formatDistance(distanceKm)}`;
   return <Pressable accessibilityRole="button" accessibilityLabel={[course.name, ...details, ...badges, distance].filter(Boolean).join(', ')}
@@ -35,6 +45,8 @@ export default function WindingCourses() {
   const [mode, setMode] = useState<'nearby' | 'all'>('nearby');
   const nearby = mode === 'nearby' && !!fix;
   const latitude = fix?.coords.latitude, longitude = fix?.coords.longitude;
+  const { snapshot } = useJournalQuery(loadDriven);
+  const driven = snapshot.status === 'ready' ? snapshot.data : null;
   const rows = useMemo(() => listCourses(nearby && latitude != null && longitude != null
     ? { lat: latitude, lon: longitude } : null), [nearby, latitude, longitude]);
   return <Screen winding>
@@ -46,8 +58,12 @@ export default function WindingCourses() {
       </Pressable>
     </View>
     <FlatList data={rows} keyExtractor={item => item.course.id}
-      contentContainerStyle={styles.list} renderItem={({ item }) => <CourseRow {...item} />}
+      contentContainerStyle={styles.list} extraData={driven}
+      renderItem={({ item }) => <CourseRow {...item} driven={!!driven?.has(item.course.id)} />}
       ListHeaderComponent={<View style={styles.filters}>
+        {driven && <Text style={s.accent} accessibilityRole="summary">{driven.size
+          ? `일지 가능 ${journalCourses}곳 중 ${driven.size}곳의 일지를 남겼어요`
+          : '아직 일지를 남긴 고갯길이 없어요'}</Text>}
         <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel="코스 범위">
           <Choice label="근처" selected={nearby} disabled={!fix} onPress={() => setMode('nearby')} />
           <Choice label="전체" selected={!nearby} onPress={() => setMode('all')} />

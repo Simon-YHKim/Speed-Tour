@@ -3,11 +3,14 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { passArt } from '@/art';
+import { passLight } from '@/domain/sun/copy';
 import { haversineKm } from '@/geo/nearby';
-import { art } from '@/kit';
 import { readTracePreference, writeTracePreference } from '@/storage/tracePreference';
 import { color, minTarget, space } from '@/theme';
+import { useSun } from '@/sun/useSun';
 import { ActionButton } from '@/ui/ActionButton';
+import { SunLine } from '@/ui/SunLine';
 import { arrivalStatus, formatDistance, isBrowseOnly, selectDirection, type WindingCourse } from '@/winding/catalog';
 import { isFreshFix, useWindingLocation } from '@/winding/useWindingLocation';
 import { Fact, MissingCourse, s, useCourseParams, WindingPage } from '@/winding/WindingPage';
@@ -34,6 +37,7 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
   const writing = useRef(false);
   const starting = useRef(false);
   const [leaving, setLeaving] = useState(false);
+  const sun = useSun(trip.entry);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -81,7 +85,7 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
       onPress={() => { if (trip.guide) router.push(trip.guide); }} />
   </>}>
     <View style={styles.hero}>
-      <Image accessible={false} contentFit="cover" source={art.mountainPass} style={StyleSheet.absoluteFill} />
+      <Image accessible={false} contentFit="cover" source={passArt[passLight(sun?.state.phase ?? null)]} style={StyleSheet.absoluteFill} />
       <View style={styles.heroText}>
         <Text style={s.accent}>DRIVE READY</Text>
         <Text accessibilityRole="header" style={s.title}>{arrivalStatus(distance)}</Text>
@@ -94,10 +98,13 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
       <Fact label="진입점까지 직선거리" value={distance == null ? '—' : formatDistance(distance)} />
       <Fact label="GPS" value={isFreshFix(fix) ? '위치 수신' : '신호 대기'} />
     </View>
+    <SunLine at={trip.entry} />
     {!fix && !!message && <Text style={s.caption}>{message}</Text>}
     <View style={s.panel}>
       <Text style={s.name}>드라이브 일지</Text>
       <Text style={s.body}>경과·이동·정차 시간을 기록해요. 정차한 뒤 일지 시작을 눌러 주세요.</Text>
+      <Text style={s.caption}>화면을 끄거나 다른 앱을 열면 그동안은 '미확인'으로 남아요.</Text>
+      <Text style={s.caption}>공도에서는 교통 법규와 제한속도를 지켜 주세요.</Text>
       <Pressable accessibilityRole="switch" accessibilityLabel="정밀 궤적 보관"
         accessibilityState={{ checked: trace ?? false, disabled: trace == null || saving }}
         disabled={trace == null || saving} onPress={toggleTrace} style={styles.toggle}>

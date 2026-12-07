@@ -5,6 +5,7 @@ import { color, font, minTarget, space } from '@/theme';
 type Props = {
   label: string;
   onPress: () => void;
+  disabled?: boolean;
   variant?: 'primary' | 'secondary';
   /** Forward chevron; off for 돌아가기 and other non-forward actions. */
   forward?: boolean;
@@ -14,15 +15,17 @@ type Props = {
  * Kit action button: a filled yellow plate (primary) or an outlined panel (secondary), with the
  * cut top-left corner and offset lower edge of hud/button-*.svg drawn natively so it can stretch.
  */
-export function ActionButton({ label, onPress, variant = 'primary', forward = true }: Props) {
+export function ActionButton({ label, onPress, disabled, variant = 'primary', forward = true }: Props) {
   const primary = variant === 'primary';
   const ink = primary ? color.ink : color.paper;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.hit, pressed && styles.pressed, disabled && styles.disabled]}
     >
       <View style={[styles.lip, primary ? styles.lipPrimary : styles.lipSecondary]} />
       <View style={[styles.plate, primary ? styles.platePrimary : styles.plateSecondary]}>
@@ -44,6 +47,7 @@ const LIP = 3;
 const styles = StyleSheet.create({
   hit: { flex: 1, minHeight: minTarget + LIP, paddingRight: LIP, paddingBottom: LIP },
   pressed: { transform: [{ translateX: 1 }, { translateY: 1 }] },
+  disabled: { opacity: 0.5 },
   lip: { position: 'absolute', left: LIP, top: LIP, right: 0, bottom: 0 },
   lipPrimary: { backgroundColor: color.disabled },
   lipSecondary: { backgroundColor: color.topRail },

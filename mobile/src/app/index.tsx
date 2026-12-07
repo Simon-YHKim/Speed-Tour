@@ -1,22 +1,51 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import winding from '@/data/generated/winding.json';
 import { art } from '@/kit';
+import { completeStart, hasCompletedStart } from '@/storage/firstRun';
 import { color, font, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
 
-/**
- * G01 시작·복원. Until session storage lands (S3/S5) there is nothing to restore, so this screen
- * only states the catalog and session status and moves on to mode select.
- */
+type StartState = 'loading' | 'first' | 'saving' | 'complete' | 'read-error' | 'save-error';
+
 export default function Start() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wide = width > height || width >= 720;
+  const [state, setState] = useState<StartState>('loading');
+
+  useEffect(() => {
+    let active = true;
+    hasCompletedStart().then(
+      (complete) => { if (active) setState(complete ? 'complete' : 'first'); },
+      () => { if (active) setState('read-error'); },
+    );
+    return () => { active = false; };
+  }, []);
+
+  if (state === 'loading') {
+    return <ActivityIndicator style={styles.loading} color={color.shared} accessibilityLabel="시작 상태 확인 중" />;
+  }
+  if (state === 'complete') return <Redirect href="/explore" />;
+
+  const warning = state === 'read-error' ? '최초 실행 여부를 읽을 수 없어요.'
+    : state === 'save-error' ? '시작 상태를 저장하지 못했어요. 다음 실행 때 이 화면이 다시 열릴 수 있어요.'
+    : '';
+
+  async function start() {
+    setState('saving');
+    try {
+      await completeStart();
+      setState('complete');
+    } catch {
+      setState('save-error');
+    }
+  }
 
   return (
     <Screen>
@@ -37,8 +66,13 @@ export default function Start() {
           <Row label="세션 상태" value="대기" />
         </View>
       </View>
+      {warning && <Text accessibilityRole="alert" style={styles.warning}>{warning}</Text>}
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.lg }]}>
-        <ActionButton label="시작하기" onPress={() => router.replace('/explore')} />
+        {warning ? (
+          <ActionButton label="저장 없이 둘러보기" onPress={() => setState('complete')} />
+        ) : (
+          <ActionButton label={state === 'saving' ? '저장 중…' : '시작하기'} disabled={state === 'saving'} onPress={start} />
+        )}
       </View>
     </Screen>
   );
@@ -54,6 +88,8 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  loading: { flex: 1 },
+  warning: { color: color.shared, fontSize: font.secondary, padding: space.md },
   body: { flex: 1 },
   bodyWide: { flexDirection: 'row', gap: space.lg },
   column: { flex: 1 },

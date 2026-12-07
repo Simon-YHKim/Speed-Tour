@@ -1,8 +1,7 @@
-"""Generate the phase-1 winding data the app bundles, from the read-only design kit.
+"""Generate the bundled winding catalog and SQLite migrations from the read-only design kit.
 
 Usage (from the repo root):  python tools/build_app_data.py
-Writes mobile/src/data/generated/winding.json. Never edit that file by hand: change
-the kit under _source/ (or this script) and run it again.
+Writes winding.json and migrations.json under mobile/src/data/generated/.
 """
 import datetime
 import hashlib
@@ -12,8 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "_source" / "RallyRoadbook_v2.1"
-OUT = ROOT / "mobile" / "src" / "data" / "generated" / "winding.json"
+OUT = ROOT / "mobile" / "src" / "data" / "generated"
 SOURCES = ("classification.json", "mobile-catalog.json", "alert-anchors.json")
+MIGRATION_FILES = ("storage.sql", "storage-v2.sql", "storage-v3.sql")
 
 
 def point(p):
@@ -94,12 +94,30 @@ def build(kit, generated_at):
     }
 
 
+def build_migrations(kit, generated_at):
+    migrations = []
+    for version, name in enumerate(MIGRATION_FILES, start=1):
+        raw = (kit / "engineering" / name).read_bytes()
+        migrations.append({
+            "version": version, "file": name, "sha256": hashlib.sha256(raw).hexdigest(),
+            "sql": raw.decode("utf-8"),
+        })
+    hashes = ", ".join(f"{m['file']} sha256 {m['sha256'][:12]}" for m in migrations)
+    return {
+        "_generated": f"생성물. 원본 _source/RallyRoadbook_v2.1/engineering/ {hashes} · 생성 {generated_at}",
+        "migrations": migrations,
+    }
+
+
 def main():
     kst = datetime.timezone(datetime.timedelta(hours=9))
-    out = build(KIT, datetime.datetime.now(kst).strftime("%y%m%d %H:%M"))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{OUT.relative_to(ROOT)}: {len(out['venues'])} venues, {OUT.stat().st_size} bytes")
+    generated_at = datetime.datetime.now(kst).strftime("%y%m%d %H:%M")
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, data in (("winding.json", build(KIT, generated_at)),
+                       ("migrations.json", build_migrations(KIT, generated_at))):
+        path = OUT / name
+        path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"{path.relative_to(ROOT)}: {path.stat().st_size} bytes")
     return 0
 
 

@@ -5,6 +5,8 @@ export type Activity = 'moving' | 'stopped' | 'unknown';
 export type Totals = { elapsedMs: number; movingMs: number; stoppedMs: number; unknownMs: number; lapCount: 0 };
 export const emptyTotals = (): Totals => ({ elapsedMs: 0, movingMs: 0, stoppedMs: 0, unknownMs: 0, lapCount: 0 });
 export const maxGapMs = 5000;
+/** GPS jitter may project a parked car slightly behind its previous position near the exit. */
+export const exitJitterM = 15;
 
 export function addInterval(totals: Totals, state: Activity, from: number, to: number): Totals {
   const ms = Math.round(to) - Math.round(from);
@@ -47,6 +49,8 @@ export class DriveRecorder {
   private matched: number | null = null;
   private readonly coverage = new ForwardCoverage();
   private nearExit = 0;
+  // Arrival stays offered until the driver decides (pause, finish or continue).
+  private arrived = false;
   private signal: Signal = 'waiting';
   private lastFixUtcMs: number | null = null;
   paused = false;
@@ -66,7 +70,13 @@ export class DriveRecorder {
 
   setPaused(paused: boolean, tick: number) {
     this.disconnect(tick);
+    this.arrived = false;
     this.paused = paused;
+  }
+
+  /** Time the process could not observe (a clock discontinuity) leaves the total incomplete. */
+  markIncomplete() {
+    this.summary = { ...this.summary, complete: false };
   }
 
   private at(tick: number): DriveSummary {
@@ -114,8 +124,9 @@ export class DriveRecorder {
       this.coverage.add(this.matched, along);
     }
     const atExit = along !== null && along >= 0.9 && this.coverage.fraction >= 0.9 - 1e-9 &&
-      advance >= 0 && this.route.exit && haversineKm(fix, this.route.exit) <= 0.030;
+      advance * this.route.lengthM >= -exitJitterM && this.route.exit && haversineKm(fix, this.route.exit) <= 0.030;
     this.nearExit = atExit ? this.nearExit + 1 : 0;
+    if (this.nearExit >= 2) this.arrived = true;
     if (along !== null) this.progress = along;
     this.matched = along;
     this.signal = fix.source === 'demo' ? 'demo' : !good || speed === null ? 'waiting' :
@@ -129,7 +140,7 @@ export class DriveRecorder {
     const fresh = this.previous !== null && tick - this.previous.tick <= maxGapMs;
     const position = fresh && this.previous && goodPosition(this.previous) ? this.previous : null;
     return { ...this.at(tick), paused: this.paused, progress: this.progress,
-      matched: !!fresh && this.matched !== null, suggestEnd: !!fresh && this.nearExit >= 2,
+      matched: !!fresh && this.matched !== null, suggestEnd: !this.paused && this.arrived,
       position: position ? { lat: position.lat, lon: position.lon } : null,
       speed: position ? speedKmh(position.speed) : null, signal: fresh ? this.signal : 'waiting' as Signal,
       activity: this.paused ? 'stopped' as const : fresh ? this.activity : 'unknown' as const,

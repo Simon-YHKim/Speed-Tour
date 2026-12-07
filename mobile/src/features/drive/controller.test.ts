@@ -7,7 +7,7 @@ jest.mock('@/adapters/location', () => ({
 }));
 jest.mock('@/storage/sessions', () => ({
   ...jest.requireActual('@/storage/sessions'), getActiveSession: jest.fn(), startRoadSession: jest.fn(), applyCheckpoint: jest.fn(),
-  pauseSession: jest.fn(), resumeSession: jest.fn(), finishSession: jest.fn(),
+  pauseSession: jest.fn(), resumeSession: jest.fn(), finishSession: jest.fn(), discardSession: jest.fn(),
 }));
 jest.mock('@/storage/tracePreference', () => ({ readTracePreference: async () => false }));
 
@@ -121,7 +121,9 @@ it.each(['resume', 'finish'])('restores confirmed totals before %s and never cou
   tick = 60000;
   if (choice === 'finish') {
     await c.finish();
-    expect(store.finishSession).toHaveBeenCalledWith(expect.objectContaining({ complete: false, totals: expect.objectContaining({ elapsedMs: 1000 }) }), 101000, []);
+    // The restart gap lies after the sealed end, so completeness and the checkpoint stay as stored.
+    expect(store.finishSession).toHaveBeenCalledWith(expect.objectContaining({ complete: true, epoch: 'road/100000/old',
+      tick: 1000, totals: expect.objectContaining({ elapsedMs: 1000 }) }), 101000, []);
   } else {
     await c.resume(); await drain();
     tick += 500; sample(tick, 0);
@@ -136,4 +138,51 @@ it('leaves cold entry without a manual start inert and blocks browse-only or uns
   expect(await c.enter({ ...params, venueId: 'missing' })).toBe('idle');
   expect(store.startRoadSession).not.toHaveBeenCalled();
   expect(gps.watchDrive).not.toHaveBeenCalled();
+});
+
+it('counts a fix whose timestamp leads the device clock at its arrival instead of dropping the stream', async () => {
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  tick = 1000; sample(1300, 2);
+  tick = 2000; sample(2300, 2);
+  expect(c.getSnapshot().metrics).toMatchObject({ speed: 7, totals: { elapsedMs: 2000 } });
+});
+
+it('marks the total incomplete when the wall clock jumps against the monotonic clock', async () => {
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  expect(c.getSnapshot().metrics?.complete).toBe(true);
+  tick = 1000; offset += 5000; jest.advanceTimersByTime(1000);
+  expect(c.getSnapshot().metrics?.complete).toBe(false);
+});
+
+it('reloads the latest journal after a stale discard so a retry targets its revision', async () => {
+  const saved = { ...initial, clock_epoch_id: 'road/100000/old', last_tick_ms: 1000 };
+  jest.mocked(store.getActiveSession).mockResolvedValue(saved);
+  const c = new DriveController();
+  await c.enter();
+  jest.mocked(store.getActiveSession).mockResolvedValue({ ...saved, revision: 3 });
+  jest.mocked(store.discardSession).mockRejectedValueOnce(new store.StaleCheckpoint());
+  await expect(c.discard()).rejects.toBeInstanceOf(store.StaleCheckpoint);
+  expect(c.getSnapshot()).toMatchObject({ phase: 'recovery', row: { revision: 3 } });
+  await c.discard();
+  expect(store.discardSession).toHaveBeenLastCalledWith('manual', 3);
+  expect(c.getSnapshot().phase).toBe('idle');
+});
+
+it('resolves a resume with the phase reached when the journal closed elsewhere', async () => {
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  await c.pause();
+  jest.mocked(store.resumeSession).mockImplementationOnce(async () => ({ ...row, status: 'completed' as const }));
+  expect(await c.resume()).toBe('done');
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+it('does not claim a preserved checkpoint when a stale pause finds no open journal', async () => {
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  jest.mocked(store.pauseSession).mockRejectedValueOnce(new store.StaleCheckpoint());
+  await expect(c.pause()).rejects.toBeInstanceOf(store.StaleCheckpoint);
+  expect(c.getSnapshot()).toMatchObject({ phase: 'idle', notice: '열린 일지가 없어요.' });
 });

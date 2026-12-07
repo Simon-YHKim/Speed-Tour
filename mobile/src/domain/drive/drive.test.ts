@@ -118,3 +118,18 @@ it('cannot accumulate 90 percent by repeating a short section after signal losse
     tick += 10000;
   }
 });
+
+it('keeps the arrival offer through exit jitter and a later loss until the driver pauses', () => {
+  const r = recorder();
+  r.observe(fix(0, 2));
+  r.observe(fix(1000, 2, { lon: 0.00089 }));
+  r.observe(fix(2000, 2, { lon: 0.00095 }));
+  r.observe(fix(3000, 0, { lon: 0.00094 })); // parked; the projection slips about 1 m back
+  expect(r.snapshot(3000).suggestEnd).toBe(true);
+  r.observe(fix(4000, 2, { lon: 0.0005 }));
+  expect(r.snapshot(20000).suggestEnd).toBe(true);
+  r.setPaused(true, 21000);
+  expect(r.snapshot(21000).suggestEnd).toBe(false);
+  r.setPaused(false, 22000);
+  expect(r.snapshot(22000).suggestEnd).toBe(false);
+});

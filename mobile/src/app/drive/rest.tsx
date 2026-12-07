@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { drive } from '@/features/drive/controller';
-import { duration, useDrive, useDriveAction } from '@/features/drive/useDrive';
+import { duration, followResume, saveFailed, useDrive, useDriveAction } from '@/features/drive/useDrive';
 import { font, color } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Fact, s, WindingPage } from '@/winding/WindingPage';
@@ -11,26 +11,30 @@ export default function DriveRest() {
   const state = useDrive();
   const action = useDriveAction();
   const [loadError, setLoadError] = useState('');
+  const [checked, setChecked] = useState(false);
   useEffect(() => {
     let active = true;
     drive.enter().then(async phase => {
       if (!active) return;
+      setChecked(true);
       if (phase === 'live') router.replace('/drive');
       if (phase === 'idle') setLoadError('열린 일지가 없어요.');
-    }).catch(() => { if (active) setLoadError('일지를 확인할 수 없어요.'); });
+    }).catch(() => { if (active) { setChecked(true); setLoadError('일지를 확인할 수 없어요.'); } });
     return () => { active = false; };
   }, []);
   if (state.phase === 'recovery') return <Redirect href="/recovery" />;
   const enabled = state.phase === 'rest' && !action.busy;
+  // With no open journal (closed elsewhere, or a stale pause), offer a way out instead of dead buttons.
+  const closed = checked && !action.busy && (state.phase === 'idle' || state.phase === 'done');
   const m = state.metrics;
   return <WindingPage section="DRIVE PAUSED" footer={<>
     <ActionButton label="같은 일지 재개" variant="winding" disabled={!enabled}
-      onPress={() => void action.run(async () => { await drive.resume(); router.replace('/drive'); }, '재개하지 못했어요.')} />
-    <ActionButton label={action.error ? '다시 저장' : '종료하고 저장'} variant="secondary" disabled={!enabled}
+      onPress={() => void action.run(async () => { followResume(await drive.resume()); }, '재개하지 못했어요.')} />
+    <ActionButton label={action.error === saveFailed ? '다시 저장' : '종료하고 저장'} variant="secondary" disabled={!enabled}
       onPress={() => void action.run(async () => {
         const sessionId = await drive.finish();
         router.replace({ pathname: '/drive/result/[sessionId]', params: { sessionId } });
-      }, '저장에 실패했어요. 다시 저장해 주세요.')} />
+      }, saveFailed)} />
   </>}>
     <Text style={s.caption}>{state.course?.name}</Text>
     <Text style={s.title}>일시정지</Text>
@@ -44,7 +48,8 @@ export default function DriveRest() {
       <Fact label="정차·휴식" value={duration(m.totals.stoppedMs)} />
       <Fact label="미확인" value={duration(m.totals.unknownMs)} />
     </>}
-    <ActionButton label="신호 확인" variant="secondary" disabled={action.busy} onPress={() => router.replace('/recovery')} />
+    {closed ? <ActionButton label="탐색으로" variant="secondary" onPress={() => router.replace('/explore')} />
+      : <ActionButton label="신호 확인" variant="secondary" disabled={action.busy} onPress={() => router.replace('/recovery')} />}
     {!!(action.error || loadError || state.notice) && <Text style={s.caption} accessibilityRole="alert">{action.error || loadError || state.notice}</Text>}
   </WindingPage>;
 }

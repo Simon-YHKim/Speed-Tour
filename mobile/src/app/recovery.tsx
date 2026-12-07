@@ -4,7 +4,7 @@ import { Alert, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { gpsStatus, onForegroundChange } from '@/adapters/location';
 import { drive } from '@/features/drive/controller';
-import { duration, useDrive, useDriveAction } from '@/features/drive/useDrive';
+import { duration, followResume, saveFailed, useDrive, useDriveAction } from '@/features/drive/useDrive';
 import { color } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Screen, SectionTitle } from '@/ui/Screen';
@@ -65,12 +65,12 @@ export default function Recovery() {
     </View>
   </ScrollView><View style={[s.footer, { paddingBottom: Math.max(8, insets.bottom) }]}>
     <ActionButton label="이어서 기록" disabled={!enabled} onPress={() => void action.run(async () => {
-      await drive.resume(); router.replace('/drive');
+      followResume(await drive.resume());
     }, '재개하지 못했어요.')} />
-    <ActionButton label={action.error ? '다시 저장' : '여기까지 저장'} disabled={!enabled} variant="secondary"
+    <ActionButton label={action.error === saveFailed ? '다시 저장' : '여기까지 저장'} disabled={!enabled} variant="secondary"
       onPress={() => void action.run(async () => {
         const sessionId = await drive.finish();
         router.replace({ pathname: '/drive/result/[sessionId]', params: { sessionId } });
-      }, '저장에 실패했어요. 다시 저장해 주세요.')} />
+      }, saveFailed)} />
   </View></Screen>;
 }

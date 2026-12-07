@@ -56,7 +56,7 @@ export default function Search() {
                 <Text style={styles.groupLabel}>분류</Text>
                 <View style={styles.options}>
                   <Text style={styles.category} accessibilityLabel="현재 분류, 와인딩">와인딩</Text>
-                  <CatalogOption label="서킷 · 다음 업데이트" disabled />
+                  <CatalogOption label="서킷" disabled disabledLabel="서킷 · 다음 업데이트" />
                 </View>
                 <Text style={styles.groupLabel}>출처</Text>
                 <View style={styles.options}>
@@ -64,8 +64,8 @@ export default function Search() {
                     onPress={() => dispatch({ type: 'source', source: 'kr' })} />
                   <CatalogOption label="이니셜 D" selected={filters.sources.includes('id')}
                     onPress={() => dispatch({ type: 'source', source: 'id' })} />
-                  <CatalogOption label="그란 투리스모 · 미지원" disabled />
-                  <CatalogOption label="F1 · 미지원" disabled />
+                  <CatalogOption label="그란 투리스모" disabled disabledLabel="그란 투리스모 · 미지원" />
+                  <CatalogOption label="F1" disabled disabledLabel="F1 · 미지원" />
                 </View>
                 <Text style={styles.groupLabel}>이용 조건</Text>
                 <View style={styles.options}>
@@ -91,7 +91,7 @@ export default function Search() {
             <CatalogCourseRow id={item.id} name={item.name} detail={item.region}
               badges={[
                 ...item.sourceTags.map((tag) => sourceLabels[tag] ?? tag),
-                ...(item.eligibility === 'browse_only' ? ['프리뷰'] : []),
+                ...(item.eligibility === 'browse_only' ? ['자료만 보기'] : []),
               ]}
               saved={saved.savedIds.has(item.id)} trip={saved.tripId === item.id} canSetTrip={!!item.entry}
               disabled={!saved.canEdit} onSave={saved.save} onTrip={saved.chooseTrip} />

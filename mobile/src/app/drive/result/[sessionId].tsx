@@ -46,7 +46,7 @@ export default function DriveResult() {
 
 function SavedResult({ journal, note }: { journal: Journal; note: string | null }) {
   const direction = sessionDirection(journal.direction);
-  const outcome = journal.outcome === 'arrival' ? '완주' : journal.outcome === 'early' ? '중간 종료' : '종료 지점 미확인';
+  const outcome = journal.outcome === 'arrival' ? '도착' : journal.outcome === 'early' ? '중간 종료' : '종료 지점 미확인';
   return <>
     <Text style={s.caption} accessibilityLabel={`${journal.courseName}, ${direction.spoken}`}>
       {journal.courseName} · {direction.visual}

@@ -15,16 +15,20 @@ export default function Permissions() {
   const settingsNeeded = p && ((!p.precise && p.fg.canAskAgain === false) ||
     (!p.bg.granted && p.bg.canAskAgain === false) || (!p.notification.granted && p.notification.canAskAgain === false));
   const fgText = !p ? '확인 중' : p.fg.granted ? '허용' : p.fg.status === 'undetermined' ? '미요청' : '거부됨';
+  const alertUnavailable = busy ? '변경 중' : !values || !p ? '확인 중' : !p.services ? '기기 위치가 꺼져 있어요' :
+    !p.precise ? '정밀 위치가 필요해요' : null;
   return <NearbyPage section="PERMISSIONS" footer={<>
-    <ActionButton label="둘러보기" onPress={() => router.replace('/explore')} />
+    <ActionButton label="둘러보기" variant="secondary" onPress={() => router.replace('/explore')} />
     <ActionButton label="주변 코스 보기" variant="secondary" onPress={() => router.push('/nearby')} />
   </>}>
     <Text style={s.caption}>위치와 알림</Text>
     <Text accessibilityRole="header" style={s.title}>주변 코스를 찾을까요?</Text>
+    <Text style={s.caption}>위치는 이 기기 안에서만 계산하고 어디로도 보내지 않아요.</Text>
     <View style={s.panel}>
       <Text style={s.name}>① 앱 사용 중 위치</Text>
       <Row label="주변 코스 찾기" value={fgText} />
       <CatalogOption label="앱 사용 중 위치 허용" disabled={busy || !p || p.precise || !p.fg.canAskAgain}
+        disabledLabel={'앱 사용 중 위치 · ' + (p?.precise ? '허용됨' : busy || !p ? '확인 중' : '기기 설정에서 허용')}
         onPress={() => void act(async () => { await Location.requestForegroundPermissionsAsync(); await refreshRegistration(); })} />
     </View>
     <View style={s.panel}>
@@ -33,12 +37,14 @@ export default function Permissions() {
       {Platform.OS === 'android' && Number(Platform.Version) >= 30 &&
         <Text style={s.caption}>다음 단계에서 기기 설정이 열리면 위치 권한을 ‘항상 허용’으로 선택하세요.</Text>}
       <Row label="알림 / 항상 위치" value={p ? `${p.notification.granted ? '허용' : '미허용'} / ${p.bg.granted ? '허용' : '미허용'}` : '확인 중'} />
-      <CatalogOption label={values?.near_enabled && p?.ready ? '알림 등록 갱신' : '근처 도착 알림 켜기'}
-        disabled={busy || !values || !p?.precise || !p.services}
-        onPress={() => void act(async () => {
-          await requestNearbyPermissions();
-          await configureNearby(true, selected);
-        })} />
+      <View style={s.choices}>
+        <ActionButton variant="primary" disabled={alertUnavailable !== null}
+          label={alertUnavailable ? `근처 도착 알림 · ${alertUnavailable}` : values?.near_enabled && p?.ready ? '알림 등록 갱신' : '근처 도착 알림 켜기'}
+          onPress={() => void act(async () => {
+            await requestNearbyPermissions();
+            await configureNearby(true, selected);
+          })} />
+      </View>
       <Text style={s.caption}>{status}</Text>
     </View>
     <View style={s.panel}>
@@ -46,7 +52,8 @@ export default function Permissions() {
       <Row label="현재 위치" value={!p ? '확인 중' : !p.services ? '기기 위치 꺼짐' : !p.fg.granted ? '미허용' : p.precise ? '정밀 위치' : '대략적 위치'} />
       {p && !p.precise && <Text style={s.caption}>근처 도착 알림에는 정밀 위치가 필요해요.</Text>}
       {p?.blocked && <Text style={s.caption}>기기 알림 설정에서 ‘근처 고갯길’ 채널을 허용하세요.</Text>}
-      {settingsNeeded && <CatalogOption label="기기 설정 열기" disabled={busy} onPress={() => void act(() => Linking.openSettings())} />}
+      {settingsNeeded && <CatalogOption label="기기 설정 열기" disabled={busy} disabledLabel="기기 설정 열기 · 변경 중"
+        onPress={() => void act(() => Linking.openSettings())} />}
     </View>
     <CatalogOption label="알림 설정" onPress={() => router.push('/settings')} />
     {!!message && <Text accessibilityRole="alert" style={s.note}>{message}</Text>}

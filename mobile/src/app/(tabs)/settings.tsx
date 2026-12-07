@@ -12,7 +12,7 @@ import { CatalogOption } from '@/ui/CatalogOption';
 
 const radii = [[0, '끔'], [500, '500 m'], [1000, '1 km'], [3000, '3 km']] as const;
 const toggles: [DisplayKey | 'trace_enabled', string][] = [
-  ['trace_enabled', '정밀 경로 보관'], ['menu_sounds', '메뉴 소리'], ['drive_sounds', '주행 소리'],
+  ['trace_enabled', '정밀 궤적 보관'], ['menu_sounds', '메뉴 소리'], ['drive_sounds', '주행 소리'],
   ['haptics_enabled', '진동'], ['reduce_motion', '동작 줄이기'], ['private_notification', '알림 내용 숨기기'],
 ];
 

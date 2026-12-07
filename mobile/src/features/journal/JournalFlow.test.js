@@ -32,6 +32,8 @@ const finish = (traces = [], endEvidence = 'arrival') => finishSession({
   distanceM: 5370, complete: false, endEvidence,
 }, started + 1872000, traces);
 const all = label => root.container.queryAll(node => node.props.accessibilityLabel === label);
+const unknownTimeNote = () => root.container.queryAll(node =>
+  node.children.includes('미확인 = 위치 신호가 끊겨 이동·정차를 알 수 없던 시간이에요.'));
 const button = label => all(label).find(node => node.props.onClick);
 const tap = async label => act(async () => button(label).props.onClick());
 const screen = async element => act(async () => root.render(element));
@@ -56,6 +58,8 @@ it('shows the rounded result, saves a memo, and opens the linked journal', async
   await start();
   await finish();
   await screen(<Result />);
+  expect(root.container.queryAll(node => node.children.includes('도착'))).toHaveLength(1);
+  expect(unknownTimeNote()).toHaveLength(1);
   for (const label of ['확인된 구간 합계, 31분 12초', '이동, 26분 15초', '정차, 4분', '미확인, 57초', '관측 거리, 5.4킬로미터']) {
     expect(all(label).length).toBeGreaterThan(0);
   }
@@ -67,6 +71,13 @@ it('shows the rounded result, saves a memo, and opens the linked journal', async
   expect(router.push).toHaveBeenCalledWith({ pathname: '/journal/[sessionId]', params: { sessionId: id } });
   await tap('기록함');
   expect(router.navigate).toHaveBeenCalledWith('/records');
+});
+
+it.each([['ended', '중간 종료'], [null, '종료 지점 미확인']])('shows the saved outcome for %s', async (evidence, label) => {
+  await start();
+  await finish([], evidence);
+  await screen(<Result />);
+  expect(root.container.queryAll(node => node.children.includes(label))).toHaveLength(1);
 });
 
 it('retries the same pending result after a transaction failure', async () => {
@@ -93,6 +104,7 @@ it('opens only the consented saved trace and asks before either deletion', async
   const sample = { source: 'device', epoch: 'road/1700000000000/a', tick: 1000, lat: 38.22, lon: 128.408, accuracy: 5 };
   await finish([sample, { ...sample, tick: 2000, lon: 128.409 }, { ...sample, tick: 8000, lon: 128.41 }]);
   await screen(<JournalDetail />);
+  expect(unknownTimeNote()).toHaveLength(1);
   const map = '코스 선과 저장된 주행 궤적, 북쪽이 위';
   expect(all(map)).toHaveLength(0);
   await tap('정밀 궤적');

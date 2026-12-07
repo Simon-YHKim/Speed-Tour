@@ -33,6 +33,10 @@ export function JournalFact({ label, value, spoken = value }: { label: string; v
   </View>;
 }
 
+export function UnknownTimeNote() {
+  return <Text style={s.caption}>미확인 = 위치 신호가 끊겨 이동·정차를 알 수 없던 시간이에요.</Text>;
+}
+
 export function JournalSummary({ row, large = false }: { row: RoadSession; large?: boolean }) {
   const times = roundDriveTimes(row);
   const distance = observedDistance(row.distance_m);
@@ -55,5 +59,6 @@ export function JournalSummary({ row, large = false }: { row: RoadSession; large
         value={large ? duration(ms) : formatDuration(ms)} spoken={formatDuration(ms)} />)}
       <JournalFact label="관측 거리" value={distance.visual} spoken={distance.spoken} />
     </View>
+    <UnknownTimeNote />
   </>;
 }

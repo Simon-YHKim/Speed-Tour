@@ -30,17 +30,17 @@ export function MissingCourse() {
   }><Text style={s.title}>코스를 찾을 수 없어요</Text></WindingPage>;
 }
 
-export function Fact({ label, value }: { label: string; value: string }) {
-  return <View style={s.fact}>
+export function Fact({ label, value, accessibilityLabel }: { label: string; value: string; accessibilityLabel?: string }) {
+  return <View style={s.fact} accessible={accessibilityLabel ? true : undefined} accessibilityLabel={accessibilityLabel}>
     <Text style={s.caption}>{label}</Text>
     <Text style={s.factValue}>{value}</Text>
   </View>;
 }
 
-export function Choice({ label, selected, disabled, onPress }: {
-  label: string; selected: boolean; disabled?: boolean; onPress: () => void;
+export function Choice({ label, accessibilityLabel = label, selected, disabled, onPress }: {
+  label: string; accessibilityLabel?: string; selected: boolean; disabled?: boolean; onPress: () => void;
 }) {
-  return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected, disabled }}
+  return <Pressable accessibilityRole="radio" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: selected, disabled }}
     disabled={disabled} onPress={onPress} style={[s.choice, selected && s.selected, disabled && { opacity: 0.5 }]}>
     <Text style={[s.name, selected && { color: color.ink }]}>{label}</Text>
   </Pressable>;

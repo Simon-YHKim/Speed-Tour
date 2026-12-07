@@ -182,8 +182,8 @@ async function reconcile(sample?: Location.LocationObject) {
   if (cleanupError) throw cleanupError;
   const lastRegistration = replace ? Date.now() : prior.find(r => r.granted_revision)?.updated_utc_ms;
   const area = windingCourses.find(course => course.id === native[0]?.id)?.region;
-  report(!p.near_enabled ? '꺼짐' : !canRegister && perms ? '백그라운드 꺼짐 · ' + permissionSummary(perms)
-    : native.length ? `감시 등록 ${native.length}곳 · ${area ?? ''}\n마지막 등록 ${new Date(lastRegistration ?? Date.now()).toLocaleString('ko-KR')}`
+  report(!p.near_enabled ? '꺼짐' : !canRegister && perms ? '앱을 닫으면 알림 꺼짐 · ' + permissionSummary(perms)
+    : native.length ? `알림 대상 ${native.length}곳 · ${area ?? ''}\n마지막 등록 ${new Date(lastRegistration ?? Date.now()).toLocaleString('ko-KR')}`
     : '위치 또는 목적지 대기');
 }
 

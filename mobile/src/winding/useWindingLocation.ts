@@ -32,8 +32,8 @@ export function useWindingLocation() {
     }
     async function observe() {
       stop();
-      const token = generation;
-      const active = () => token === generation;
+      const run = generation;
+      const active = () => run === generation;
       let latest = -Infinity;
       function receive(sample: Location.LocationObject) {
         if (!active() || sample.timestamp < latest) return;

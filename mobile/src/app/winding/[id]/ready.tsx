@@ -6,6 +6,7 @@ import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { passArt } from '@/art';
 import { passLight } from '@/domain/sun/copy';
 import { haversineKm } from '@/geo/nearby';
+import { getActiveSession } from '@/storage/sessions';
 import { readTracePreference, writeTracePreference } from '@/storage/tracePreference';
 import { color, minTarget, space } from '@/theme';
 import { useSun } from '@/sun/useSun';
@@ -36,19 +37,22 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
   const [saving, setSaving] = useState(false);
   const writing = useRef(false);
   const starting = useRef(false);
+  const focus = useRef<object | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [otherJournal, setOtherJournal] = useState(false);
   const sun = useSun(trip.entry);
 
   useFocusEffect(useCallback(() => {
-    let active = true;
+    const screen = {};
+    focus.current = screen;
     setTrace(null);
     setNotice('');
     readTracePreference().then(value => {
-      if (active) setTrace(value);
+      if (focus.current === screen) setTrace(value);
     }).catch(() => {
-      if (active) setNotice('궤적 보관 설정을 읽을 수 없어요.');
+      if (focus.current === screen) setNotice('궤적 보관 설정을 읽을 수 없어요.');
     });
-    return () => { active = false; };
+    return () => { focus.current = null; };
   }, []));
 
   async function toggleTrace() {
@@ -70,16 +74,40 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
   const distance = fix && trip.entry && isFreshFix(fix) ? haversineKm(
     { lat: fix.coords.latitude, lon: fix.coords.longitude }, trip.entry,
   ) : null;
-  function start() {
-    if (starting.current || writing.current || !trip.entry || !isFreshFix(fix) ||
-        AppState.currentState === 'background' || AppState.currentState === 'inactive') return;
+  async function start() {
+    const screen = focus.current;
+    if (starting.current || writing.current || !screen || !trip.entry || !isFreshFix(fix) || !isForeground()) return;
     starting.current = true;
     setLeaving(true);
-    const cmd = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-    router.replace({ pathname: '/drive', params: { venueId: course.id, direction: trip.direction, cmd } });
+    let dispatched = false;
+    try {
+      const active = await getActiveSession();
+      if (focus.current !== screen || !isForeground()) return;
+      if (active && active.venue_id !== course.id) {
+        setOtherJournal(true);
+        return;
+      }
+      if (!isFreshFix(fix)) return;
+      const cmd = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      router.replace({ pathname: '/drive', params: { venueId: course.id, direction: trip.direction, cmd } });
+      dispatched = true;
+    } catch {
+      if (focus.current === screen) setNotice('이전 일지를 확인하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      if (!dispatched) {
+        starting.current = false;
+        setLeaving(false);
+      }
+    }
   }
 
-  return <WindingPage section="TRAILHEAD" footer={<>
+  return <WindingPage section="TRAILHEAD" footer={otherJournal ? <View style={styles.conflict}>
+    <Text accessibilityRole="alert" style={s.body}>다른 코스에서 시작한 일지가 아직 열려 있어요.</Text>
+    <View style={s.row}>
+      <ActionButton label="이전 일지 이어서 보기" variant="winding" onPress={() => router.replace('/recovery')} />
+      <ActionButton label="돌아가기" variant="secondary" forward={false} onPress={() => setOtherJournal(false)} />
+    </View>
+  </View> : <>
     <ActionButton label="일지 시작" variant="winding" disabled={distance == null || leaving || saving} onPress={start} />
     <ActionButton label="진입점 다시 보기" variant="secondary" disabled={!trip.guide}
       onPress={() => { if (trip.guide) router.push(trip.guide); }} />
@@ -111,6 +139,7 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
         <Text style={s.name}>정밀 궤적 보관</Text>
         <Text style={s.accent}>{saving ? '저장 중' : trace == null ? (notice ? '확인 불가' : '확인 중') : trace ? '켬' : '끔'}</Text>
       </Pressable>
+      <Text style={s.caption}>켜면 이번 주행의 위치 기록을 이 기기에만 저장해요. 일지에서 구간별 속도를 볼 수 있고, 일지마다 지울 수 있어요.</Text>
       {!!notice && <Text accessibilityRole="alert" style={s.caption}>{notice}</Text>}
     </View>
     <View style={s.row}>
@@ -120,7 +149,12 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
   </WindingPage>;
 }
 
+function isForeground() {
+  return AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
+}
+
 const styles = StyleSheet.create({
+  conflict: { flex: 1, gap: space.sm },
   hero: { minHeight: 160, justifyContent: 'flex-end', borderWidth: 1, borderColor: color.line, backgroundColor: color.panel },
   heroText: { padding: space.md, gap: space.xs, backgroundColor: color.ink + 'B8' },
   toggle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',

@@ -3,6 +3,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Storage } from 'expo-sqlite/kv-store';
 import { act } from 'react';
 import { AppState, Linking, StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
@@ -36,6 +37,7 @@ jest.mock('@/adapters/geofence', () => ({ configureNearby: jest.fn(), refreshReg
 jest.mock('@/adapters/notifications', () => ({ ensureChannel: jest.fn(), closeVisitAlert: jest.fn() }));
 jest.mock('@/storage/proximity', () => ({ readPreferences: jest.fn(), writeDisplay: jest.fn(), hasActiveSession: jest.fn(), readVisit: jest.fn() }));
 jest.mock('@/storage/tracePreference', () => ({ writeTracePreference: jest.fn() }));
+jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemAsync: jest.fn(), setItemAsync: jest.fn() } }));
 jest.mock('@/storage/useSaved', () => ({ useSaved: jest.fn() }));
 
 const grant = { granted: true, canAskAgain: true, status: 'granted', android: {accuracy: 'fine'} };
@@ -48,6 +50,7 @@ const click = label => act(async () => button(label).props.onClick());
 const render = Component => act(async () => root.render(<Component />));
 beforeEach(() => {
   jest.clearAllMocks();
+  Storage.getItemAsync.mockResolvedValue(null);
   root = createRoot();
   AppState.currentState = 'active';
   useIsFocused.mockReturnValue(true);
@@ -118,6 +121,14 @@ it('keeps trace and display changes independent and routes first-time enablement
   expect(configureNearby).not.toHaveBeenCalled();
   await click('오프라인 자료·앱 정보');
   expect(router.push).toHaveBeenCalledWith('/sources');
+});
+it('lets the user pick quiet hours independently of the nearby alert radius', async () => {
+  await render(Settings);
+  expect(button('방해 금지 시간, 끔').props.accessibilityState.selected).toBe(true);
+  await click('방해 금지 시간, 22:00–07:00');
+  expect(Storage.setItemAsync).toHaveBeenCalledWith('nearby.quietHours', '22-07');
+  expect(button('방해 금지 시간, 22:00–07:00').props.accessibilityState.selected).toBe(true);
+  expect(configureNearby).not.toHaveBeenCalled();
 });
 it('prioritizes recovery for an active session and offers a list for an unknown venue', async () => {
   hasActiveSession.mockResolvedValue(true);

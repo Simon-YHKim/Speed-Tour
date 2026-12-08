@@ -5,8 +5,9 @@ import type { LinkSpeed } from '@/domain/road/traffic';
 
 /**
  * Live link speeds from the 국가교통정보센터 (ITS) open API, asked for the course's bounding box only.
- * The API key is the user's own: it is typed into Settings and kept in SecureStore (excluded from
- * Android backup by the expo-secure-store plugin). It is never bundled, logged or put in an error.
+ * The API key is the user's own: it is typed into Settings and kept encrypted in SecureStore. The app keeps
+ * Android's full backup (journals included), so SecureStore's plugin backup rules are off; an entry restored
+ * on another phone cannot be decrypted and reads as no key. It is never bundled, logged or put in an error.
  */
 const endpoint = 'https://openapi.its.go.kr:9443/trafficInfo';
 const keyName = 'road.itsKey';
@@ -23,7 +24,13 @@ export class TrafficError extends Error {
 }
 
 export async function readTrafficKey() {
-  return (await SecureStore.getItemAsync(keyName)) || null;
+  try {
+    return (await SecureStore.getItemAsync(keyName)) || null;
+  } catch {
+    // Restored from another phone's backup: the keystore key is gone, so ask for the key again.
+    await SecureStore.deleteItemAsync(keyName).catch(() => undefined);
+    return null;
+  }
 }
 
 export async function writeTrafficKey(key: string) {

@@ -124,7 +124,7 @@ function TrafficKeySetting({ busy, act }: { busy: boolean; act: (work: () => Pro
       <CatalogOption label="인증키 저장" disabled={busy || !draft.trim()} onPress={() => save(draft)} />
       {saved && <CatalogOption label="인증키 지우기" disabled={busy} onPress={() => save('')} />}
     </View>
-    <Text style={s.caption}>교통량은 국가교통정보센터 오픈 API 인증키가 있어야 볼 수 있어요. 키는 이 기기의 보안 저장소에만 두고 백업하지 않아요. 교통 확인을 누를 때만 코스 범위와 함께 보내요.</Text>
+    <Text style={s.caption}>교통량은 국가교통정보센터 오픈 API 인증키가 있어야 볼 수 있어요. 키는 이 기기의 보안 저장소에 암호화해 두고, 다른 폰으로 옮기면 다시 넣어야 해요. 교통 확인을 누를 때만 코스 범위와 함께 보내요.</Text>
   </View>;
 }
 

@@ -72,6 +72,12 @@ describe('ITS traffic adapter', () => {
     expect(courseBox(route)).toEqual({ minX: 128.398, maxX: 128.502, minY: 38.198, maxY: 38.252 });
   });
 
+  it('reads a key restored from another phone as no key', async () => {
+    jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new Error('Could not decrypt'));
+    expect(await readTrafficKey()).toBeNull();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('road.itsKey');
+  });
+
   it('forgets the key when it is cleared', async () => {
     await writeTrafficKey('k');
     await writeTrafficKey('   ');

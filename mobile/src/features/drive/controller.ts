@@ -1,7 +1,7 @@
 import * as gps from '@/adapters/location';
 import { DriveRecorder, emptyTotals, goodPosition, type DriveSummary } from '@/domain/drive';
 import { DriveRoute } from '@/domain/drive/route';
-import { bindSessionVehicle } from '@/profile/store';
+import { bindSessionVehicle, clearSessionVehicle } from '@/profile/store';
 import * as store from '@/storage/sessions';
 import { readTracePreference } from '@/storage/tracePreference';
 import { findCourse, isBrowseOnly, selectDirection, type WindingCourse } from '@/winding/catalog';
@@ -305,6 +305,7 @@ export class DriveController {
         if (error instanceof store.StaleCheckpoint) await this.reload();
         throw error;
       }
+      void clearSessionVehicle(row.session_id).catch(() => undefined);
       this.clear();
     });
   }

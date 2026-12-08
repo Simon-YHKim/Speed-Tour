@@ -12,7 +12,7 @@ import { formatDuration } from '@/format/duration';
 import { driverStats } from '@/profile/stats';
 import {
   drivetrains, gearboxes, gearboxLabel, kindLabel, limits, newVehicleId, primaryVehicle, readProfile, readSessionVehicle,
-  vehicleKinds, vehicleSpec, writeProfile, type Drivetrain, type Gearbox, type Profile, type Vehicle, type VehicleKind,
+  updateProfile, vehicleKinds, vehicleSpec, type Drivetrain, type Gearbox, type Profile, type Vehicle, type VehicleKind,
 } from '@/profile/store';
 import { listJournals } from '@/storage/journal';
 import { color, font, minTarget, space } from '@/theme';
@@ -42,8 +42,8 @@ export default function DriverCardScreen() {
   // Edits show the saved card at once instead of reloading the screen, so the scroll position stays put.
   const [saved, setSaved] = useState<Profile | null>(null);
   const profile = saved ?? data?.profile ?? null;
-  const save = (next: Profile, done?: () => void) => void action.run(async () => {
-    setSaved(await writeProfile(next));
+  const save = (change: (current: Profile) => Profile, done?: () => void) => void action.run(async () => {
+    setSaved(await updateProfile(change));
     done?.();
   }, '저장하지 못했어요. 다시 시도해 주세요.');
 
@@ -57,27 +57,28 @@ export default function DriverCardScreen() {
         {data && profile && <>
           <DriverCard profile={profile} stats={data.stats} />
           <NicknameEditor key={profile.nickname} profile={profile} busy={action.busy}
-            onSave={nickname => save({ ...profile, nickname }, Keyboard.dismiss)} />
+            onSave={nickname => save(p => ({ ...p, nickname }), Keyboard.dismiss)} />
           <Text accessibilityRole="header" style={s.title}>내 차고</Text>
           {profile.vehicles.length === 0 && editing !== 'new' &&
             <Text style={s.body}>차를 등록하면 일지를 시작할 때 주 차량이 그 일지에 함께 기록돼요.</Text>}
           {profile.vehicles.map(vehicle => editing === vehicle.id
             ? <VehicleForm key={vehicle.id} initial={vehicle} busy={action.busy} onCancel={() => setEditing(null)}
-                onSave={next => save({ ...profile,
-                  vehicles: profile.vehicles.map(v => v.id === next.id ? next : v) }, () => setEditing(null))} />
+                onSave={next => save(p => ({ ...p, vehicles: p.vehicles.map(v => v.id === next.id ? next : v) }),
+                  () => setEditing(null))} />
             : <VehicleRow key={vehicle.id} vehicle={vehicle} primary={vehicle.id === profile.primaryId}
                 journals={data.perVehicle.get(vehicle.id) ?? 0} busy={action.busy}
-                onPrimary={() => save({ ...profile, primaryId: vehicle.id })}
+                onPrimary={() => save(p => ({ ...p, primaryId: vehicle.id }))}
                 onEdit={() => setEditing(vehicle.id)}
                 onRemove={async () => {
-                  const vehicles = profile.vehicles.filter(v => v.id !== vehicle.id);
-                  setSaved(await writeProfile({ ...profile, vehicles,
-                    primaryId: profile.primaryId === vehicle.id ? vehicles[0]?.id ?? null : profile.primaryId }));
+                  setSaved(await updateProfile(p => {
+                    const vehicles = p.vehicles.filter(v => v.id !== vehicle.id);
+                    return { ...p, vehicles, primaryId: p.primaryId === vehicle.id ? vehicles[0]?.id ?? null : p.primaryId };
+                  }));
                 }} />)}
           {editing === 'new'
             ? <VehicleForm busy={action.busy} onCancel={() => setEditing(null)}
-                onSave={vehicle => save({ ...profile, vehicles: [...profile.vehicles, vehicle],
-                  primaryId: profile.primaryId ?? vehicle.id }, () => setEditing(null))} />
+                onSave={vehicle => save(p => ({ ...p, vehicles: [...p.vehicles, vehicle],
+                  primaryId: p.primaryId ?? vehicle.id }), () => setEditing(null))} />
             : profile.vehicles.length < limits.vehicles &&
               <ActionButton label="차량 추가" variant="secondary" disabled={action.busy || editing !== null}
                 onPress={() => setEditing('new')} />}

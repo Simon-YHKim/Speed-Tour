@@ -7,7 +7,9 @@ import DriverCardScreen from '@/app/profile';
 import { listJournals } from '@/storage/journal';
 
 import { driverStats } from './stats';
-import { bindSessionVehicle, parseProfile, readSessionVehicle, vehicleSpec } from './store';
+import {
+  bindSessionVehicle, clearSessionVehicle, parseProfile, readProfile, readSessionVehicle, updateProfile, vehicleSpec,
+} from './store';
 
 const mockMemory = new Map<string, string>();
 jest.mock('expo-sqlite/kv-store', () => ({ Storage: {
@@ -30,6 +32,22 @@ beforeEach(() => {
 });
 
 describe('driver card store', () => {
+  it('keeps both changes when two saves overlap (Gemini Carbon review)', async () => {
+    const car = { id: 'v1', name: '스위프트', kind: 'hatchback' as const, drive: 'FF' as const, gearbox: 'MT' as const };
+    await Promise.all([
+      updateProfile(p => ({ ...p, nickname: '레인' })),
+      updateProfile(p => ({ ...p, vehicles: [...p.vehicles, car], primaryId: car.id })),
+    ]);
+    expect(await readProfile()).toEqual({ nickname: '레인', vehicles: [car], primaryId: 'v1' });
+  });
+
+  it('clears a journal car even when the clear is asked for while binding is still running', async () => {
+    await updateProfile(p => ({ ...p, vehicles: [{ id: 'v1', name: 'MX-5', kind: 'roadster', drive: 'FR', gearbox: 'MT' }],
+      primaryId: 'v1' }));
+    await Promise.all([bindSessionVehicle('s1'), clearSessionVehicle('s1')]);
+    expect(await readSessionVehicle('s1')).toBeNull();
+  });
+
   it('reads a damaged or foreign value as an empty card', () => {
     expect(parseProfile(null)).toEqual({ nickname: '', vehicles: [], primaryId: null });
     expect(parseProfile('{not json')).toEqual({ nickname: '', vehicles: [], primaryId: null });

@@ -78,6 +78,31 @@ describe('reviewDrive', () => {
     expect(review.segments.every(s => s.gap && s.avgKmh === null)).toBe(true);
   });
 
+  it('ignores a fix that snaps onto the other leg of a hairpin', () => {
+    // 1.5 km north, a 20 m hairpin, then back south beside the first leg (Gemini Carbon review).
+    const hairpin = [START, at(1500), at(1500, 20), at(0, 20)];
+    const fixes = drive(0, 795, 15).map(s => Math.round((s.lat - START.lat) / degPerM) === 405
+      ? { ...s, ...at(405, 12) } : s);
+    const review = reviewDrive(hairpin, fixes)!;
+    expect(review.segments[1].observedMs).toBe(0);
+    expect(review.segments[2].observedMs).toBe(0);
+    expect(Math.max(...review.lines.flat().map(point => point.alongM))).toBeLessThan(800);
+    expect(review.segments[0].avgKmh).toBeCloseTo(54, 0);
+  });
+
+  it('never reports a top speed below the average of the same stretch', () => {
+    const first = drive(0, 1000, 15, 0, 'e1');
+    // Three seconds on the next kilometre, too short for a 5-second speed window.
+    const short = drive(1000, 1060, 20, 0, 'e2');
+    const review = reviewDrive(route, [...first, ...short])!;
+    expect(review.segments[1].avgKmh).toBeCloseTo(72, 0);
+    expect(review.segments[1].maxKmh).toBe(review.segments[1].avgKmh);
+    for (const segment of review.segments) {
+      if (segment.avgKmh !== null) expect(segment.maxKmh!).toBeGreaterThanOrEqual(segment.avgKmh);
+    }
+    expect(review.maxKmh!).toBeGreaterThanOrEqual(review.avgKmh!);
+  });
+
   it('needs a course line', () => {
     expect(reviewDrive([START], drive(0, 100, 15))).toBeNull();
   });

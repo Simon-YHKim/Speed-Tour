@@ -29,6 +29,8 @@ export const speedWindowMs = 5000;
 export const segmentM = 1000;
 /** A last stretch shorter than this joins the one before it. */
 const tailM = 200;
+/** DriveRoute.match accepts a fix up to this far from the line. */
+const matchToleranceM = 30;
 
 const usable = (sample: ReviewSample) => sample.accuracy_m !== null && sample.accuracy_m >= 0 &&
   sample.accuracy_m <= reviewAccuracyM && Number.isFinite(sample.lat) && Number.isFinite(sample.lon);
@@ -90,7 +92,10 @@ export function reviewDrive(route: readonly Coordinate[], samples: readonly Revi
       const ms = run[i].tick_ms - run[i - 1].tick_ms;
       const meters = haversineKm(run[i - 1], run[i]) * 1000;
       const from = positions[i - 1], to = positions[i];
-      if (from === null || to === null) {
+      // On switchbacks another leg can lie within the match distance. A step whose position along the
+      // course moves further than the car could have driven snapped onto that leg, so it is left out
+      // like an off-course step instead of crediting time to a stretch the car never reached.
+      if (from === null || to === null || Math.abs(to - from) > meters + 2 * matchToleranceM) {
         offCourseMs += ms;
         if (current.length) lines.push(current);
         current = [];
@@ -117,14 +122,18 @@ export function reviewDrive(route: readonly Coordinate[], samples: readonly Revi
       if (positions[i] !== null) { lastAlong = positions[i]; break; }
     }
   }
+  // A stretch's average is itself a measured speed, so the top speed is never below it (a short
+  // stretch may end before any 5-second window does).
   for (const segment of segments) {
-    if (segment.observedMs > 0) segment.avgKmh = kmh(segment.observedM, segment.observedMs);
-    else segment.gap = true;
+    if (segment.observedMs > 0) {
+      segment.avgKmh = kmh(segment.observedM, segment.observedMs);
+      segment.maxKmh = Math.max(segment.maxKmh ?? 0, segment.avgKmh);
+    } else segment.gap = true;
   }
-  const speeds = lines.flat().map(point => point.kmh);
+  const avgKmh = observedMs > 0 ? kmh(observedM, observedMs) : null;
+  const speeds = [...lines.flat().map(point => point.kmh), ...segments.flatMap(x => x.maxKmh ?? [])];
   return {
-    lengthM: line.lengthM, lines, segments, observedMs, offCourseMs, gaps,
-    avgKmh: observedMs > 0 ? kmh(observedM, observedMs) : null,
-    maxKmh: speeds.length ? Math.max(...speeds) : null,
+    lengthM: line.lengthM, lines, segments, observedMs, offCourseMs, gaps, avgKmh,
+    maxKmh: avgKmh === null ? null : Math.max(avgKmh, ...speeds),
   };
 }

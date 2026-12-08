@@ -56,14 +56,26 @@ export function parseProfile(raw: string | null): Profile {
   }
 }
 
+// Every write goes through one queue and reads the stored value first, so two quick taps
+// (save a name while a car is being removed) can never write over each other's change.
+let queue: Promise<unknown> = Promise.resolve();
+function serial<T>(work: () => Promise<T>): Promise<T> {
+  const run = queue.then(work);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
 export async function readProfile() {
   return parseProfile(await getStore().getItemAsync(profileKey));
 }
 
-export async function writeProfile(profile: Profile) {
-  const clean = parseProfile(JSON.stringify(profile));
-  await getStore().setItemAsync(profileKey, JSON.stringify(clean));
-  return clean;
+/** Applies `change` to the stored card, not to a screen's copy of it, and returns what was saved. */
+export function updateProfile(change: (current: Profile) => Profile) {
+  return serial(async () => {
+    const clean = parseProfile(JSON.stringify(change(await readProfile())));
+    await getStore().setItemAsync(profileKey, JSON.stringify(clean));
+    return clean;
+  });
 }
 
 export const newVehicleId = () => 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -77,16 +89,19 @@ export function vehicleSpec(vehicle: Pick<Vehicle, 'kind' | 'drive' | 'gearbox'>
 }
 
 /** Copies the current main car onto a new journal. Without a car the journal simply has none. */
-export async function bindSessionVehicle(sessionId: string) {
-  const store = getStore();
-  if (await store.getItemAsync(sessionKey(sessionId))) return;
-  const vehicle = primaryVehicle(await readProfile());
-  if (vehicle) await setSessionVehicle(sessionId, vehicle);
+export function bindSessionVehicle(sessionId: string) {
+  return serial(async () => {
+    const store = getStore();
+    if (await store.getItemAsync(sessionKey(sessionId))) return;
+    const vehicle = primaryVehicle(await readProfile());
+    if (vehicle) await store.setItemAsync(sessionKey(sessionId), sessionValue(vehicle));
+  });
 }
 
-export async function setSessionVehicle(sessionId: string, vehicle: SessionVehicle) {
-  const { id, name, kind } = vehicle;
-  await getStore().setItemAsync(sessionKey(sessionId), JSON.stringify({ id, name, kind }));
+const sessionValue = ({ id, name, kind }: SessionVehicle) => JSON.stringify({ id, name, kind });
+
+export function setSessionVehicle(sessionId: string, vehicle: SessionVehicle) {
+  return serial(() => getStore().setItemAsync(sessionKey(sessionId), sessionValue(vehicle)));
 }
 
 export async function readSessionVehicle(sessionId: string): Promise<SessionVehicle | null> {
@@ -102,6 +117,6 @@ export async function readSessionVehicle(sessionId: string): Promise<SessionVehi
   }
 }
 
-export async function clearSessionVehicle(sessionId: string) {
-  await getStore().removeItemAsync(sessionKey(sessionId));
+export function clearSessionVehicle(sessionId: string) {
+  return serial(async () => { await getStore().removeItemAsync(sessionKey(sessionId)); });
 }

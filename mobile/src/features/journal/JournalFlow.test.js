@@ -7,6 +7,7 @@ import Records from '@/app/(tabs)/records';
 import Result from '@/app/drive/result/[sessionId]';
 import JournalDetail from '@/app/journal/[sessionId]';
 import { haversineKm } from '@/geo/nearby';
+import { readSessionVehicle, setSessionVehicle } from '@/profile/store';
 import { getDatabase } from '@/storage/database';
 import { getJournal, readSessionNote } from '@/storage/journal';
 import { finishSession, getActiveSession, startRoadSession } from '@/storage/sessions';
@@ -15,6 +16,12 @@ import { findCourse } from '@/winding/catalog';
 import { sessionDatabase } from '../../../tests/support/sessionDatabase';
 
 jest.mock('@/storage/database', () => ({ getDatabase: jest.fn() }));
+const mockKv = new Map();
+jest.mock('expo-sqlite/kv-store', () => ({ Storage: {
+  getItemAsync: async key => mockKv.get(key) ?? null,
+  setItemAsync: async (key, value) => { mockKv.set(key, value); },
+  removeItemAsync: async key => mockKv.delete(key),
+} }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: jest.fn(),
@@ -123,9 +130,12 @@ it('opens only the consented saved trace and asks before either deletion', async
   await tap('기록 삭제');
   await tap('취소');
   expect(await getJournal(id)).not.toBeNull();
+  await setSessionVehicle(id, { id: 'v1', name: 'MX-5', kind: 'roadster' });
   await tap('기록 삭제');
   await tap('기록 삭제 확인');
   expect(await getJournal(id)).toBeNull();
+  // The journal's car goes with it (Gemini Carbon review).
+  expect(await readSessionVehicle(id)).toBeNull();
   expect(router.dismissTo).toHaveBeenCalledWith('/records');
 });
 

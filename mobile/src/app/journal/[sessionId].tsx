@@ -12,7 +12,7 @@ import { JournalTrace } from '@/features/journal/JournalTrace';
 import { JournalVehicle } from '@/features/journal/JournalVehicle';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import type { Coordinate } from '@/geo/nearby';
-import { clearSessionVehicle, emptyProfile, readProfile, readSessionVehicle } from '@/profile/store';
+import { emptyProfile, readProfile, readSessionVehicle } from '@/profile/store';
 import { deleteJournal, getJournal, readSessionNote } from '@/storage/journal';
 import { ActionButton } from '@/ui/ActionButton';
 import { findCourse } from '@/winding/catalog';
@@ -59,7 +59,6 @@ export default function JournalDetail() {
       <ConfirmDeletion target="기록" message="시간과 거리, 메모, 정밀 궤적을 기기에서 함께 지웁니다."
         remove={async () => {
           await deleteJournal(sessionId);
-          await clearSessionVehicle(sessionId).catch(() => undefined);
           router.dismissTo('/records');
         }} />
       <AdSlot placement="journal" />

@@ -1,4 +1,5 @@
 import * as gps from '@/adapters/location';
+import * as profile from '@/profile/store';
 import * as store from '@/storage/sessions';
 import * as catalog from '@/winding/catalog';
 import { DriveController } from './controller';
@@ -11,6 +12,7 @@ jest.mock('@/storage/sessions', () => ({
   pauseSession: jest.fn(), resumeSession: jest.fn(), finishSession: jest.fn(), discardSession: jest.fn(),
 }));
 jest.mock('@/storage/tracePreference', () => ({ readTracePreference: async () => false }));
+jest.mock('@/profile/store', () => ({ bindSessionVehicle: jest.fn(), clearSessionVehicle: jest.fn() }));
 
 const params = { cmd: 'manual', venueId: 'SS1', direction: 'AB' };
 const initial: store.RoadSession = {
@@ -37,6 +39,8 @@ beforeEach(() => {
   });
   jest.mocked(gps.watchDrive).mockImplementation(async receive => { callback = receive; return { remove }; });
   jest.mocked(store.getActiveSession).mockResolvedValue(null);
+  jest.mocked(profile.bindSessionVehicle).mockResolvedValue(undefined);
+  jest.mocked(profile.clearSessionVehicle).mockResolvedValue(undefined);
   jest.mocked(store.startRoadSession).mockImplementation(async () => row);
   async function save(p: store.Checkpoint) {
     row = { ...row, revision: row.revision + 1, elapsed_ms: p.totals.elapsedMs, moving_ms: p.totals.movingMs,
@@ -186,9 +190,12 @@ it('reloads the latest journal after a stale discard so a retry targets its revi
   jest.mocked(store.discardSession).mockRejectedValueOnce(new store.StaleCheckpoint());
   await expect(c.discard()).rejects.toBeInstanceOf(store.StaleCheckpoint);
   expect(c.getSnapshot()).toMatchObject({ phase: 'recovery', row: { revision: 3 } });
+  expect(profile.clearSessionVehicle).not.toHaveBeenCalled();
   await c.discard();
   expect(store.discardSession).toHaveBeenLastCalledWith('manual', 3);
   expect(c.getSnapshot().phase).toBe('idle');
+  // A discarded journal leaves no car behind on the driver card (Gemini Carbon review).
+  expect(profile.clearSessionVehicle).toHaveBeenCalledWith('manual');
 });
 
 it('resolves a resume with the phase reached when the journal closed elsewhere', async () => {

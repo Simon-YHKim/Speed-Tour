@@ -195,6 +195,29 @@ const remount = () => act(async () => { root.unmount(); root = createRoot(); });
 const label = prefix => root.container.queryAll(n => typeof n.props.accessibilityLabel === 'string'
   && n.props.accessibilityLabel.startsWith(prefix))[0];
 
+it('keeps weather auto-check off by default and saves both choices across remounts', async () => {
+  const key = 'road.autoCheck';
+  const setting = '브리핑을 열 때 날씨 자동 확인';
+  const values = new Map();
+  Storage.getItemAsync.mockImplementation(async name => values.get(name) ?? null);
+  Storage.setItemAsync.mockImplementationOnce(async (name, value) => values.set(name, value))
+    .mockImplementationOnce(async (name, value) => values.set(name, value));
+  await render(Settings);
+  expect(text('도로 정보')).toHaveLength(1);
+  expect(text('켜면 와인딩 브리핑을 열 때 코스 진입점 좌표로 날씨를 받아요. 내 위치는 보내지 않아요.')).toHaveLength(1);
+  expect(button(`${setting}, 꺼짐`).props.accessibilityState.selected).toBe(false);
+  await click(`${setting}, 꺼짐`);
+  expect(Storage.setItemAsync).toHaveBeenCalledWith(key, 'true');
+  await remount();
+  await render(Settings);
+  expect(button(`${setting}, 켜짐`).props.accessibilityState.selected).toBe(true);
+  await click(`${setting}, 켜짐`);
+  expect(Storage.setItemAsync).toHaveBeenCalledWith(key, 'false');
+  await remount();
+  await render(Settings);
+  expect(button(`${setting}, 꺼짐`).props.accessibilityState.selected).toBe(false);
+});
+
 it('shows the straight-line distance and direction to the entry, the course and a sun line on G07', async () => {
   Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
   await render(Venue);

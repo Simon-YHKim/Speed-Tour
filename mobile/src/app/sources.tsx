@@ -57,6 +57,15 @@ export default function Sources() {
           ))}
         </Fold>
 
+        <Fold title="날씨 자료 출처">
+          <View style={styles.item}>
+            <Text style={styles.itemTitle}>MET Norway Locationforecast</Text>
+            <Text style={styles.body}>도로 상황의 날씨</Text>
+            <Text style={styles.body}>CC BY 4.0 · NLOD 2.0</Text>
+            <Text style={styles.body}>Based on data from MET Norway</Text>
+          </View>
+        </Fold>
+
         <Fold title={`자료가 부족한 코스 ${thin.length}곳`}>
           {thin.length === 0 ? (
             <Text style={styles.body}>모든 코스에 진입·진출 지점이 있어요.</Text>

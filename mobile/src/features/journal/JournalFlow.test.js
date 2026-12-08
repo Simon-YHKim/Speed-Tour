@@ -6,6 +6,7 @@ import { createRoot } from 'test-renderer';
 import Records from '@/app/(tabs)/records';
 import Result from '@/app/drive/result/[sessionId]';
 import JournalDetail from '@/app/journal/[sessionId]';
+import { getCourseRoad } from '@/data/road';
 import { haversineKm } from '@/geo/nearby';
 import { readSessionVehicle, setSessionVehicle } from '@/profile/store';
 import { getDatabase } from '@/storage/database';
@@ -16,6 +17,7 @@ import { findCourse } from '@/winding/catalog';
 import { sessionDatabase } from '../../../tests/support/sessionDatabase';
 
 jest.mock('@/storage/database', () => ({ getDatabase: jest.fn() }));
+jest.mock('@/data/road', () => ({ getCourseRoad: jest.fn(() => null) }));
 const mockKv = new Map();
 jest.mock('expo-sqlite/kv-store', () => ({ Storage: {
   getItemAsync: async key => mockKv.get(key) ?? null,
@@ -192,6 +194,23 @@ it('reviews a traced drive by kilometre, leaves the gap empty and compares it wi
   expect(rows[1].props.accessibilityLabel).toMatch(/신호 끊김 있음$/);
   expect(root.container.queryAll(node =>
     node.children.includes('이번 주행만 돌아봐요. 다른 주행과 비교하거나 순위를 매기지 않아요.'))).toHaveLength(1);
+  expect(root.container.queryAll(node => node.props.strokeDasharray)).toHaveLength(0);
+});
+
+it('draws the legal speed limit as a dashed line only when the road data covers the course', async () => {
+  await writeTracePreference(true);
+  await start(id, started, true);
+  await finish(walk(15, [1200, 1500]));
+  getCourseRoad.mockReturnValue({ coverage: 0.9, links: [
+    { from: 0, to: 0.5, maxKmh: 60, linkId: 'a' }, { from: 0.5, to: 1, maxKmh: 70, linkId: 'b' },
+  ] });
+  await screen(<JournalDetail />);
+  expect(getCourseRoad).toHaveBeenCalledWith('SS1');
+  expect(root.container.queryAll(node => node.props.strokeDasharray)).toHaveLength(2);
+  const chart = root.container.queryAll(node => String(node.props.accessibilityLabel).startsWith('거리별 속도 그래프'))[0];
+  expect(chart.props.accessibilityLabel).toMatch(/신호 끊김 1곳, 자료상 제한속도 시속 60에서 70$/);
+  expect(root.container.queryAll(node => node.children.includes('점선은 도로 자료(표준노드링크)의 제한속도예요. 현장 표지판이 우선이에요.'))).toHaveLength(1);
+  getCourseRoad.mockReturnValue(null);
 });
 
 it('explains where the review comes from when the drive kept only a summary', async () => {

@@ -7,6 +7,7 @@ import app from '../../app.json';
 import { AdSlot } from '@/ads/AdSlot';
 import { sourceLabel, summarizeCatalog } from '@/data/catalog';
 import winding from '@/data/generated/winding.json';
+import { roadDataset } from '@/data/road';
 import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
@@ -55,6 +56,29 @@ export default function Sources() {
               <Text style={styles.body}>{license.notice}</Text>
             </View>
           ))}
+        </Fold>
+
+        <Fold title="날씨 자료 출처">
+          <View style={styles.item}>
+            <Text style={styles.itemTitle}>MET Norway Locationforecast</Text>
+            <Text style={styles.body}>도로 상황의 날씨</Text>
+            <Text style={styles.body}>CC BY 4.0 · NLOD 2.0</Text>
+            <Text style={styles.body}>Based on data from MET Norway</Text>
+          </View>
+        </Fold>
+
+        <Fold title="도로 자료 출처">
+          {roadDataset && <View style={styles.item}>
+            <Text style={styles.itemTitle}>국가교통정보센터 전국표준노드링크</Text>
+            <Text style={styles.body}>{`주행 리뷰의 제한속도 점선, 교통 확인의 도로 구간 · ${roadDataset.version} 판`}</Text>
+            <Text style={styles.body}>공공데이터포털 이용허락범위 제한 없음</Text>
+            <Text style={styles.body}>제한속도는 자료값이에요. 현장 표지판이 우선이에요.</Text>
+          </View>}
+          <View style={styles.item}>
+            <Text style={styles.itemTitle}>국가교통정보센터 실시간 교통소통정보</Text>
+            <Text style={styles.body}>도로 상황의 교통 (설정에 넣은 인증키로 조회)</Text>
+            <Text style={styles.body}>공공데이터포털 이용허락범위 제한 없음</Text>
+          </View>
         </Fold>
 
         <Fold title={`자료가 부족한 코스 ${thin.length}곳`}>

@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { Text } from 'react-native';
 
 import { AdSlot } from '@/ads/AdSlot';
+import { getCourseRoad } from '@/data/road';
 import { ConfirmDeletion } from '@/features/journal/ConfirmDeletion';
 import { DriveReview } from '@/features/journal/DriveReview';
 import { JournalNote } from '@/features/journal/JournalNote';
@@ -53,7 +54,7 @@ export default function JournalDetail() {
       {data.journal.outcome === 'early' && <Text style={s.accent}>중간 종료</Text>}
       <JournalVehicle id={sessionId} vehicle={data.vehicle} garage={data.garage} refresh={reload} />
       <JournalSummary row={data.journal} />
-      <DriveReview journal={data.journal} route={course?.route ?? emptyRoute} />
+      <DriveReview journal={data.journal} route={course?.route ?? emptyRoute} road={getCourseRoad(course?.id)} />
       <JournalNote id={sessionId} note={data.note} />
       <JournalTrace journal={data.journal} route={course?.route ?? emptyRoute} refresh={reload} />
       <ConfirmDeletion target="기록" message="시간과 거리, 메모, 정밀 궤적을 기기에서 함께 지웁니다."

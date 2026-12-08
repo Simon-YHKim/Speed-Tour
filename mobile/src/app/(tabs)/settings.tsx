@@ -1,18 +1,20 @@
 import { router, useFocusEffect } from 'expo-router';
 import { Fragment, useCallback, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, Text, TextInput, View } from 'react-native';
 import { configureNearby, refreshRegistration } from '@/adapters/geofence';
+import { readTrafficKey, writeTrafficKey } from '@/adapters/traffic';
 import { permissionSummary } from '@/adapters/proximityPermissions';
 import type { Radius } from '@/domain/proximity/regions';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
 import { usePreferences } from '@/proximity/usePreferences';
 import { writeDisplay, type DisplayKey } from '@/storage/proximity';
 import { quietHoursOptions, readQuietHours, writeQuietHours, type QuietHours } from '@/storage/quietHours';
+import { readRoadAutoCheck, writeRoadAutoCheck } from '@/storage/roadSettings';
 import { writeTracePreference } from '@/storage/tracePreference';
 import { writeConsent } from '@/telemetry/consent';
 import { monetization } from '@/telemetry/flags';
 import { useConsent } from '@/telemetry/useConsent';
-import { color, minTarget } from '@/theme';
+import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { CatalogOption } from '@/ui/CatalogOption';
 
@@ -67,6 +69,65 @@ function MonetizationSettings({ busy, act }: { busy: boolean; act: (work: () => 
   </View>;
 }
 
+function RoadWeatherSetting({ busy, act }: { busy: boolean; act: (work: () => Promise<void>) => Promise<void> }) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setFailed(false);
+    readRoadAutoCheck().then(value => { if (active) setEnabled(value); }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, []));
+
+  const label = '브리핑을 열 때 날씨 자동 확인';
+  const value = enabled ? '켜짐' : '꺼짐';
+  return <View style={s.panel}>
+    <Text accessibilityRole="header" style={s.name}>도로 정보</Text>
+    <View style={s.row}>
+      <Text style={[s.name, { flexShrink: 1 }]}>{label}</Text>
+      <CatalogOption label={value} disabledLabel={value} accessibilityLabel={`${label}, ${value}`}
+        selected={enabled === true} disabled={busy || enabled === null} onPress={() => void act(async () => {
+          await writeRoadAutoCheck(!enabled);
+          setEnabled(!enabled);
+        })} />
+    </View>
+    <Text style={s.caption}>켜면 와인딩 브리핑을 열 때 코스 진입점 좌표로 날씨를 받아요. 내 위치는 보내지 않아요.</Text>
+    {failed && <Text accessibilityRole="alert" style={s.caption}>날씨 자동 확인 설정을 읽을 수 없어요.</Text>}
+    <TrafficKeySetting busy={busy} act={act} />
+  </View>;
+}
+
+/** The user's own ITS open-API key. Kept in SecureStore, never shown back in full. */
+function TrafficKeySetting({ busy, act }: { busy: boolean; act: (work: () => Promise<void>) => Promise<void> }) {
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [draft, setDraft] = useState('');
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    readTrafficKey().then(key => { if (active) setSaved(!!key); }).catch(() => { if (active) setSaved(false); });
+    return () => { active = false; };
+  }, []));
+  const save = (key: string) => void act(async () => {
+    await writeTrafficKey(key);
+    setSaved(!!key.trim());
+    setDraft('');
+  });
+  return <View style={{ gap: space.sm, paddingTop: space.sm }}>
+    <Text style={s.name}>국가교통정보센터 인증키</Text>
+    <Text style={s.caption}>{saved === null ? '확인 중' : saved ? '저장됨 · 브리핑에서 교통 확인을 쓸 수 있어요' : '없음'}</Text>
+    <TextInput accessibilityLabel="국가교통정보센터 인증키" value={draft} editable={!busy} secureTextEntry
+      autoCapitalize="none" autoCorrect={false} placeholder="오픈 API 인증키" placeholderTextColor={color.mutedText}
+      onChangeText={setDraft} style={{ minHeight: minTarget, padding: space.sm, borderWidth: 1, borderColor: color.line,
+        backgroundColor: color.panel, color: color.paper, fontSize: font.body }} />
+    <View style={s.row}>
+      <CatalogOption label="인증키 저장" disabled={busy || !draft.trim()} onPress={() => save(draft)} />
+      {saved && <CatalogOption label="인증키 지우기" disabled={busy} onPress={() => save('')} />}
+    </View>
+    <Text style={s.caption}>교통량은 국가교통정보센터 오픈 API 인증키가 있어야 볼 수 있어요. 키는 이 기기의 보안 저장소에 암호화해 두고, 다른 폰으로 옮기면 다시 넣어야 해요. 교통 확인을 누를 때만 코스 범위와 함께 보내요.</Text>
+  </View>;
+}
+
 export default function Settings() {
   const { values, permissions, status, busy, act, message } = usePreferences();
   function select(radius: Radius | 0) {
@@ -91,6 +152,7 @@ export default function Settings() {
       {!!values?.near_enabled && <CatalogOption label="현재 위치로 갱신" disabled={busy} onPress={() => void act(refreshRegistration)} />}
     </View>
     <QuietHoursSetting busy={busy} act={act} />
+    <RoadWeatherSetting busy={busy} act={act} />
     <Row label="권한 상태" value={permissions ? permissionSummary(permissions) : '확인 중'} />
     {toggles.map(([key, label]) => <Fragment key={key}>
       <View style={s.row}>

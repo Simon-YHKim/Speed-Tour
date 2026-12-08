@@ -2,7 +2,9 @@ import { useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Polyline, Text as SvgText } from 'react-native-svg';
 
+import type { CourseRoad } from '@/data/road';
 import { reviewDrive, type DriveReview as Review, type ReviewSegment } from '@/domain/review';
+import { limitSteps, type LimitStep } from '@/domain/road/limits';
 import { duration } from '@/features/drive/useDrive';
 import { formatDuration } from '@/format/duration';
 import type { Coordinate } from '@/geo/nearby';
@@ -14,18 +16,22 @@ import { s } from '@/winding/WindingPage';
 import { useJournalQuery } from './useJournalQuery';
 
 /** Kit rule: public-road records have no laps or rankings, so this reviews one drive and compares it with nothing. */
-export function DriveReview({ journal, route }: { journal: Journal; route: readonly Coordinate[] }) {
+export function DriveReview({ journal, route, road = null }: {
+  journal: Journal; route: readonly Coordinate[]; road?: CourseRoad | null;
+}) {
   return <View style={styles.section}>
     <Text accessibilityRole="header" style={s.name}>주행 리뷰</Text>
     {journal.hasTrace
-      ? <StoredReview id={journal.session_id} route={route} reverse={journal.direction === 'BA'} />
+      ? <StoredReview id={journal.session_id} route={route} road={road} reverse={journal.direction === 'BA'} />
       : <Text style={s.caption}>{journal.hasStoredTrace
         ? '저장 동의가 해제된 궤적이라 리뷰를 만들 수 없어요.'
         : "구간별 시간과 속도는 '정밀 궤적 보관'을 켜고 달린 일지에서 볼 수 있어요."}</Text>}
   </View>;
 }
 
-function StoredReview({ id, route, reverse }: { id: string; route: readonly Coordinate[]; reverse: boolean }) {
+function StoredReview({ id, route, road, reverse }: {
+  id: string; route: readonly Coordinate[]; road: CourseRoad | null; reverse: boolean;
+}) {
   const load = useCallback(() => readJournalTrace(id), [id]);
   const { snapshot, reload } = useJournalQuery(load);
   const samples = snapshot.status === 'ready' ? snapshot.data : null;
@@ -40,7 +46,7 @@ function StoredReview({ id, route, reverse }: { id: string; route: readonly Coor
   if (review.avgKmh === null) return <Text style={s.caption}>코스 위에서 받은 좋은 위치 신호가 없어 리뷰를 만들 수 없어요.</Text>;
   return <>
     <ReviewTotals review={review} />
-    <SpeedChart review={review} />
+    <SpeedChart review={review} limits={limitSteps(road, review.lengthM, reverse)} />
     <View accessibilityRole="list">
       {review.segments.map((segment, i) => <SegmentRow key={i} segment={segment} />)}
     </View>
@@ -73,21 +79,22 @@ function ReviewTotals({ review }: { review: Review }) {
 
 const width = 360, height = 180, left = 34, right = 10, top = 12, bottom = 26;
 
-export function chartScale(review: Pick<Review, 'lengthM' | 'maxKmh'>) {
-  const topKmh = Math.max(40, Math.ceil((review.maxKmh ?? 0) / 20) * 20);
+export function chartScale(review: Pick<Review, 'lengthM' | 'maxKmh'>, limits: readonly LimitStep[] | null = null) {
+  const highest = Math.max(review.maxKmh ?? 0, ...(limits ?? []).map(step => step.kmh));
+  const topKmh = Math.max(40, Math.ceil(highest / 20) * 20);
   const lengthKm = review.lengthM / 1000;
   const stepKm = lengthKm <= 12 ? 1 : lengthKm <= 30 ? 5 : 10;
   return { topKmh, stepKm };
 }
 
-function SpeedChart({ review }: { review: Review }) {
-  const { topKmh, stepKm } = chartScale(review);
+function SpeedChart({ review, limits }: { review: Review; limits: LimitStep[] | null }) {
+  const { topKmh, stepKm } = chartScale(review, limits);
   const x = (m: number) => left + m / review.lengthM * (width - left - right);
   const y = (value: number) => top + (1 - Math.min(value, topKmh) / topKmh) * (height - top - bottom);
   const ticks: number[] = [];
   for (let k = 0; k * 1000 * stepKm <= review.lengthM; k++) ticks.push(k * stepKm);
   const label = `거리별 속도 그래프. 코스 ${km(review.lengthM)}킬로미터, 평균 시속 ${kmh(review.avgKmh)}, ` +
-    `최고 시속 ${kmh(review.maxKmh)}, 신호 끊김 ${review.gaps}곳`;
+    `최고 시속 ${kmh(review.maxKmh)}, 신호 끊김 ${review.gaps}곳` + limitSpoken(limits);
   return <View style={styles.chart} accessible accessibilityRole="image" accessibilityLabel={label}>
     <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} accessible={false}>
       {[0, topKmh / 2, topKmh].map(value => <Line key={value} x1={left} x2={width - right} y1={y(value)} y2={y(value)}
@@ -97,6 +104,8 @@ function SpeedChart({ review }: { review: Review }) {
       {ticks.map(k => <SvgText key={`x${k}`} x={x(k * 1000)} y={height - 8} fontSize={11} fill={color.mutedText}
         textAnchor="middle">{String(k)}</SvgText>)}
       <SvgText x={width - right} y={height - 8} fontSize={11} fill={color.mutedText} textAnchor="end">km</SvgText>
+      {limits?.map((step, i) => <Line key={`limit${i}`} x1={x(step.fromM)} x2={x(step.toM)} y1={y(step.kmh)} y2={y(step.kmh)}
+        stroke={color.mutedText} strokeWidth={1.5} strokeDasharray="5 4" />)}
       {review.lines.map((line, i) => line.length === 1
         ? <Line key={i} x1={x(line[0].alongM) - 2} x2={x(line[0].alongM) + 2} y1={y(line[0].kmh)} y2={y(line[0].kmh)}
             stroke={color.winding} strokeWidth={3} strokeLinecap="round" />
@@ -104,7 +113,15 @@ function SpeedChart({ review }: { review: Review }) {
             stroke={color.winding} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" fill="none" />)}
     </Svg>
     <Text style={s.caption}>세로 km/h · 가로 출발점부터 거리(km)</Text>
+    {limits && <Text style={s.caption}>점선은 도로 자료(표준노드링크)의 제한속도예요. 현장 표지판이 우선이에요.</Text>}
   </View>;
+}
+
+function limitSpoken(limits: readonly LimitStep[] | null) {
+  if (!limits) return '';
+  const values = limits.map(step => step.kmh);
+  const low = Math.min(...values), high = Math.max(...values);
+  return low === high ? `, 자료상 제한속도 시속 ${low}` : `, 자료상 제한속도 시속 ${low}에서 ${high}`;
 }
 
 function SegmentRow({ segment }: { segment: ReviewSegment }) {

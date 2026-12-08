@@ -154,7 +154,7 @@ test('traffic is asked for only on tap and reads only the course links', async (
   await press('교통 확인');
   expect(fetchLinkSpeeds).toHaveBeenCalledWith(course.route);
   expect(text('정체 · 평균 25 km/h')).toHaveLength(1);
-  expect(text('코스 링크 2개 중 2개 정보 · 10:35 기준')).toHaveLength(1);
+  expect(text('코스 구간 100%에 실시간 정보 · 10:35 기준')).toHaveLength(1);
   expect(text('자료: 국가교통정보센터 실시간 교통소통정보')).toHaveLength(1);
 
   await render(<Briefing key="again" />);

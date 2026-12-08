@@ -14,8 +14,8 @@ type State = { status: 'idle' | 'loading' } | { status: 'ready'; traffic: Course
   { status: 'error'; error: unknown };
 
 /**
- * Live traffic on the course's own node-link links. Only on tap: the user's ITS key allows about
- * 1,000 calls a month, and the kit sends data out only in a feature the user chooses.
+ * Live traffic on the course's own node-link links. Only on tap: a development ITS key allows 100 calls
+ * a month, and the kit sends data out only in a feature the user chooses.
  */
 export function TrafficBlock({ courseId, route }: { courseId: string; route: readonly Coordinate[] }) {
   const road = getCourseRoad(courseId);
@@ -55,7 +55,7 @@ function TrafficLine({ traffic }: { traffic: CourseTraffic }) {
     <Text style={[s.name, traffic.level && traffic.level !== 'smooth' && { color: color.winding }]}>
       {traffic.level ? `${trafficLabel[traffic.level]} · ${speed}` : speed}
     </Text>
-    <Text style={s.caption}>{`코스 링크 ${traffic.courseLinks}개 중 ${traffic.readLinks}개 정보${at}`}</Text>
+    <Text style={s.caption}>{`코스 구간 ${Math.round(traffic.covered * 100)}%에 실시간 정보${at}`}</Text>
     <Text style={s.caption}>자료: 국가교통정보센터 실시간 교통소통정보</Text>
   </>;
 }

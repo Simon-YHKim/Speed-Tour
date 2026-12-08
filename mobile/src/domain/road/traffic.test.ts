@@ -1,3 +1,5 @@
+import { getCourseRoad } from '@/data/road';
+
 import { courseTraffic } from './traffic';
 
 const road = {
@@ -43,5 +45,29 @@ describe('course traffic', () => {
     expect(courseTraffic(long, [reading('a', 50)])).toBeNull();
     expect(courseTraffic(road, [])).toBeNull();
     expect(courseTraffic(null, [reading('a', 50)])).toBeNull();
+  });
+
+  it('carries a base link reading over the pieces the node-link data split it into', () => {
+    const split = { coverage: 1, links: [
+      { from: 0, to: 0.2, maxKmh: 40, linkId: '2650024100' }, { from: 0.2, to: 0.5, maxKmh: 40, linkId: '2650024101' },
+      { from: 0.5, to: 0.6, maxKmh: 40, linkId: '2660000900' }, { from: 0.6, to: 1, maxKmh: 40, linkId: '2650024102' },
+    ] };
+    const traffic = courseTraffic(split, [reading('2650024100', 40)])!;
+    // …4101 follows its base; …4102 comes after another link, so it does not.
+    expect(traffic.covered).toBeCloseTo(0.5);
+    expect(traffic.readLinks).toBe(2);
+  });
+
+  it('reads the live 미시령 (SS1) response of 2026-12-08 17:55 as smooth over nearly all of the course', () => {
+    const ss1 = getCourseRoad('SS1')!;
+    const live = '2650024100 64|2650024200 37|2650024300 39|2650024400 36|2650025501 54|2650031000 58.3|2650031100 75|2650033500 71.5|2650033600 70.5|2650033700 70.7|2650033800 70.7|2650033900 69.3|2650034000 71.3|2650034100 75.3|2650034200 66.3|2650034300 75|2650035000 70.7|2650035100 71.3|2650035200 59.3|2650035300 74.3|2650035400 61.7|2650318900 75|2650319000 60|2660000702 37.5|2660000703 35|2660000704 40.5|2660000801 39.5|2660000803 46|2660000804 6|2660015500 43|2660015600 35|2660015700 56|2660015800 71|2660015900 51|2660016000 64.3|2660335600 28|2660335700 25|2660338400 93|2660338500 59.5'.split('|').map(pair => {
+      const [linkId, speed] = pair.split(' ');
+      return reading(linkId, Number(speed), '20261208175500');
+    });
+    const traffic = courseTraffic(ss1, live)!;
+    expect(traffic.covered).toBeGreaterThan(0.98);
+    expect(traffic.level).toBe('smooth');
+    expect(traffic.avgKmh).toBeGreaterThan(40);
+    expect(traffic.avgKmh).toBeLessThan(50);
   });
 });

@@ -12,7 +12,7 @@ import type { LinkSpeed } from '@/domain/road/traffic';
 const endpoint = 'https://openapi.its.go.kr:9443/trafficInfo';
 const keyName = 'road.itsKey';
 const timeoutMs = 10_000;
-/** The feed refreshes about every 5 minutes and the default key allows 1,000 calls a month. */
+/** The feed refreshes about every 5 minutes; a development key allows 100 calls a month, an operating key 1,000. */
 const reuseMs = 5 * 60_000;
 const padDeg = 0.002;
 

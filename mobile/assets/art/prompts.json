@@ -25,5 +25,68 @@
   "promptSha256": "3a37b7776334ac328e033dd42a2ff8b388ef26423fd149c29d4a00438b86ec09",
   "webpSha256": "b4ea1cce6b1874017c5c18e33d40106550d4fbea10abc10c3ddc6ea18c7228ba",
   "postprocess": "PNG 1672x941 -> WebP quality 80 (Pillow)"
+ },
+ {
+  "file": "vehicles/hatchback.webp",
+  "prompt": "Single original passenger vehicle for the garage select screen of a characterful 2003 Japanese arcade racing game: angular low-poly early real-time 3D model with organically irregular hard polygons, restrained period texture and clean flat lighting, three-quarter front view facing left, whole vehicle visible with generous margin, centered, isolated on a fully transparent background, soft contact shadow only directly under the tyres. Body paint in a muted warm off-white (#F4F1E8 tone) with dark charcoal (#101722 tone) windows, tyres and trim, one thin warm yellow (#FFE083 tone) accent stripe. Generic invented design that does not resemble any real manufacturer's model. No logos, no badges, no brand marks, no license plate text, no words, no numbers, no driver, no people, no background scene, no UI. One image only. VEHICLE TYPE: compact five-door hatchback, short rear overhang, practical and nimble.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py --transparent)",
+  "generatedAtUtc": "2026-12-08T00:20:39.629442+00:00",
+  "promptSha256": "c6cab5fd1076897f0501b79841ec5ea74b4d3c8df0bdc3ceb0214cbad33f3645",
+  "webpSha256": "92b8ccad74f1c3e1a5798d6cc55ac1e2d505f912e8151d9b66d977b5a875a490",
+  "postprocess": "cropped to the alpha bounds plus 4% margin, longest side 720 px, WebP quality 82 with alpha"
+ },
+ {
+  "file": "vehicles/sedan.webp",
+  "prompt": "Single original passenger vehicle for the garage select screen of a characterful 2003 Japanese arcade racing game: angular low-poly early real-time 3D model with organically irregular hard polygons, restrained period texture and clean flat lighting, three-quarter front view facing left, whole vehicle visible with generous margin, centered, isolated on a fully transparent background, soft contact shadow only directly under the tyres. Body paint in a muted warm off-white (#F4F1E8 tone) with dark charcoal (#101722 tone) windows, tyres and trim, one thin warm yellow (#FFE083 tone) accent stripe. Generic invented design that does not resemble any real manufacturer's model. No logos, no badges, no brand marks, no license plate text, no words, no numbers, no driver, no people, no background scene, no UI. One image only. VEHICLE TYPE: mid-size four-door sedan with a separate boot, balanced and calm proportions.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py --transparent)",
+  "generatedAtUtc": "2026-12-08T00:21:24.535884+00:00",
+  "promptSha256": "7b29e858412861abad3f07a33c3037c61a91ce16bd3e15c868128f4fdc0629f3",
+  "webpSha256": "8c84622e946e8748ec843ce20441f984d51a13384f1915fd3b8341a02775b0b3",
+  "postprocess": "cropped to the alpha bounds plus 4% margin, longest side 720 px, WebP quality 82 with alpha"
+ },
+ {
+  "file": "vehicles/coupe.webp",
+  "prompt": "Single original passenger vehicle for the garage select screen of a characterful 2003 Japanese arcade racing game: angular low-poly early real-time 3D model with organically irregular hard polygons, restrained period texture and clean flat lighting, three-quarter front view facing left, whole vehicle visible with generous margin, centered, isolated on a fully transparent background, soft contact shadow only directly under the tyres. Body paint in a muted warm off-white (#F4F1E8 tone) with dark charcoal (#101722 tone) windows, tyres and trim, one thin warm yellow (#FFE083 tone) accent stripe. Generic invented design that does not resemble any real manufacturer's model. No logos, no badges, no brand marks, no license plate text, no words, no numbers, no driver, no people, no background scene, no UI. One image only. VEHICLE TYPE: two-door sports coupe with a long bonnet and fastback roofline.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py --transparent)",
+  "generatedAtUtc": "2026-12-08T00:22:09.953832+00:00",
+  "promptSha256": "ec71134013a1baba2b52ccbf53778ab89971286a59ad2dbcaad240908c0a244a",
+  "webpSha256": "fcb13db48d5e26a64c3783481bc4794892df8b47afd162581d7bef2e4e49a8a5",
+  "postprocess": "cropped to the alpha bounds plus 4% margin, longest side 720 px, WebP quality 82 with alpha"
+ },
+ {
+  "file": "vehicles/wagon.webp",
+  "prompt": "Single original passenger vehicle for the garage select screen of a characterful 2003 Japanese arcade racing game: angular low-poly early real-time 3D model with organically irregular hard polygons, restrained period texture and clean flat lighting, three-quarter front view facing left, whole vehicle visible with generous margin, centered, isolated on a fully transparent background, soft contact shadow only directly under the tyres. Body paint in a muted warm off-white (#F4F1E8 tone) with dark charcoal (#101722 tone) windows, tyres and trim, one thin warm yellow (#FFE083 tone) accent stripe. Generic invented design that does not resemble any real manufacturer's model. No logos, no badges, no brand marks, no license plate text, no words, no numbers, no driver, no people, no background scene, no UI. One image only. VEHICLE TYPE: estate wagon with a long roof extending over the cargo area.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py --transparent)",
+  "generatedAtUtc": "2026-12-08T00:23:03.723740+00:00",
+  "promptSha256": "433e9ff23f2e5feec03a90bd693a146c9f3eb39717605a278312974cf0e3b508",
+  "webpSha256": "328236fedae73ed77f90f43c36b6f953e662e75df47c63416c5bd5ac24a6614d",
+  "postprocess": "cropped to the alpha bounds plus 4% margin, longest side 720 px, WebP quality 82 with alpha"
+ },
+ {
+  "file": "vehicles/suv.webp",
+  "prompt": "Single original passenger vehicle for the garage select screen of a characterful 2003 Japanese arcade racing game: angular low-poly early real-time 3D model with organically irregular hard polygons, restrained period texture and clean flat lighting, three-quarter front view facing left, whole vehicle visible with generous margin, centered, isolated on a fully transparent background, soft contact shadow only directly under the tyres. Body paint in a muted warm off-white (#F4F1E8 tone) with dark charcoal (#101722 tone) windows, tyres and trim, one thin warm yellow (#FFE083 tone) accent stripe. Generic invented design that does not resemble any real manufacturer's model. No logos, no badges, no brand marks, no license plate text, no words, no numbers, no driver, no people, no background scene, no UI. One image only. VEHICLE TYPE: compact SUV crossover with higher ground clearance and simple roof rails.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py --transparent)",
+  "generatedAtUtc": "2026-12-08T00:23:51.396434+00:00",
+  "promptSha256": "4982d46e8b8f01c611796559f9b88f688f9879a5f90a9a3966f7010dade92ba7",
+  "webpSha256": "725ac630984923caaf614607c91b631902e896c2be578c2dbee25362bcd33b90",
+  "postprocess": "cropped to the alpha bounds plus 4% margin, longest side 720 px, WebP quality 82 with alpha"
+ },
+ {
+  "file": "vehicles/roadster.webp",
+  "prompt": "Single original passenger vehicle for the garage select screen of a characterful 2003 Japanese arcade racing game: angular low-poly early real-time 3D model with organically irregular hard polygons, restrained period texture and clean flat lighting, three-quarter front view facing left, whole vehicle visible with generous margin, centered, isolated on a fully transparent background, soft contact shadow only directly under the tyres. Body paint in a muted warm off-white (#F4F1E8 tone) with dark charcoal (#101722 tone) windows, tyres and trim, one thin warm yellow (#FFE083 tone) accent stripe. Generic invented design that does not resemble any real manufacturer's model. No logos, no badges, no brand marks, no license plate text, no words, no numbers, no driver, no people, no background scene, no UI. One image only. VEHICLE TYPE: small two-seat open-top roadster with the soft top folded down, low and light.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py --transparent)",
+  "generatedAtUtc": "2026-12-08T00:24:37.463272+00:00",
+  "promptSha256": "bb5adcebce879f1531e8c2ff300444ad479f92c06fdba0c8460fee2478dbba23",
+  "webpSha256": "2001578cf3cbb3a50ef039aa7995292575fbd50353712fa0e8225b2d604be828",
+  "postprocess": "cropped to the alpha bounds plus 4% margin, longest side 720 px, WebP quality 82 with alpha"
+ },
+ {
+  "file": "vehicles/motorcycle.webp",
+  "prompt": "Single original passenger vehicle for the garage select screen of a characterful 2003 Japanese arcade racing game: angular low-poly early real-time 3D model with organically irregular hard polygons, restrained period texture and clean flat lighting, three-quarter front view facing left, whole vehicle visible with generous margin, centered, isolated on a fully transparent background, soft contact shadow only directly under the tyres. Body paint in a muted warm off-white (#F4F1E8 tone) with dark charcoal (#101722 tone) windows, tyres and trim, one thin warm yellow (#FFE083 tone) accent stripe. Generic invented design that does not resemble any real manufacturer's model. No logos, no badges, no brand marks, no license plate text, no words, no numbers, no driver, no people, no background scene, no UI. One image only. VEHICLE TYPE: naked road motorcycle in side three-quarter view instead of a car, upright handlebars, no rider.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py --transparent)",
+  "generatedAtUtc": "2026-12-08T00:25:27.741901+00:00",
+  "promptSha256": "172465d0e4db36b48cd53dd937b76d755c55aeed80808539f086cc2692e9ab8f",
+  "webpSha256": "b172530bb0821b0931e1cad9ccd24a93261a6bea655536386191b97a35ac80af",
+  "postprocess": "cropped to the alpha bounds plus 4% margin, longest side 720 px, WebP quality 82 with alpha"
  }
 ]

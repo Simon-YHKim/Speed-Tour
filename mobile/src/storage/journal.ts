@@ -13,7 +13,7 @@ type JournalRow = Omit<RoadSession, 'status'> & {
 export type Journal = Omit<JournalRow, 'has_trace'> & {
   courseName: string; hasTrace: boolean; hasStoredTrace: boolean;
 };
-export type JournalTraceSample = Coordinate & { clock_epoch_id: string; tick_ms: number };
+export type JournalTraceSample = Coordinate & { clock_epoch_id: string; tick_ms: number; accuracy_m: number | null };
 
 const terminalRoad = "s.mode = 'road' AND s.source = 'device' AND s.status IN ('completed', 'interrupted')";
 const select = `SELECT s.*, c.clock_epoch_id, c.last_tick_ms, c.last_fix_utc_ms,
@@ -54,7 +54,7 @@ export async function readSessionNote(id: string) {
 export async function readJournalTrace(id: string) {
   const db = await getDatabase();
   return db.getAllAsync<JournalTraceSample>(
-    `SELECT t.clock_epoch_id, t.tick_ms, t.lat, t.lon FROM trace_samples t JOIN sessions s USING (session_id)
+    `SELECT t.clock_epoch_id, t.tick_ms, t.lat, t.lon, t.accuracy_m FROM trace_samples t JOIN sessions s USING (session_id)
      WHERE ${terminalRoad} AND s.trace_opted_in = 1 AND s.session_id = ?
      ORDER BY t.clock_epoch_id, t.tick_ms`, id);
 }

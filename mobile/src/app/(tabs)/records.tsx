@@ -6,9 +6,10 @@ import { JournalLoadError } from '@/features/journal/JournalPage';
 import { driveDate, driveDateTime, elapsedLabel, observedDistance } from '@/features/journal/JournalSummary';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import { formatDuration } from '@/format/duration';
+import { emptyProfile, primaryVehicle, readProfile, vehicleSpec, type Profile } from '@/profile/store';
 import { listJournals, type Journal } from '@/storage/journal';
 import { getActiveSession, lastSavedUtc, type RoadSession } from '@/storage/sessions';
-import { color, minTarget, space } from '@/theme';
+import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Screen, SectionTitle } from '@/ui/Screen';
 import { s } from '@/winding/WindingPage';
@@ -16,7 +17,8 @@ import { s } from '@/winding/WindingPage';
 type DateSection = { title: string; data: Journal[] };
 
 async function loadRecords() {
-  const [rows, active] = await Promise.all([listJournals(), getActiveSession()]);
+  const [rows, active, profile] = await Promise.all([listJournals(), getActiveSession(),
+    readProfile().catch(() => emptyProfile())]);
   const dates = new Map<string, DateSection>();
   for (const row of rows) {
     const title = driveDate(row.started_utc_ms);
@@ -24,7 +26,7 @@ async function loadRecords() {
     if (section) section.data.push(row);
     else dates.set(title, { title, data: [row] });
   }
-  return { sections: [...dates.values()], active };
+  return { sections: [...dates.values()], active, profile };
 }
 
 export default function Records() {
@@ -35,7 +37,7 @@ export default function Records() {
     <SectionTitle>LOGBOOK</SectionTitle>
     <SectionList sections={records?.sections ?? []} contentContainerStyle={styles.content}
       keyExtractor={row => row.session_id} stickySectionHeadersEnabled={false}
-      ListHeaderComponent={<RecordsHeader active={records?.active} />}
+      ListHeaderComponent={<RecordsHeader active={records?.active} profile={records?.profile} />}
       renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={styles.date}>{section.title}</Text>}
       renderItem={({ item }) => <RecordRow row={item} />}
       ListEmptyComponent={
@@ -50,14 +52,15 @@ export default function Records() {
   </Screen>;
 }
 
-function RecordsHeader({ active }: { active?: RoadSession | null }) {
+function RecordsHeader({ active, profile }: { active?: RoadSession | null; profile?: Profile }) {
   return <View style={styles.header}>
+    {profile && <DriverCardLink profile={profile} />}
     {!!active && <View style={s.panel}>
       <ActionButton label="주행 복구" variant="winding" onPress={() => router.push('/recovery')} />
       <Text style={s.caption}>마지막 저장 · {driveDateTime(lastSavedUtc(active))}</Text>
     </View>}
     <View>
-      <Text style={s.caption}>기기 안에 저장</Text>
+      <Text style={s.caption}>이 기기(와 기기 백업)에 저장</Text>
       <Text accessibilityRole="header" style={s.title}>내 주행 기록</Text>
     </View>
     <View style={s.row} accessibilityRole="tablist">
@@ -73,6 +76,18 @@ function RecordsHeader({ active }: { active?: RoadSession | null }) {
     </View>
     <AdSlot placement="records" />
   </View>;
+}
+
+function DriverCardLink({ profile }: { profile: Profile }) {
+  const vehicle = primaryVehicle(profile);
+  const name = profile.nickname || '드라이버 카드';
+  const line = vehicle ? `${vehicle.name} · ${vehicleSpec(vehicle)}` : '내 차를 등록해 보세요';
+  return <Pressable accessibilityRole="link" accessibilityLabel={`드라이버 카드, ${name}, ${line}`}
+    style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]} onPress={() => router.push('/profile')}>
+    <Text style={styles.cardLabel}>DRIVER CARD</Text>
+    <Text style={s.name}>{name}</Text>
+    <Text style={s.caption}>{line}</Text>
+  </Pressable>;
 }
 
 function RecordRow({ row }: { row: Journal }) {
@@ -107,4 +122,7 @@ const styles = StyleSheet.create({
   recordLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
   courseName: { ...s.name, flexShrink: 1 },
   empty: { gap: space.md, paddingVertical: space.lg },
+  card: { minHeight: minTarget, gap: space.xs, padding: space.md, backgroundColor: color.panel,
+    borderWidth: 1, borderColor: color.shared },
+  cardLabel: { color: color.shared, fontFamily: font.display, fontSize: font.secondary, letterSpacing: 2 },
 });

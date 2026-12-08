@@ -14,3 +14,13 @@ winding screens can match the light at the course right now (`src/art.ts`, `src/
 - Generated 2026-12-08 with Codex's built-in image tool from the kit's own `prompts.json` brief for
   `mountain-pass`, with only the time of day changed. Exact prompts, hashes and times: `prompts.json`.
 - Original, no vehicles, people, words or logos. Converted to WebP (quality 80) at the kit art size.
+
+## Vehicle types (driver card)
+
+`vehicles/<kind>.webp` are app-made garage-select pictures for the driver card (`src/app/profile.tsx`,
+`src/art.ts` `vehicleArt`): hatchback, sedan, coupe, wagon, suv, roadster and motorcycle.
+
+- Generated 2026-12-08 with Codex's built-in image tool on a transparent background, in the same
+  early real-time 3D arcade style as the pass art, painted in kit paper with a thin kit yellow stripe.
+- Invented designs: no real model, no logos, badges, plates, words or people. Exact prompts, hashes and
+  times: `prompts.json`. Cropped to the picture, 720 px on the longest side, WebP with alpha.

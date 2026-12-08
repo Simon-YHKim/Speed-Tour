@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import app from '../../app.json';
+import { AdSlot } from '@/ads/AdSlot';
 import { sourceLabel, summarizeCatalog } from '@/data/catalog';
 import winding from '@/data/generated/winding.json';
 import { color, font, minTarget, space } from '@/theme';
@@ -23,7 +24,7 @@ export default function Sources() {
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
         <SectionTitle>DATA</SectionTitle>
-        <Eyebrow>G14 · 기기에 저장된 자료</Eyebrow>
+        <Eyebrow>기기에 저장된 자료</Eyebrow>
         <Title>오프라인 자료·앱 정보</Title>
 
         <View style={styles.block}>
@@ -97,6 +98,7 @@ export default function Sources() {
           </View>
         </Fold>
 
+        <AdSlot placement="sources" />
         <View style={styles.actions}>
           <ActionButton label="설정으로" variant="secondary" forward={false} onPress={() => router.navigate('/settings')} />
         </View>

@@ -51,6 +51,18 @@ export default function DriveHud() {
   const signal = m.signal === 'demo' ? '모의 위치 · 신호 대기' : m.signal === 'offRoute' ? '경로 이탈' :
     m.speed === null ? '신호 대기' : 'GPS 수신';
   const remaining = m.matched && m.progress !== null && course?.km != null ? course.km * (1 - m.progress) : null;
+  const speedPanel = <View style={[s.panel, compact && { paddingVertical: space.xs }]}>
+    <Text style={s.caption}>GPS 속도 · 참고 기록</Text>
+    <Text accessibilityLiveRegion="polite" style={[s.body, { color: color.shared }]}>{signal}</Text>
+    <View accessible accessibilityLabel={m.speed === null ? '속도 미확인' : `시속 ${m.speed}킬로미터`}
+      style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.xs }}>
+      <Text maxFontSizeMultiplier={1.2} numberOfLines={1}
+        style={{ fontFamily: font.display, color: color.paper, fontSize: compact ? 56 : 78 }}>
+        {m.speed ?? '—'}
+      </Text>
+      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={s.accent}>km/h</Text>
+    </View>
+  </View>;
   return <Screen winding>
     {focus && <Awake />}
     <ScrollView contentContainerStyle={s.scroll}>
@@ -59,20 +71,15 @@ export default function DriveHud() {
         <View style={[{ gap: space.sm }, wide && { flex: 1.2 }]}>
           <Text style={s.accent}>{reverse ? 'B → A' : 'A → B'}　/　주행 중</Text>
           <Text style={s.title}>{course?.name ?? '와인딩 일지'}</Text>
+          {!wide && speedPanel}
           {course && <HudMap course={course} position={m.position} reverse={reverse} compact={compact} />}
           {m.suggestEnd && continueId !== row.session_id && <View style={s.panel}>
-            <Text accessibilityRole="alert" style={s.accent}>진출점에 도착했어요. 정차 후 일지를 저장할까요?</Text>
+            <Text accessibilityRole="alert" style={s.accent}>{"진출점에 도착했어요. 정차한 뒤 '정차·일시정지'를 누르면 저장할 수 있어요."}</Text>
             <ActionButton label="계속 기록" variant="secondary" onPress={() => setContinueId(row.session_id)} />
           </View>}
         </View>
         <View style={[{ gap: compact ? 0 : space.sm }, wide && { flex: 1 }]}>
-          <View style={[s.panel, compact && { paddingVertical: space.xs }]}>
-            <Text style={s.caption}>GPS 속도 · {signal} · 참고 기록</Text>
-            <Text accessibilityLabel={m.speed === null ? signal : `시속 ${m.speed}킬로미터`}
-              style={{ fontFamily: font.display, color: color.paper, fontSize: compact ? 56 : 78 }}>
-              {m.speed ?? '—'} <Text style={s.accent}>km/h</Text>
-            </Text>
-          </View>
+          {wide && speedPanel}
           {remaining !== null && <Fact label="진출점까지" value={`${remaining.toFixed(1)} km`} />}
           <Fact label={m.complete ? '경과시간' : '확인된 구간 합계'} value={duration(m.totals.elapsedMs)} />
           {m.progress !== null && <><Text style={s.caption}>코스 진행률　{Math.round(m.progress * 100)}%</Text>

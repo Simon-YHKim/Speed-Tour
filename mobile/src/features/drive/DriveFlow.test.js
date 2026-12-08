@@ -55,7 +55,7 @@ afterEach(async () => {
 });
 
 it('uses one native watch through portrait, landscape, tablet and remount, then retries the failed W06 save', async () => {
-  resize(390, 844);
+  resize(360, 640, 2);
   await screen(<Hud />);
   expect(button('정차·일시정지')).toBeDefined();
   const start = await getActiveSession();
@@ -65,6 +65,9 @@ it('uses one native watch through portrait, landscape, tablet and remount, then 
     latitude: 38.220203, longitude: 128.407758, speed: 0, accuracy: 4,
   } }));
   expect(root.container.queryAll(n => n.props.accessibilityLabel === '시속 0킬로미터').length).toBeGreaterThan(0);
+  const instruments = root.container.queryAll(n => n.props.accessibilityLabel === '시속 0킬로미터' || n.type.startsWith('RNSVGSvgView'));
+  expect(instruments[0].props.accessibilityLabel).toBe('시속 0킬로미터');
+  expect(instruments[0].children.map(n => n.props.maxFontSizeMultiplier)).toEqual([1.2, 1.2]);
   for (const [w,h,scale] of [[844,390,1], [1024,680,1.4]]) {
     await act(async () => resize(w,h,scale));
     expect(button('정차·일시정지')).toBeDefined();
@@ -78,10 +81,13 @@ it('uses one native watch through portrait, landscape, tablet and remount, then 
   const after = await getActiveSession();
   expect([after.session_id, after.started_utc_ms]).toEqual([start.session_id, start.started_utc_ms]);
   await act(async () => jest.advanceTimersByTime(6000));
-  expect(root.container.queryAll(n => n.props.accessibilityLabel === '신호 대기').length).toBeGreaterThan(0);
+  expect(root.container.queryAll(n => n.props.accessibilityLiveRegion === 'polite' && n.children.includes('신호 대기'))).toHaveLength(1);
   await tap('정차·일시정지');
   expect(Redirect.mock.lastCall[0].href).toBe('/drive/rest');
   await screen(<Rest />);
+  expect(button('위치·권한 확인')).toBeDefined();
+  expect(root.container.queryAll(n => n.props.accessibilityLabel?.startsWith('미확인, ') &&
+    n.props.accessibilityLabel.endsWith('초'))).toHaveLength(1);
   const checkpoint = await getActiveSession();
   db.exec("CREATE TEMP TRIGGER fail_finish BEFORE UPDATE OF status ON sessions WHEN NEW.status='completed' BEGIN SELECT RAISE(ABORT,'disk full'); END");
   await tap('종료하고 저장');

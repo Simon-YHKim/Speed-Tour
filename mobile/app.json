@@ -2,7 +2,7 @@
   "expo": {
     "name": "RallyRoadbook",
     "slug": "rallyroadbook",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "orientation": "default",
     "icon": "../_source/RallyRoadbook_v2.1/assets/platform/ios/AppIcon.appiconset/AppIcon-1024.png",
     "scheme": "rallyroadbook",
@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.speedtour.rallyroadbook",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#101722",
         "foregroundImage": "../_source/RallyRoadbook_v2.1/assets/platform/expo/adaptive-foreground.png",

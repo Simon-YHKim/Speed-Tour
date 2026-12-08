@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
+import { AdSlot } from '@/ads/AdSlot';
 import { JournalLoadError } from '@/features/journal/JournalPage';
 import { driveDate, driveDateTime, elapsedLabel, observedDistance } from '@/features/journal/JournalSummary';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
@@ -40,7 +41,8 @@ export default function Records() {
       ListEmptyComponent={
         snapshot.status === 'error' ? <JournalLoadError reload={reload} /> :
           snapshot.status === 'loading' ? <Text style={s.body}>기록을 여는 중…</Text> : <View style={styles.empty}>
-            <Text style={s.body}>아직 기록이 없어요</Text>
+            <Text style={s.name}>아직 기록이 없어요</Text>
+            <Text style={s.body}>고갯길 진입점에서 정차한 뒤 일지를 시작하면 시간과 거리가 여기에 쌓여요.</Text>
             <ActionButton label="와인딩 고르기" variant="winding" onPress={() => router.navigate('/winding')} />
           </View>
       }
@@ -69,6 +71,7 @@ function RecordsHeader({ active }: { active?: RoadSession | null }) {
         <Text style={s.accent}>와인딩</Text>
       </View>
     </View>
+    <AdSlot placement="records" />
   </View>;
 }
 

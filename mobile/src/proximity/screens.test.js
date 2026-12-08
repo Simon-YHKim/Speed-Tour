@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
+import { useKeepAwake } from 'expo-keep-awake';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { act } from 'react';
 import { AppState, Linking, StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
+import Explore from '@/app/(tabs)/explore';
 import Settings from '@/app/(tabs)/settings';
 import Guide from '@/app/guide/[id]';
 import Permissions from '@/app/permissions';
@@ -14,9 +16,13 @@ import { closeVisitAlert, ensureChannel } from '@/adapters/notifications';
 import { getWindingCourse } from '@/data/winding';
 import { hasActiveSession, readPreferences, readVisit, writeDisplay } from '@/storage/proximity';
 import { writeTracePreference } from '@/storage/tracePreference';
+import { useSaved } from '@/storage/useSaved';
+import { color } from '@/theme';
 
+jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn() }, useLocalSearchParams: jest.fn(),
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) }, useLocalSearchParams: jest.fn(),
+  useIsFocused: jest.fn(),
   useFocusEffect: effect => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ left: 0, right: 0, top: 0, bottom: 0 }) }));
@@ -30,18 +36,21 @@ jest.mock('@/adapters/geofence', () => ({ configureNearby: jest.fn(), refreshReg
 jest.mock('@/adapters/notifications', () => ({ ensureChannel: jest.fn(), closeVisitAlert: jest.fn() }));
 jest.mock('@/storage/proximity', () => ({ readPreferences: jest.fn(), writeDisplay: jest.fn(), hasActiveSession: jest.fn(), readVisit: jest.fn() }));
 jest.mock('@/storage/tracePreference', () => ({ writeTracePreference: jest.fn() }));
+jest.mock('@/storage/useSaved', () => ({ useSaved: jest.fn() }));
 
 const grant = { granted: true, canAskAgain: true, status: 'granted', android: {accuracy: 'fine'} };
 const denied = { granted: false, canAskAgain: true, status: 'denied' };
 const originalState = AppState.currentState;
 let root;
 const button = label => root.container.queryAll(n => n.props.accessibilityLabel === label && n.props.onClick)[0];
+const text = value => root.container.queryAll(n => n.children.includes(value));
 const click = label => act(async () => button(label).props.onClick());
 const render = Component => act(async () => root.render(<Component />));
 beforeEach(() => {
   jest.clearAllMocks();
   root = createRoot();
   AppState.currentState = 'active';
+  useIsFocused.mockReturnValue(true);
   useLocalSearchParams.mockReturnValue({ id: 'SS1' });
   Location.getForegroundPermissionsAsync.mockResolvedValue(grant);
   Location.hasServicesEnabledAsync.mockResolvedValue(true);
@@ -54,6 +63,7 @@ beforeEach(() => {
   readPreferences.mockResolvedValue({ near_enabled: 0, radius_m: 1000, trace_enabled: 0, private_notification: 1 });
   readVisit.mockResolvedValue({ visit_seq: 3, occupancy: 'inside', updated_at_utc_ms: 10000 });
   hasActiveSession.mockResolvedValue(false);
+  useSaved.mockReturnValue({ tripId: null });
 });
 afterEach(async () => { await act(async () => root.unmount()); AppState.currentState = originalState; jest.restoreAllMocks(); });
 
@@ -72,12 +82,23 @@ it('does not prompt on launch or resume after denial and exposes system settings
   expect(settings).toHaveBeenCalledTimes(1);
   await click('둘러보기');
   expect(router.replace).toHaveBeenCalledWith('/explore');
+  // Opened from a screen (home card, W04, settings): go back instead of stacking another tab navigator.
+  router.canGoBack.mockReturnValueOnce(true);
+  await click('둘러보기');
+  expect(router.back).toHaveBeenCalledTimes(1);
+  expect(router.replace).toHaveBeenCalledTimes(1);
 });
 it('asks for notifications before always-location, only after opting in with a radius', async () => {
   useLocalSearchParams.mockReturnValue({ radius: '3000' });
   Notifications.requestPermissionsAsync.mockResolvedValueOnce(denied).mockResolvedValueOnce(grant);
   await render(Permissions);
   expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  expect(text('위치는 이 기기 안에서만 계산하고 어디로도 보내지 않아요.')).toHaveLength(1);
+  expect(button('앱 사용 중 위치 · 허용됨').props.accessibilityState.disabled).toBe(true);
+  const hasPrimaryFill = label => button(label).children.some(node =>
+    typeof node !== 'string' && StyleSheet.flatten(node.props.style)?.backgroundColor === color.shared);
+  expect(hasPrimaryFill('근처 도착 알림 켜기')).toBe(true);
+  expect(hasPrimaryFill('둘러보기')).toBe(false);
   await click('근처 도착 알림 켜기');
   expect(ensureChannel).toHaveBeenCalledTimes(1);
   expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
@@ -87,9 +108,10 @@ it('asks for notifications before always-location, only after opting in with a r
 });
 it('keeps trace and display changes independent and routes first-time enablement to G02', async () => {
   await render(Settings);
+  expect(root.container.queryAll(node => node.props.accessibilityRole === 'switch')).toHaveLength(0);
   await click('500 m');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/permissions', params: { radius: '500' } });
-  await click('정밀 경로 보관, 꺼짐');
+  await click('정밀 궤적 보관, 꺼짐');
   expect(writeTracePreference).toHaveBeenCalledWith(true);
   await click('알림 내용 숨기기, 켜짐');
   expect(writeDisplay).toHaveBeenCalledWith('private_notification', false);
@@ -116,6 +138,23 @@ it('opens details and closes only the displayed visit', async () => {
   expect(closeVisitAlert).toHaveBeenCalledWith('SS1', 3);
   expect(router.replace).toHaveBeenCalledWith('/nearby');
 });
+it.each([
+  [{ ...denied, canAskAgain: false }, true, '기기 설정에서 위치 권한을 허용하세요.'],
+  [grant, false, '기기 위치가 꺼져 있어요.'],
+])('announces the guide location error and keeps the screen awake only while focused', async (permission, services, message) => {
+  Location.getForegroundPermissionsAsync.mockResolvedValue(permission);
+  Location.hasServicesEnabledAsync.mockResolvedValue(services);
+  useIsFocused.mockReturnValue(false);
+  await render(Guide);
+  expect(useKeepAwake).not.toHaveBeenCalled();
+  useIsFocused.mockReturnValue(true);
+  await render(Guide);
+  expect(useKeepAwake).toHaveBeenCalled();
+  expect(text(message)[0]?.props.accessibilityLiveRegion).toBe('polite');
+  expect(text('신호 대기')).toHaveLength(0);
+  expect(button('와인딩 준비로')).toBeUndefined();
+});
+
 it('waits for a real fresh fix, rotates by relative bearing, and exposes ready only on arrival', async () => {
   await render(Guide);
   expect(button('와인딩 준비로')).toBeUndefined();
@@ -131,9 +170,59 @@ it('waits for a real fresh fix, rotates by relative bearing, and exposes ready o
   expect(button('와인딩 준비로')).toBeUndefined();
   await act(async () => Location.watchHeadingAsync.mock.calls[0][0]({ accuracy: 3, trueHeading: 90, magHeading: 90 }));
   const arrow = root.container.queryAll(node => node.props.accessibilityLabel === '진입점은 동쪽')[0];
+  expect(arrow.props.maxFontSizeMultiplier).toBe(1);
   const rotation = parseFloat(StyleSheet.flatten(arrow.props.style).transform[0].rotate);
   expect(Math.min(rotation, 360 - rotation)).toBeLessThan(0.01);
   await act(async () => receive(fix(0)));
   await click('와인딩 준비로');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/ready', params: { id: 'SS1', direction: 'AB' } });
+});
+
+// About 0.5 km north-west of the Misiryeong old road entry (38.21975, 128.407737).
+const nearMisiryeong = { coords: { latitude: 38.2232, longitude: 128.4035 }, mocked: false };
+const remount = () => act(async () => { root.unmount(); root = createRoot(); });
+const label = prefix => root.container.queryAll(n => typeof n.props.accessibilityLabel === 'string'
+  && n.props.accessibilityLabel.startsWith(prefix))[0];
+
+it('shows the straight-line distance and direction to the entry, the course and a sun line on G07', async () => {
+  Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
+  await render(Venue);
+  expect(text('진입점까지 직선')).not.toHaveLength(0);
+  expect(text('533 m · 남동쪽')).not.toHaveLength(0);
+  expect(text('강원 인제·고성 · 11.8 km')).not.toHaveLength(0);
+  expect(text('SUN')).not.toHaveLength(0);
+  Location.getLastKnownPositionAsync.mockResolvedValue(null);
+  await remount();
+  await render(Venue);
+  expect(text('— · 위치 없음')).not.toHaveLength(0);
+  // Only a recent fix counts: the read asks for one no older than 10 minutes.
+  expect(Location.getLastKnownPositionAsync).toHaveBeenLastCalledWith({ maxAge: 600000 });
+  Location.hasServicesEnabledAsync.mockResolvedValue(false);
+  Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
+  await remount();
+  await render(Venue);
+  expect(text('— · 위치 없음')).not.toHaveLength(0);
+});
+
+it('says the visit time could not be read when storage fails on G07', async () => {
+  readVisit.mockRejectedValue(new Error('locked'));
+  await render(Venue);
+  expect(text('확인 불가')).not.toHaveLength(0);
+});
+
+it('offers today’s pass and, only while nearby alerts are off, a card that opens G02', async () => {
+  Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
+  await render(Explore);
+  expect(label('오늘의 고갯길, 미시령 옛길').props.accessibilityLabel).toMatch(/가까운 고갯길 · 499 m, .+/);
+  await click('알림 켜기');
+  expect(router.push).toHaveBeenCalledWith('/permissions');
+  await act(async () => label('오늘의 고갯길').props.onClick());
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]', params: { id: 'SS1' } });
+
+  readPreferences.mockResolvedValue({ near_enabled: 1, radius_m: 1000, trace_enabled: 0, private_notification: 1 });
+  Location.getLastKnownPositionAsync.mockResolvedValue(null);
+  await remount();
+  await render(Explore);
+  expect(button('알림 켜기')).toBeUndefined();
+  expect(label('오늘의 고갯길')).toBeUndefined();
 });

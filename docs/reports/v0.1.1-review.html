@@ -1,0 +1,514 @@
+<!DOCTYPE html><html lang='ko'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>RallyRoadbook v0.1.1 — 디자인 A–Z 재검토와 페르소나 시뮬레이션</title><style>
+:root{--ink:#101722;--paper:#F4F1E8;--acc:#FFE083;--bg:var(--paper);--fg:var(--ink);--mut:#4a5560;--line:#c9c4b5;--accText:#6b5200;--panel:#fffdf6}
+@media (prefers-color-scheme:dark){:root{--bg:var(--ink);--fg:var(--paper);--mut:#B6C8D1;--line:#3B4D5C;--accText:var(--acc);--panel:#17232E}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+header{padding:20px 24px 8px;border-bottom:1px solid var(--line)}h1{margin:0 0 4px;font-size:22px}h2{font-size:19px;margin:24px 0 8px}h3{font-size:16px;margin:16px 0 6px}
+.meta{color:var(--mut);font-size:14px}.banner{background:var(--acc);color:var(--ink);padding:8px 24px;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{font:inherit;font-size:15px;padding:8px 12px;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;cursor:pointer}
+nav button[aria-selected=true]{border-color:var(--accText);box-shadow:inset 0 -3px 0 var(--accText);font-weight:700}
+main{padding:8px 24px 64px;max-width:1100px}section{padding-top:8px}.js section[hidden]{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accText);padding:12px 14px;border-radius:6px}
+.card h3{margin:0 0 6px}table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{position:sticky;top:60px;background:var(--bg)}code{font-size:12.5px;word-break:break-all}small{color:var(--mut)}
+.st{display:inline-block;padding:1px 8px;border-radius:10px;border:1px solid var(--line);font-size:12.5px;white-space:nowrap}.s-fixed{background:var(--acc);color:var(--ink);border-color:var(--acc)}.s-partial{border-color:var(--accText);color:var(--accText)}.s-decide{border:2px solid var(--fg);font-weight:700}.s-open{color:var(--mut)}
+svg{max-width:100%;height:auto}svg .t{fill:var(--fg);font-size:13px}svg .small{font-size:11.5px}svg .n rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}svg .n.chg rect{stroke:var(--accText);stroke-width:3}svg .n text{fill:var(--fg);font-size:13px;text-anchor:middle}svg .n text.small{fill:var(--mut);font-size:11px}svg .ln{stroke:var(--mut);stroke-width:1.5}svg .arw{fill:var(--mut)}
+.bar-open{fill:none;stroke:var(--mut);stroke-width:1.2}.bar-done{fill:var(--accText)}
+details{border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin:8px 0;background:var(--panel)}summary{cursor:pointer;font-weight:700;min-height:32px}
+.next{border:2px solid var(--accText);padding:10px 14px;border-radius:6px;background:var(--panel)}
+:focus-visible{outline:3px solid var(--accText);outline-offset:2px}
+#memoBtn{position:fixed;right:12px;bottom:12px;z-index:20;min-height:44px;padding:8px 14px;font:inherit;border-radius:22px;border:1px solid var(--line);background:var(--acc);color:var(--ink);cursor:pointer}
+#memo{position:fixed;top:0;right:0;width:min(380px,92vw);height:100vh;background:var(--panel);border-left:1px solid var(--line);z-index:30;padding:14px;overflow:auto;transform:translateX(100%);transition:transform .2s}
+#memo.open{transform:none}#memo textarea{width:100%;min-height:70px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line)}
+#memo button{min-height:40px;font:inherit;margin:4px 4px 0 0;padding:4px 10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer}
+#memo blockquote{margin:6px 0;padding:4px 8px;border-left:3px solid var(--accText);font-size:13px}#clip{position:absolute;z-index:25;display:none;min-height:36px;padding:4px 10px;background:var(--acc);color:var(--ink);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#memo{transition:none}}
+@media print{.banner,#memoBtn,#memo,#clip,nav{display:none!important}.js section[hidden]{display:block!important}}
+</style></head><body>
+<div class='banner' role='note'>다운로드해서 브라우저로 열어야 메모·복사가 동작해요. 미리보기에서는 읽기만 됩니다.</div>
+<header><h1>RallyRoadbook v0.1.1 — 디자인 A–Z 재검토와 페르소나 시뮬레이션</h1>
+<div class='meta'>작성 2026-12-08 08:59 KST · 발행 Claude Code · 등급: M · 기준 커밋 0dafd80 → 브랜치 feat/v0.1.1</div></header>
+<nav role='tablist' aria-label='보고서 탭'>
+<button role='tab' data-t='sum'>요약</button><button role='tab' data-t='design'>디자인 재검토</button><button role='tab' data-t='persona'>페르소나</button><button role='tab' data-t='impl'>구현·검증</button><button role='tab' data-t='hist'>히스토리</button><button role='tab' data-t='todo'>할 일</button><button role='tab' data-t='dec'>결정</button></nav>
+<main>
+<section id='sum' data-title='요약' role='tabpanel'><h2>요약</h2>
+<div class='cards'>
+<div class='card' data-memo='what'><h3>무엇을</h3><p>근처 고갯길로 '유혹'하는 앱을 목적 기준으로 처음부터 끝까지 다시 봤다. 게임 레퍼런스 7개에서 '가 볼 이유'를 만드는 장치를 가져왔고, 가상 사용자 71명이 실제 화면 코드를 걸으며 막히는 곳 59건을 찾았다.</p></div>
+<div class='card' data-memo='why'><h3>왜</h3><p>첫 실행이 알림 켜는 화면을 건너뛰어, 앱의 핵심인 근처 알림이 기본 꺼짐 그대로 남았다. 알림 카드에도 갈 이유(거리·빛)가 없었다. 나중의 정식 출시에 대비해 광고·분석 자리도 미리 만들어 둔다.</p></div>
+<div class='card' data-memo='where'><h3>지금 어디까지</h3><p>v0.1.1: 20건 수정, 8건 일부 수정, 보류 29건(실기기 확인·정발 백로그 포함). 결정 대기 질문 3개. GitHub CI(PR #4) 종료코드 0 — jest 31 스위트·227 테스트, 파이썬 15 테스트, tsc·lint 통과. 릴리스 v0.1.1에서 APK를 받을 수 있다.</p></div>
+</div>
+<h2>v0.1.1에서 바뀐 흐름</h2><svg viewBox='0 0 700 230' role='img' aria-label='첫 실행과 핵심 흐름. 굵은 테두리가 v0.1.1에서 바뀐 화면'>
+<defs><marker id='ar' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0,0 L10,5 L0,10 z' class='arw'/></marker></defs>
+<text x='10' y='22' class='t small'>첫 실행</text>
+<g class='n chg'><rect x='10' y='32' width='120' height='44' rx='6'/><text x='70' y='59'>G01 시작</text></g>
+<g class='n chg'><rect x='170' y='32' width='150' height='44' rx='6'/><text x='245' y='52'>G02 위치·알림</text><text x='245' y='68' class='small'>새로 거쳐 감</text></g>
+<g class='n chg'><rect x='360' y='32' width='150' height='44' rx='6'/><text x='435' y='52'>G03 홈</text><text x='435' y='68' class='small'>오늘의 고갯길</text></g>
+<line x1='130' y1='54' x2='168' y2='54' class='ln' marker-end='url(#ar)'/><line x1='320' y1='54' x2='358' y2='54' class='ln' marker-end='url(#ar)'/>
+<text x='10' y='118' class='t small'>유혹 → 주행 → 일지</text>
+<g class='n chg'><rect x='10' y='128' width='120' height='54' rx='6'/><text x='70' y='150'>G07 근처 알림</text><text x='70' y='168' class='small'>거리·해·그림</text></g>
+<g class='n chg'><rect x='150' y='128' width='120' height='54' rx='6'/><text x='210' y='150'>W01·W03</text><text x='210' y='168' class='small'>수집·해 한 줄</text></g>
+<g class='n chg'><rect x='290' y='128' width='120' height='54' rx='6'/><text x='350' y='150'>W04 준비</text><text x='350' y='168' class='small'>화면 유지 안내</text></g>
+<g class='n chg'><rect x='430' y='128' width='120' height='54' rx='6'/><text x='490' y='150'>W05 주행</text><text x='490' y='168' class='small'>속도 위로</text></g>
+<g class='n'><rect x='570' y='128' width='120' height='54' rx='6'/><text x='630' y='150'>W07·W08</text><text x='630' y='168' class='small'>'도착'·미확인 설명</text></g>
+<line x1='130' y1='155' x2='148' y2='155' class='ln' marker-end='url(#ar)'/><line x1='270' y1='155' x2='288' y2='155' class='ln' marker-end='url(#ar)'/>
+<line x1='410' y1='155' x2='428' y2='155' class='ln' marker-end='url(#ar)'/><line x1='550' y1='155' x2='568' y2='155' class='ln' marker-end='url(#ar)'/>
+<text x='10' y='215' class='t small'>굵은 테두리 = v0.1.1에서 바뀐 화면. 광고는 이 흐름의 어느 화면에도 없다(기록함·일지·자료 출처만).</text>
+</svg>
+<h2>가장 큰 변화 5가지</h2><ol>
+<li><b>첫 실행</b>: '시작하기' → 위치·알림 화면 → 홈. 알림이 꺼져 있으면 홈에 '알림 켜기' 카드.</li>
+<li><b>홈 '오늘의 고갯길'</b>: 목적지나 25 km 안 가장 가까운 코스, 그 진입점의 일몰·골든아워 한 줄(기기 안 계산, 네트워크 없음).</li>
+<li><b>근처 알림 카드(G07)</b>: 진입점까지 직선거리·방향, 지역·길이, 해 한 줄, 지금 빛에 맞춘 그림(새벽·낮·노을·밤).</li>
+<li><b>수집</b>: 와인딩 목록에 '일지 가능 50곳 중 N곳' — 방문만 센다, 속도·시간은 보상하지 않는다.</li>
+<li><b>광고·분석</b>: AdMob·GA4·Clarity 연결 자리만 만들었다. 이 빌드는 수집 0건, 광고 0건.</li></ol>
+<h2>실기기 주행 전에 알아 둘 것</h2><ul>
+<li>주행 중에는 <b>앱을 앞에 두고 화면을 켠 채</b> 거치한다. 다른 앱(내비)을 앞에 띄우거나 화면을 끄면 그 시간은 '미확인'으로 남는다(Q-261208-05).</li>
+<li>근처 알림 내용은 기본 '숨김'이라 알림에 코스 이름이 안 나온다. 설정 '알림 내용 숨기기'를 끄면 보인다(Q-261208-04).</li>
+<li>v0.1.0 위에 그대로 덮어 설치된다(같은 서명, versionCode 2).</li></ul>
+<h2>결정이 필요한 것 3개</h2><p>결정 탭: 백업 허용(Q-261208-03), 알림 내용 기본값(Q-261208-04), 화면 꺼짐 중 기록(Q-261208-05). 이월 1건(Q-261208-02).</p>
+</section>
+<section id='design' data-title='디자인 재검토' role='tabpanel'><h2>디자인 A–Z 재검토</h2>
+<h2>기준</h2><ul data-memo='basis'>
+<li>앱의 목적: <b>이동 중 근처 고갯길로 드라이브를 떠나게 '유혹'</b>하는 개인용 Android 앱. 디자인 원본은 키트 v2.1.</li>
+<li>게임은 <b>장르 관습</b>(발견·수집·시간대·브리핑·최소 안내)만 가져온다. 게임의 이름·그림·음악·레벨은 쓰지 않는다.</li>
+<li>안전 규칙이 우선: 공도에서 랩·순위·속도·시간 보상 없음, 가짜 속도·위치 없음, 운전 중 조작 최소, 알림 탭만으로 기록 시작 없음.</li></ul>
+<h2>게임 레퍼런스 → 적용</h2>
+<table><thead><tr><th>게임</th><th>관습</th><th>RallyRoadbook 적용</th><th>상태</th><th>안전 장치</th></tr></thead><tbody><tr><td><b>Forza Horizon 시리즈</b></td><td>지도에서 달린 도로 비율(도로 발견)과 숨은 차량 소문(헛간 찾기)으로 &#x27;가 볼 이유&#x27;를 만든다.</td><td>W01 &#x27;일지 가능 50곳 중 N곳&#x27; 수집 줄과 코스별 &#x27;일지 있음&#x27; 표시.</td><td>구현</td><td><small>방문 사실만 센다. 속도·시간은 보상하지 않는다.</small></td></tr>
+<tr><td><b>그란 투리스모 7</b></td><td>카페 메뉴북이 &#x27;오늘 할 것&#x27;을 한 장으로 정해 주고, 스케이프스가 실제 장소의 빛을 보여 준다.</td><td>G03 &#x27;오늘의 고갯길&#x27;(목적지 또는 25 km 안 가장 가까운 코스)과 그 진입점의 해 한 줄.</td><td>구현</td><td><small>오늘의 코스는 거리만으로 고른다. 순위 없음.</small></td></tr>
+<tr><td><b>이니셜 D 아케이드 스테이지</b></td><td>코스 선택에서 방향(상행·하행)과 시간대(낮·밤)를 함께 보여 준다. 키트 W01·W02도 이 문법을 따른다.</td><td>와인딩 그림이 그 코스의 지금 빛(새벽·낮·노을·밤)으로 바뀐다. 시간대 그림 3장 추가.</td><td>구현</td><td><small>시간대는 실제 태양 고도로만 정한다(꾸밈 없음).</small></td></tr>
+<tr><td><b>DiRT Rally·EA WRC</b></td><td>출발 전 스테이지 브리핑에서 길이·노면·시간대·날씨를 한 화면에 준다.</td><td>W03 브리핑에 해 한 줄과 공도 안전 한 줄. 날씨는 네트워크가 필요해 제외.</td><td>구현(일부)</td><td><small>랩·순위 없이 &#x27;도착&#x27;만.</small></td></tr>
+<tr><td><b>Pokémon GO</b></td><td>가까이 있는 것을 알림으로 끌어내고 도감으로 모으게 한다.</td><td>G07 근처 알림 카드에 직선거리·방향·길이·해를 넣어 &#x27;갈 이유&#x27;를 준다. 알림 탭만으로는 기록을 시작하지 않는다.</td><td>구현</td><td><small>운전 중 조작 최소 규칙 유지.</small></td></tr>
+<tr><td><b>Ghost of Tsushima</b></td><td>&#x27;인도하는 바람&#x27; — 미니맵 대신 방향만 보여 주는 최소 안내.</td><td>G08은 화살표와 직선거리만(1차 결정). 화면 유지·이유 문구·낭독을 보강.</td><td>유지·보강</td><td><small>외부 길안내 없음.</small></td></tr>
+<tr><td><b>Euro Truck Simulator 2</b></td><td>달린 도로가 지도에 칠해지고 새 도시를 발견한다.</td><td>제안: 일지가 있는 코스를 G04 지도에 다른 선으로 칠하기(다음 버전).</td><td>제안</td><td><small>방문 표시만.</small></td></tr></tbody></table>
+<h2>화면별 A–Z</h2>
+<table><thead><tr><th>화면</th><th>보인 문제</th><th>v0.1.1 처리</th><th>상태</th></tr></thead><tbody><tr data-memo='s-G01'><td><b>G01 시작</b></td><td>&#x27;시작하기&#x27; 뒤 바로 홈으로 가서 알림을 켤 기회가 없었다.</td><td>저장 후 G02로 간다(키트 G01→G02).</td><td>구현</td></tr>
+<tr data-memo='s-G02'><td><b>G02 위치·알림</b></td><td>주 버튼이 &#x27;둘러보기&#x27;였고 위치를 어디로 보내는지 말이 없었다.</td><td>&#x27;근처 도착 알림 켜기&#x27;가 주 버튼, 기기 안 계산 안내.</td><td>구현</td></tr>
+<tr data-memo='s-G03'><td><b>G03 홈</b></td><td>서킷 카드(2차)와 와인딩 카드만 있어 &#x27;오늘 갈 곳&#x27;이 없었다. 200%에서 잘림.</td><td>오늘의 고갯길, 알림 켜기 카드, 시간대 그림, 스크롤.</td><td>구현</td></tr>
+<tr data-memo='s-G04'><td><b>G04 주변 지도</b></td><td>위치 요청 전부터 &#x27;신호 대기&#x27;가 떴다.</td><td>요청 전 안내 문구로 교체.</td><td>구현</td></tr>
+<tr data-memo='s-G05'><td><b>G05 검색</b></td><td>&#x27;프리뷰&#x27;와 &#x27;자료만 보기&#x27;가 섞였다. GT·F1 비활성 필터.</td><td>용어 통일. 필터 정리는 정발 백로그.</td><td>일부</td></tr>
+<tr data-memo='s-G06'><td><b>G06 저장한 코스</b></td><td>&#x27;목적지 길안내&#x27; 명칭이 실제(화살표)보다 크다.</td><td>정발 때 명칭 정리 제안.</td><td>제안</td></tr>
+<tr data-memo='s-G07'><td><b>G07 근처 알림</b></td><td>갈 이유(거리·길이·빛)가 없었다. 행동 6개.</td><td>직선거리·방향, 지역·길이, 해 한 줄, 빛에 맞춘 그림, 보조 행동 한 줄.</td><td>구현</td></tr>
+<tr data-memo='s-G08'><td><b>G08 진입점 안내</b></td><td>화면이 꺼지면 화살표가 멈췄다. 이유 미표시.</td><td>포커스 동안 화면 유지, 이유 문구, 낭독.</td><td>구현</td></tr>
+<tr data-memo='s-G11'><td><b>G11 기록</b></td><td>빈 화면이 &#x27;아직 기록이 없어요&#x27; 한 줄.</td><td>기록이 생기는 방법을 한 줄로.</td><td>구현</td></tr>
+<tr data-memo='s-G12'><td><b>G12 설정</b></td><td>&#x27;정밀 경로&#x27;·&#x27;정밀 궤적&#x27; 혼용, &#x27;감시&#x27; 용어.</td><td>&#x27;정밀 궤적 보관&#x27;, &#x27;알림 대상&#x27;. 광고·통계 동의 칸(플래그 켤 때만).</td><td>구현</td></tr>
+<tr data-memo='s-G13'><td><b>G13 복구</b></td><td>용어가 많고 단계가 길다.</td><td>다음 버전 후보(실기기 주행 후).</td><td>제안</td></tr>
+<tr data-memo='s-G14'><td><b>G14 자료 출처</b></td><td>화면에 &#x27;G14&#x27; 코드가 보였다. 개인정보처리방침 없음.</td><td>코드 제거. 방침은 정발 백로그.</td><td>일부</td></tr>
+<tr data-memo='s-W01'><td><b>W01 와인딩 목록</b></td><td>모은 것이 안 보였다.</td><td>&#x27;일지 가능 50곳 중 N곳&#x27;, &#x27;일지 있음&#x27; 표시.</td><td>구현</td></tr>
+<tr data-memo='s-W02'><td><b>W02 방향</b></td><td>&#x27;A → B&#x27; 기호만 있고 낭독이 없었다.</td><td>낭독 문구와 &#x27;A = 진입점 · B = 진출점&#x27; 범례.</td><td>구현</td></tr>
+<tr data-memo='s-W03'><td><b>W03 브리핑</b></td><td>시간대·안전 정보가 없었다.</td><td>해 한 줄, 공도 안전 한 줄, 범례.</td><td>구현</td></tr>
+<tr data-memo='s-W04'><td><b>W04 준비</b></td><td>화면을 끄면 기록이 끊긴다는 말이 없었다.</td><td>화면 유지 안내, 안전 한 줄, 해 한 줄, 빛에 맞춘 그림.</td><td>구현</td></tr>
+<tr data-memo='s-W05'><td><b>W05 주행 HUD</b></td><td>200%에서 속도가 밀리고 신호 상태가 작은 회색 글자였다.</td><td>속도 위로, 숫자·단위 한 줄, 신호 줄·낭독.</td><td>구현</td></tr>
+<tr data-memo='s-W06'><td><b>W06 일시정지</b></td><td>&#x27;신호 확인&#x27;이 복구 화면으로 갔다. MM:SS 낭독 없음.</td><td>&#x27;위치·권한 확인&#x27;, 분·초 낭독.</td><td>구현</td></tr>
+<tr data-memo='s-W07'><td><b>W07 결과</b></td><td>&#x27;완주&#x27;가 기록 경쟁처럼 읽혔다. &#x27;미확인&#x27; 설명 없음.</td><td>&#x27;도착&#x27;과 미확인 설명 한 줄.</td><td>구현</td></tr>
+<tr data-memo='s-W08'><td><b>W08 일지</b></td><td>&#x27;미확인&#x27; 설명 없음.</td><td>설명 한 줄.</td><td>구현</td></tr></tbody></table>
+<details><summary>새 그림 3장(시간대)</summary><p>키트의 mountain-pass 그림은 노을 한 장뿐이다. 키트 <code>prompts.json</code>의 같은 지시문에서 시간대만 바꿔 Codex image_gen으로 새벽·낮·밤 3장을 만들었다(<code>mobile/assets/art/</code>, 출처·해시는 같은 폴더 <code>prompts.json</code>). 사람·차·글자·로고 없음. 노을은 키트 원본을 그대로 쓴다.</p>
+<p>빛 선택: 새벽(−6°~일출)·아침 골든아워(+6°까지) = 새벽 그림 / 낮(+6° 위) = 낮 그림 / 저녁 골든아워·박명 = 키트 노을 / 밤(−6° 아래) = 밤 그림.</p></details>
+<details><summary>다음 버전 제안(구현 안 함)</summary><ul>
+<li>일지가 있는 코스를 G04 지도에 다른 선으로 칠하기(Euro Truck Simulator 2의 지도 칠하기).</li>
+<li>자료가 부족한 코스(G14 '자료가 부족한 코스')를 '확인해 볼 길'로 소개(Forza Horizon의 소문 카드). 방문은 안전 규칙 안에서만.</li>
+<li>일지에 그날의 빛(일몰까지 남은 시간)을 함께 남기기. 사진 기능은 범위 밖.</li></ul></details>
+</section>
+<section id='persona' data-title='페르소나' role='tabpanel'><h2>페르소나 시뮬레이션</h2>
+<p>근거 줄 번호는 모두 기준 커밋 <code>0dafd80</code>(v0.1.0 직후)의 코드다. 가상 사용자 71명이 첫 실행(G01→G02/G03)과 핵심 흐름(G07→W01~W08→G11)을 걸었다.</p>
+<h2>표본</h2><table><thead><tr><th>축(에이전트)</th><th>인원</th><th>교차한 다른 축</th><th>코너 케이스 예</th></tr></thead><tbody>
+<tr><td>직업·주행 맥락</td><td>22</td><td>연령 22~66 · 기기 등급 · 권한 상태</td><td>새벽 귀가 교대 근무자 · 주행 중 강제 종료 · 재부팅</td></tr>
+<tr><td>소득·문화·정발</td><td>23</td><td>KR·US·JP·EU·SEA·MENA·LATAM · 데이터 요금</td><td>선불 로밍 · RTL(아랍어) · 상표 민감</td></tr>
+<tr><td>연령·접근성</td><td>26</td><td>10대~90대 · 저시력·색각·TalkBack · 글자 200%</td><td>90대 저시력 · 장갑 낀 라이더 · TalkBack 동승자</td></tr></tbody></table>
+<h2>심각도별 처리</h2><svg viewBox='0 0 520 150' role='img' aria-label='심각도별 발견 수와 v0.1.1 처리 결과'><text x='0' y='27' class='t'>P0 진행 불가</text><rect x='90' y='12' width='61.7' height='20' class='bar-open'/><rect x='90' y='12' width='24.7' height='20' class='bar-done'/><text x='157.7' y='27' class='t'>2/5</text><text x='0' y='59' class='t'>P1 이탈</text><rect x='90' y='44' width='74.0' height='20' class='bar-open'/><rect x='90' y='44' width='49.3' height='20' class='bar-done'/><text x='170.0' y='59' class='t'>4/6</text><text x='0' y='91' class='t'>P2 불신</text><rect x='90' y='76' width='370.0' height='20' class='bar-open'/><rect x='90' y='76' width='148.0' height='20' class='bar-done'/><text x='466.0' y='91' class='t'>12/30</text><text x='0' y='123' class='t'>P3 혼란</text><rect x='90' y='108' width='222.0' height='20' class='bar-open'/><rect x='90' y='108' width='123.3' height='20' class='bar-done'/><text x='318.0' y='123' class='t'>10/18</text><text x='90' y='146' class='t small'>채운 부분 = v0.1.1에서 수정·일부 수정 · 빈 부분 = 보류·결정 필요</text></svg>
+<p>우선순위 = 심각도 가중(진행 불가 4 · 이탈 3 · 불신 2 · 혼란 1) × 영향 인원/71. 영향 인원 합 360 중 184가 v0.1.1에서 수정 또는 일부 수정된 항목에 속한다.</p>
+<h2>발견 59건</h2>
+<table><thead><tr><th>#</th><th>심각도</th><th>영향</th><th>내용 · 근거</th><th>v0.1.1</th></tr></thead><tbody>
+<tr data-memo='f1'><td>1</td><td><b>P0</b> BLOCKER<br><small>진행 불가</small></td><td>23/71<br><small>소득·문화·정발 23/23</small></td><td>[정발] 앱 안 어디에도 개인정보처리방침 항목·링크가 없다. 백그라운드 위치를 쓰는 앱이라 스토어 심사에서 막힌다.<br><code>src/app/sources.tsx:30</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그. 개인용 사이드로드에는 영향 없음.</small></td></tr>
+<tr data-memo='f2'><td>2</td><td><b>P0</b> BLOCKER<br><small>진행 불가</small></td><td>19/71<br><small>직업·주행 맥락 8/22 · 소득·문화·정발 4/23 · 연령·접근성 7/26</small></td><td>첫 실행이 G01→G03으로 바로 가서 G02(위치·알림)를 건너뛴다. 근처 알림은 기본 꺼짐(near_enabled DEFAULT 0)이라, 앱의 핵심인 &#x27;근처 고갯길 유혹&#x27;이 한 번도 켜지지 않는다.<br><code>src/app/index.tsx:41 · src/app/(tabs)/explore.tsx:43 · src/data/generated/migrations.json:1</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>G01 &#x27;시작하기&#x27; → G02. G03에 알림이 꺼져 있을 때만 &#x27;알림 켜기&#x27; 카드.</small></td></tr>
+<tr data-memo='f3'><td>3</td><td><b>P0</b> BLOCKER<br><small>진행 불가</small></td><td>16/71<br><small>소득·문화·정발 16/23</small></td><td>[정발] i18n 계층 없이 모든 문구가 한국어 하드코딩. 알림 제목은 한국어 조사 로직에 묶여 있다.<br><code>src/app/(tabs)/_layout.tsx:21 · src/format/particle.ts:6</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+<tr data-memo='f4'><td>4</td><td><b>P0</b> BLOCKER<br><small>진행 불가</small></td><td>13/71<br><small>소득·문화·정발 13/23</small></td><td>[정발] 카탈로그가 국내 35곳·일본 19곳뿐이고 반경 25 km 고정. 해외 사용자는 근처 목록이 늘 비어 있다.<br><code>src/geo/nearby.ts:15</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그(데이터 범위는 CLASSIFICATION.md 결정 사항).</small></td></tr>
+<tr data-memo='f5'><td>5</td><td><b>P0</b> BLOCKER<br><small>진행 불가</small></td><td>12/71<br><small>소득·문화·정발 12/23</small></td><td>[정발] 광고·분석 동의(CMP)와 철회 화면이 없다.<br><code>src/app/(tabs)/settings.tsx:15</code></td><td><span class='st s-partial'>일부 수정</span><br><small>동의 저장소(기본 꺼짐)와 설정의 동의 칸을 만들었다. SDK 플래그가 켜질 때만 보인다. UMP는 활성화 단계에서.</small></td></tr>
+<tr data-memo='f6'><td>6</td><td><b>P1</b> DROPOUT<br><small>이탈</small></td><td>23/71<br><small>소득·문화·정발 23/23</small></td><td>[정발] 주행·안내·알림 화면에서 광고를 막는 공통 장치가 없다.<br><code>src/app/drive/index.tsx:55</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>광고는 배너만, 기록함·일지 상세·자료 출처 3곳에만(src/ads/policy.ts).</small></td></tr>
+<tr data-memo='f7'><td>7</td><td><b>P1</b> DROPOUT<br><small>이탈</small></td><td>7/71<br><small>직업·주행 맥락 7/22</small></td><td>알림 내용 숨김이 기본값이라 알림이 &#x27;랠리 로드북 / 앱에서 근처 코스를 확인하세요&#x27;로만 와서 유혹이 안 된다.<br><code>src/adapters/notifications.ts:50</code></td><td><span class='st s-decide'>결정 필요</span><br><small>Q-261208-04. 기본값은 키트 스키마(DEFAULT 1)라 바꾸려면 결정이 필요하다.</small></td></tr>
+<tr data-memo='f8'><td>8</td><td><b>P1</b> DROPOUT<br><small>이탈</small></td><td>6/71<br><small>직업·주행 맥락 6/22</small></td><td>앱이 백그라운드로 가거나 화면이 꺼지면 GPS 구독을 끊고 그 시간을 &#x27;미확인&#x27;으로 처리한다. 포그라운드 서비스가 없다.<br><code>src/features/drive/controller.ts:135</code></td><td><span class='st s-partial'>일부 수정</span><br><small>W04에 &#x27;화면을 끄거나 다른 앱을 열면 미확인으로 남아요&#x27; 안내. 포그라운드 서비스는 Q-261208-05.</small></td></tr>
+<tr data-memo='f9'><td>9</td><td><b>P1</b> DROPOUT<br><small>이탈</small></td><td>6/71<br><small>직업·주행 맥락 6/22</small></td><td>G07 유혹 카드에 갈 이유가 없다: 진입점 이름과 &#x27;마지막 확인&#x27; 시각뿐이고, 그림은 모든 코스가 같은 노을 한 장.<br><code>src/app/venue/[id].tsx:62 · src/kit.ts:11</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>직선거리·방향, 지역·길이, 일몰·골든아워 한 줄, 지금 빛에 맞춘 그림.</small></td></tr>
+<tr data-memo='f10'><td>10</td><td><b>P1</b> DROPOUT<br><small>이탈</small></td><td>5/71<br><small>연령·접근성 5/26</small></td><td>세로 HUD에서 속도가 미니맵 아래에 있고 78sp에 배율 상한이 없어, 글자 200%에서 속도가 화면 밖으로 밀린다.<br><code>src/app/drive/index.tsx:56 · src/app/drive/index.tsx:72</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>속도를 미니맵 위로, 배율 상한 1.2, 숫자·단위 한 줄.</small></td></tr>
+<tr data-memo='f11'><td>11</td><td><b>P1</b> DROPOUT<br><small>이탈</small></td><td>5/71<br><small>소득·문화·정발 5/23</small></td><td>[정발] 검색이 한국어 표기만 비교해서 &#x27;秋名&#x27;·&#x27;Akina&#x27;로는 찾을 수 없다.<br><code>src/search/winding.ts:58</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+<tr data-memo='f12'><td>12</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>10/71<br><small>직업·주행 맥락 4/22 · 연령·접근성 6/26</small></td><td>G08 진입점 안내: 나침반 방향에 의존하고, HUD와 달리 화면 꺼짐 방지가 없으며, 74sp 화살표가 200%에서 잘리고, 권한 거부·위치 꺼짐에도 &#x27;신호 대기&#x27;만 보이고, &#x27;도착 후보&#x27;가 낭독되지 않는다.<br><code>src/app/guide/[id].tsx:20 · src/app/drive/index.tsx:55</code></td><td><span class='st s-partial'>일부 수정</span><br><small>화면 유지(포커스 동안), 이유 메시지, 화살표 배율 고정, live region. 나침반 의존은 그대로(실기기 확인 후).</small></td></tr>
+<tr data-memo='f13'><td>13</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>8/71<br><small>소득·문화·정발 8/23</small></td><td>[개인용] 화면은 &#x27;기기 안에 저장&#x27;이라 말하지만 app.json에 allowBackup 지정이 없어(기본 true) 기록 DB가 Google 백업으로 나갈 수 있다.<br><code>src/app/(tabs)/records.tsx:58</code></td><td><span class='st s-decide'>결정 필요</span><br><small>Q-261208-03.</small></td></tr>
+<tr data-memo='f14'><td>14</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>8/71<br><small>소득·문화·정발 8/23</small></td><td>[정발] 정밀 궤적 지도와 현재 위치 기준 방위·거리가 화면 캡처·공유로 위치를 드러낼 수 있다는 안내가 없다.<br><code>src/features/journal/JournalTrace.tsx:83</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+<tr data-memo='f15'><td>15</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>7/71<br><small>연령·접근성 7/26</small></td><td>사용 불가 상태를 글자색(대비 1.53:1)으로만 구분하고 문구는 그대로다.<br><code>src/ui/CatalogOption.tsx:31</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>비활성일 때 이유 문구(&#x27;· 허용됨&#x27;, &#x27;· 방문 중에만&#x27; 등).</small></td></tr>
+<tr data-memo='f16'><td>16</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>7/71<br><small>소득·문화·정발 7/23</small></td><td>&#x27;앱 사용 중 위치 허용&#x27; 앞에 이유가 없고, 위치가 기기 밖으로 나가지 않는다는 말이 없다.<br><code>src/app/permissions.tsx:28</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>G02에 &#x27;위치는 이 기기 안에서만 계산하고 어디로도 보내지 않아요.&#x27;</small></td></tr>
+<tr data-memo='f17'><td>17</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>7/71<br><small>소득·문화·정발 7/23</small></td><td>&#x27;정밀 궤적 보관&#x27; 스위치에 무엇을 어디에 얼마나 저장하는지 설명이 없다.<br><code>src/app/winding/[id]/ready.tsx:104</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f18'><td>18</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>6/71<br><small>소득·문화·정발 6/23</small></td><td>[정발] 고개 반경 진입·이탈 기록이 쌓이는데 지우는 수단이 없다.<br><code>src/storage/proximity.ts:121</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+<tr data-memo='f19'><td>19</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>6/71<br><small>소득·문화·정발 6/23</small></td><td>[정발] &#x27;인터넷 연결 없이도 쓸 수 있어요&#x27; 약속이 광고·분석 SDK를 넣으면 깨진다.<br><code>src/app/sources.tsx:39</code></td><td><span class='st s-partial'>일부 수정</span><br><small>docs/MONETIZATION.md에 활성화 시 문구·데이터 보안 확인 항목으로 남겼다.</small></td></tr>
+<tr data-memo='f20'><td>20</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>6/71<br><small>소득·문화·정발 6/23</small></td><td>[정발] HUD의 큰 속도와 카탈로그의 &#x27;Battle Stage&#x27; 표기가 공도 경쟁을 부추기는 앱으로 읽힐 수 있다.<br><code>src/app/drive/index.tsx:70</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그(표기 정리).</small></td></tr>
+<tr data-memo='f21'><td>21</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>6/71<br><small>연령·접근성 6/26</small></td><td>선택 버튼 테두리가 hairline 두께에 대비 2.06:1이라 버튼 경계가 안 보인다.<br><code>src/ui/CatalogOption.tsx:27</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>1 dp 테두리, disabled 색.</small></td></tr>
+<tr data-memo='f22'><td>22</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>6/71<br><small>연령·접근성 6/26</small></td><td>&#x27;신호 대기&#x27;·&#x27;경로 이탈&#x27;이 14sp 회색 캡션 중간에만 있고 live region이 아니다.<br><code>src/app/drive/index.tsx:70</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>신호 상태를 별도 줄·live region으로.</small></td></tr>
+<tr data-memo='f23'><td>23</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>6/71<br><small>연령·접근성 6/26</small></td><td>A/B 표시가 SVG 12px라 글자 배율을 따르지 않는다.<br><code>src/winding/CourseMap.tsx:66</code></td><td><span class='st s-partial'>일부 수정</span><br><small>W02·W03에 &#x27;A = 진입점 · B = 진출점&#x27; 범례와 낭독 문구. SVG 글자는 그대로.</small></td></tr>
+<tr data-memo='f24'><td>24</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>5/71<br><small>연령·접근성 5/26</small></td><td>G02의 노란 주 버튼이 화면을 떠나는 &#x27;둘러보기&#x27;이고, 권한을 켜는 동작은 작은 옵션이다.<br><code>src/app/permissions.tsx:19</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>&#x27;근처 도착 알림 켜기&#x27;가 주 버튼, &#x27;둘러보기&#x27;는 보조.</small></td></tr>
+<tr data-memo='f25'><td>25</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>5/71<br><small>연령·접근성 5/26</small></td><td>앱 안 근접 배너가 8초 뒤 저절로 사라진다.<br><code>src/proximity/NearbyRuntime.tsx:28</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f26'><td>26</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>5/71<br><small>연령·접근성 5/26</small></td><td>내 차 위치 점이 지름 10이고 같은 주황 경로선 위에 있다(대비 1.83:1).<br><code>src/features/drive/HudMap.tsx:48</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f27'><td>27</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>5/71<br><small>연령·접근성 5/26</small></td><td>한 줄에 &#x27;코스 열기 / 목적지 지정 / 저장&#x27; 세 버튼이 4dp 간격으로 붙어 있다.<br><code>src/ui/CatalogCourseRow.tsx:58</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f28'><td>28</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>5/71<br><small>연령·접근성 5/26</small></td><td>상태 문구에 &#x27;감시 등록 N곳&#x27;처럼 &#x27;감시&#x27;라는 말이 나온다.<br><code>src/adapters/geofence.ts:186</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>&#x27;알림 대상 N곳&#x27;, &#x27;알림 상태를 확인하지 못했어요&#x27;.</small></td></tr>
+<tr data-memo='f29'><td>29</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>4/71<br><small>연령·접근성 4/26</small></td><td>G03에 스크롤이 없고, 모드 카드 글자가 하단 absolute라 200%에서 제목이 잘린다.<br><code>src/app/(tabs)/explore.tsx:51 · src/ui/ModeCard.tsx:81</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>G03 스크롤, 카드 제목 배율 상한 1.2.</small></td></tr>
+<tr data-memo='f30'><td>30</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>4/71<br><small>직업·주행 맥락 4/22</small></td><td>정확도 15 m 이하만 좋은 위치로 인정해서, 계곡의 16~30 m 수신도 &#x27;신호 대기&#x27;로 보인다.<br><code>src/domain/drive/index.ts:34</code></td><td><span class='st s-open'>보류</span><br><small>실기기 주행에서 수치를 본 뒤 정한다.</small></td></tr>
+<tr data-memo='f31'><td>31</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>4/71<br><small>직업·주행 맥락 4/22</small></td><td>공도 A→B에서 경과시간·진행률이 실시간으로 보이고 결과가 &#x27;완주&#x27;라 기록 경쟁처럼 읽힌다.<br><code>src/app/drive/index.tsx:77</code></td><td><span class='st s-partial'>일부 수정</span><br><small>&#x27;완주&#x27; → &#x27;도착&#x27;. 경과시간 표시는 키트 명세대로 유지.</small></td></tr>
+<tr data-memo='f32'><td>32</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>4/71<br><small>소득·문화·정발 4/23</small></td><td>[정발] 속도 단위가 km/h 고정이고 표시 서체가 mph 글자를 지원하지 않는다.<br><code>src/app/drive/index.tsx:73</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+<tr data-memo='f33'><td>33</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>4/71<br><small>소득·문화·정발 4/23</small></td><td>[정발] 주행 중 궤적 동의를 끄면 이미 저장한 샘플이 남는다.<br><code>src/features/journal/JournalTrace.tsx:26</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+<tr data-memo='f34'><td>34</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>3/71<br><small>소득·문화·정발 3/23</small></td><td>[정발] &#x27;그란 투리스모 · 미지원&#x27;, &#x27;F1 · 미지원&#x27; 비활성 필터가 제휴처럼 읽힌다.<br><code>src/app/search.tsx:67</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그(상표).</small></td></tr>
+<tr data-memo='f35'><td>35</td><td><b>P2</b> DROPOUT<br><small>불신</small></td><td>3/71<br><small>직업·주행 맥락 3/22</small></td><td>코스별 알림 끄기 UI가 없다(venue_preference.muted를 읽기만 한다).<br><code>src/storage/proximity.ts:35</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f36'><td>36</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>3/71<br><small>직업·주행 맥락 3/22</small></td><td>백그라운드 위치를 거부해 &#x27;앱이 켜져 있을 때만&#x27; 모드인데 반경 칩은 켜진 것처럼 보인다.<br><code>src/app/(tabs)/settings.tsx:36</code></td><td><span class='st s-partial'>일부 수정</span><br><small>상태 문구에 &#x27;앱을 닫으면 알림 꺼짐&#x27;. 칩 표시는 그대로.</small></td></tr>
+<tr data-memo='f37'><td>37</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>3/71<br><small>직업·주행 맥락 3/22</small></td><td>&#x27;정차·일시정지&#x27;는 움직이는 중에도 눌리고, 그동안을 &#x27;정차&#x27;로 센다.<br><code>src/domain/drive/index.ts:83</code></td><td><span class='st s-open'>보류</span><br><small>실기기 주행 후 판단.</small></td></tr>
+<tr data-memo='f38'><td>38</td><td><b>P2</b> DROPOUT<br><small>불신</small></td><td>3/71<br><small>직업·주행 맥락 3/22</small></td><td>강제 종료·재부팅 뒤 복구까지 2~3번 누르고 용어가 많은 문장을 읽어야 한다.<br><code>src/app/recovery.tsx:57</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f39'><td>39</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>3/71<br><small>직업·주행 맥락 3/22</small></td><td>도착 판정에 코스 90% 연속 관측이 필요해, 터널이 길면 끝까지 달려도 도착이 안 된다.<br><code>src/domain/drive/index.ts:130</code></td><td><span class='st s-open'>보류</span><br><small>실기기 주행 후 판단.</small></td></tr>
+<tr data-memo='f40'><td>40</td><td><b>P2</b> DISTRUST<br><small>불신</small></td><td>2/71<br><small>직업·주행 맥락 2/22</small></td><td>시간대 제한 없이 소리 나는 알림이 온다(방해 금지 시간 없음).<br><code>src/adapters/notifications.ts:13</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f41'><td>41</td><td><b>P2</b> DROPOUT<br><small>불신</small></td><td>2/71<br><small>직업·주행 맥락 2/22</small></td><td>이전 일지가 열린 채 W04 &#x27;일지 시작&#x27;을 누르면 이전 코스의 복구로 간다.<br><code>src/storage/sessions.ts:35</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f42'><td>42</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>8/71<br><small>직업·주행 맥락 4/22 · 연령·접근성 4/26</small></td><td>&#x27;미확인&#x27; 시간에 설명이 없다.<br><code>src/app/drive/rest.tsx:49</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>결과·일지에 &#x27;미확인 = 위치 신호가 끊겨 이동·정차를 알 수 없던 시간이에요.&#x27;</small></td></tr>
+<tr data-memo='f43'><td>43</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>8/71<br><small>직업·주행 맥락 3/22 · 연령·접근성 5/26</small></td><td>방향 선택지가 &#x27;A → B&#x27; 기호뿐이고 낭독 문구가 없다.<br><code>src/app/winding/[id]/index.tsx:30</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>낭독 &#x27;A 진입에서 B 진출&#x27;과 범례.</small></td></tr>
+<tr data-memo='f44'><td>44</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>7/71<br><small>직업·주행 맥락 3/22 · 연령·접근성 4/26</small></td><td>도착 안내가 &#x27;저장할까요?&#x27;라고 묻는데 버튼은 &#x27;계속 기록&#x27; 하나뿐이다.<br><code>src/app/drive/index.tsx:64</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>&#x27;정차한 뒤 정차·일시정지를 누르면 저장할 수 있어요.&#x27;</small></td></tr>
+<tr data-memo='f45'><td>45</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>7/71<br><small>소득·문화·정발 7/23</small></td><td>[정발] 날짜·시각 포맷이 &#x27;ko-KR&#x27; 고정이다.<br><code>src/features/journal/JournalSummary.tsx:10</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+<tr data-memo='f46'><td>46</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>5/71<br><small>연령·접근성 5/26</small></td><td>header 역할이 영어 섹션 제목(&#x27;ROAD LIVE&#x27; 등)에 붙어 있다.<br><code>src/ui/Screen.tsx:34</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f47'><td>47</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>5/71<br><small>연령·접근성 5/26</small></td><td>선택한 코스 선이 색만 바뀐다(노랑↔주황 대비 1.6:1).<br><code>src/nearby/NearbyMap.tsx:65</code></td><td><span class='st s-open'>보류</span><br><small>다음 버전 후보.</small></td></tr>
+<tr data-memo='f48'><td>48</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>4/71<br><small>연령·접근성 4/26</small></td><td>이동·정차·미확인 시간이 &#x27;MM:SS&#x27;이고 낭독 문구가 없다.<br><code>src/app/drive/rest.tsx:47</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>&#x27;1분 2초&#x27;처럼 낭독.</small></td></tr>
+<tr data-memo='f49'><td>49</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>4/71<br><small>소득·문화·정발 4/23</small></td><td>[정발] 근처 알림 배너가 모든 화면 상단에 겹쳐 뜬다.<br><code>src/proximity/NearbyRuntime.tsx:33</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+<tr data-memo='f50'><td>50</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>4/71<br><small>연령·접근성 4/26</small></td><td>화면에 내부 코드 &#x27;G14&#x27;가 보이고 낭독된다.<br><code>src/app/sources.tsx:26</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>코드 제거.</small></td></tr>
+<tr data-memo='f51'><td>51</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>3/71<br><small>직업·주행 맥락 3/22</small></td><td>W04 &#x27;일지 시작&#x27;이 진입점에서 멀리 떨어져 있어도 눌린다.<br><code>src/app/winding/[id]/ready.tsx:70</code></td><td><span class='st s-open'>보류</span><br><small>실기기 주행 후 판단.</small></td></tr>
+<tr data-memo='f52'><td>52</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>3/71<br><small>연령·접근성 3/26</small></td><td>속도 숫자와 &#x27;km/h&#x27;가 공백으로만 이어져 200%에서 단위가 떨어진다.<br><code>src/app/drive/index.tsx:73</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>한 줄 묶음.</small></td></tr>
+<tr data-memo='f53'><td>53</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>3/71<br><small>연령·접근성 3/26</small></td><td>같은 설정을 G12는 &#x27;정밀 경로 보관&#x27;, W04는 &#x27;정밀 궤적 보관&#x27;이라 부른다.<br><code>src/app/(tabs)/settings.tsx:15</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>&#x27;정밀 궤적 보관&#x27;으로 통일.</small></td></tr>
+<tr data-memo='f54'><td>54</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>3/71<br><small>연령·접근성 3/26</small></td><td>같은 &#x27;기록 불가 코스&#x27;를 G05는 &#x27;프리뷰&#x27;, W01은 &#x27;자료만 보기&#x27;라 부른다.<br><code>src/app/search.tsx:94</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>&#x27;자료만 보기&#x27;로 통일.</small></td></tr>
+<tr data-memo='f55'><td>55</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>3/71<br><small>소득·문화·정발 3/23</small></td><td>[정발] &#x27;진입점 길안내&#x27;·&#x27;목적지 길안내&#x27;가 실제로는 화살표와 직선거리뿐이다.<br><code>src/app/(tabs)/saved.tsx:79</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그(명칭).</small></td></tr>
+<tr data-memo='f56'><td>56</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>2/71<br><small>직업·주행 맥락 2/22</small></td><td>위치를 요청하기 전부터 &#x27;거리 — · 신호 대기&#x27;가 뜬다.<br><code>src/app/nearby.tsx:69</code></td><td><span class='st s-fixed'>v0.1.1 수정</span><br><small>&#x27;현재 위치로 찾기를 누르면 거리를 계산해요.&#x27;</small></td></tr>
+<tr data-memo='f57'><td>57</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>2/71<br><small>직업·주행 맥락 2/22</small></td><td>W06 &#x27;신호 확인&#x27; 버튼이 &#x27;기록을 복구할까요?&#x27; 화면으로 간다.<br><code>src/app/drive/rest.tsx:52</code></td><td><span class='st s-partial'>일부 수정</span><br><small>&#x27;위치·권한 확인&#x27;으로 이름 변경(G13은 위치 상태·권한 확인 화면).</small></td></tr>
+<tr data-memo='f58'><td>58</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>2/71<br><small>직업·주행 맥락 2/22</small></td><td>500 m·1 km 반경은 시속 60 km면 30초~1분 거리라 지오펜스 지연이 있으면 늦다(실기기 미측정).<br><code>src/app/(tabs)/settings.tsx:13</code></td><td><span class='st s-open'>보류</span><br><small>실기기 주행 후 판단.</small></td></tr>
+<tr data-memo='f59'><td>59</td><td><b>P3</b> CONFUSION<br><small>혼란</small></td><td>2/71<br><small>소득·문화·정발 2/23</small></td><td>[정발] &#x27;A → B&#x27;·&#x27;›&#x27; 방향 기호가 RTL에서 뒤집히지 않는다.<br><code>src/app/winding/[id]/index.tsx:30</code></td><td><span class='st s-open'>보류</span><br><small>정발 백로그.</small></td></tr>
+</tbody></table>
+<details><summary>라우팅 제안과 큐 블록(보류·결정 항목)</summary>
+<p>권한·데이터 정책·과금 = Simon 결정 · 카피·정보 위계 = Codex · 로직·라우팅 = Claude · 네이티브 접근성 = 실기기 확인 후.</p>
+<pre>[
+{
+&quot;id&quot;: &quot;UX-01&quot;,
+&quot;sev&quot;: &quot;P0&quot;,
+&quot;hits&quot;: 23,
+&quot;evidence&quot;: &quot;src/app/sources.tsx:30&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-03&quot;,
+&quot;sev&quot;: &quot;P0&quot;,
+&quot;hits&quot;: 16,
+&quot;evidence&quot;: &quot;src/app/(tabs)/_layout.tsx:21 · src/format/particle.ts:6&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-04&quot;,
+&quot;sev&quot;: &quot;P0&quot;,
+&quot;hits&quot;: 13,
+&quot;evidence&quot;: &quot;src/geo/nearby.ts:15&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-07&quot;,
+&quot;sev&quot;: &quot;P1&quot;,
+&quot;hits&quot;: 7,
+&quot;evidence&quot;: &quot;src/adapters/notifications.ts:50&quot;,
+&quot;status&quot;: &quot;decide&quot;,
+&quot;route&quot;: &quot;Simon&quot;
+},
+{
+&quot;id&quot;: &quot;UX-11&quot;,
+&quot;sev&quot;: &quot;P1&quot;,
+&quot;hits&quot;: 5,
+&quot;evidence&quot;: &quot;src/search/winding.ts:58&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-13&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 8,
+&quot;evidence&quot;: &quot;src/app/(tabs)/records.tsx:58&quot;,
+&quot;status&quot;: &quot;decide&quot;,
+&quot;route&quot;: &quot;Simon&quot;
+},
+{
+&quot;id&quot;: &quot;UX-14&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 8,
+&quot;evidence&quot;: &quot;src/features/journal/JournalTrace.tsx:83&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-17&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 7,
+&quot;evidence&quot;: &quot;src/app/winding/[id]/ready.tsx:104&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-18&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 6,
+&quot;evidence&quot;: &quot;src/storage/proximity.ts:121&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-20&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 6,
+&quot;evidence&quot;: &quot;src/app/drive/index.tsx:70&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-25&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 5,
+&quot;evidence&quot;: &quot;src/proximity/NearbyRuntime.tsx:28&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-26&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 5,
+&quot;evidence&quot;: &quot;src/features/drive/HudMap.tsx:48&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-27&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 5,
+&quot;evidence&quot;: &quot;src/ui/CatalogCourseRow.tsx:58&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-30&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 4,
+&quot;evidence&quot;: &quot;src/domain/drive/index.ts:34&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-32&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 4,
+&quot;evidence&quot;: &quot;src/app/drive/index.tsx:73&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-33&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 4,
+&quot;evidence&quot;: &quot;src/features/journal/JournalTrace.tsx:26&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-34&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 3,
+&quot;evidence&quot;: &quot;src/app/search.tsx:67&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-35&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 3,
+&quot;evidence&quot;: &quot;src/storage/proximity.ts:35&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-37&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 3,
+&quot;evidence&quot;: &quot;src/domain/drive/index.ts:83&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-38&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 3,
+&quot;evidence&quot;: &quot;src/app/recovery.tsx:57&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-39&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 3,
+&quot;evidence&quot;: &quot;src/domain/drive/index.ts:130&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-40&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 2,
+&quot;evidence&quot;: &quot;src/adapters/notifications.ts:13&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-41&quot;,
+&quot;sev&quot;: &quot;P2&quot;,
+&quot;hits&quot;: 2,
+&quot;evidence&quot;: &quot;src/storage/sessions.ts:35&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Claude&quot;
+},
+{
+&quot;id&quot;: &quot;UX-45&quot;,
+&quot;sev&quot;: &quot;P3&quot;,
+&quot;hits&quot;: 7,
+&quot;evidence&quot;: &quot;src/features/journal/JournalSummary.tsx:10&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Codex&quot;
+},
+{
+&quot;id&quot;: &quot;UX-46&quot;,
+&quot;sev&quot;: &quot;P3&quot;,
+&quot;hits&quot;: 5,
+&quot;evidence&quot;: &quot;src/ui/Screen.tsx:34&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Codex&quot;
+},
+{
+&quot;id&quot;: &quot;UX-47&quot;,
+&quot;sev&quot;: &quot;P3&quot;,
+&quot;hits&quot;: 5,
+&quot;evidence&quot;: &quot;src/nearby/NearbyMap.tsx:65&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Codex&quot;
+},
+{
+&quot;id&quot;: &quot;UX-49&quot;,
+&quot;sev&quot;: &quot;P3&quot;,
+&quot;hits&quot;: 4,
+&quot;evidence&quot;: &quot;src/proximity/NearbyRuntime.tsx:33&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Codex&quot;
+},
+{
+&quot;id&quot;: &quot;UX-51&quot;,
+&quot;sev&quot;: &quot;P3&quot;,
+&quot;hits&quot;: 3,
+&quot;evidence&quot;: &quot;src/app/winding/[id]/ready.tsx:70&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Codex&quot;
+},
+{
+&quot;id&quot;: &quot;UX-55&quot;,
+&quot;sev&quot;: &quot;P3&quot;,
+&quot;hits&quot;: 3,
+&quot;evidence&quot;: &quot;src/app/(tabs)/saved.tsx:79&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Codex&quot;
+},
+{
+&quot;id&quot;: &quot;UX-58&quot;,
+&quot;sev&quot;: &quot;P3&quot;,
+&quot;hits&quot;: 2,
+&quot;evidence&quot;: &quot;src/app/(tabs)/settings.tsx:13&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Codex&quot;
+},
+{
+&quot;id&quot;: &quot;UX-59&quot;,
+&quot;sev&quot;: &quot;P3&quot;,
+&quot;hits&quot;: 2,
+&quot;evidence&quot;: &quot;src/app/winding/[id]/index.tsx:30&quot;,
+&quot;status&quot;: &quot;open&quot;,
+&quot;route&quot;: &quot;Codex&quot;
+}
+]</pre></details>
+<details><summary>검사기·한계</summary><p>보고서 검사: <code>check_findings.py --expect</code> PASS. iOS는 이 머신(Windows)에서 확인하지 않았다. TalkBack 실제 낭독과 글자 200% 실기기 화면은 미확인이다.</p></details>
+</section>
+<section id='impl' data-title='구현·검증' role='tabpanel'><h2>구현·검증</h2>
+<h2>검증</h2><ul data-memo='verify'>
+<li>단일 게이트 <code>npm run verify</code>(tsc + lint + jest + 파이썬): GitHub CI(PR #4) 종료코드 0 — jest 31 스위트·227 테스트, 파이썬 15 테스트, tsc·lint 통과</li>
+<li>해 계산: 서울 2026-12-08 일출 07:33·일몰 17:13, 2026-06-21 일출 05:11·일몰 19:56, 미시령 진입점 2026-12-08 시민박명 시작 07:01(Wolfram 기준)과 각각 2분 안. 극지 백야는 null.</li>
+<li>독립 리뷰(다른 벤더): Gemini Hydrogen(Codex 코드) 중간 1건 → 수정. Gemini Carbon(Claude 코드) 중간 4·낮음 3건 → 모두 수정: G02 '둘러보기'가 탭을 겹쳐 쌓던 문제, W01 분자에 자료만 보기 코스가 섞이던 문제, 홈 카드 해 한 줄 낭독 누락, 오래된 위치 사용, 극지 위도 해 단계 3건, G07 저장소 오류 시 '확인 중' 고정</li>
+<li>에뮬레이터 QA(Pixel 9 Pro XL, 미시령 진입점 남서 530 m 위치 주입): v0.1.0 위 덮어 설치 성공(versionCode 1→2, 같은 서명) → 홈 ‘알림 켜기’ 카드 → G02 위치 허용 → ‘둘러보기’로 홈 복귀(뒤로 가기 한 번에 앱 종료 = 탭 중복 없음) → 홈 ‘오늘의 고갯길 · 미시령 옛길 · 530 m’와 해 한 줄 → W01 ‘아직 일지를 남긴 고갯길이 없어요’ → G07 낮 그림·해 한 줄·‘530 m · 북동쪽’·‘강원 인제·고성 · 11.8 km’</li>
+<li>릴리스 APK: RallyRoadbook-v0.1.1.apk 66.0 MB, arm64-v8a·x86_64, versionName 0.1.1 · versionCode 2, SHA-256 e5568e964b7558878923e5084055ef4bc0d1fb610ff44585fdec0fecee9eb7cf</li></ul>
+<h2>누가 무엇을</h2><table><thead><tr><th>작업</th><th>담당</th><th>검토</th></tr></thead><tbody>
+<tr><td>해 계산 모듈·문구·홈/G07/W01/W04/G01 변경·테스트</td><td>Claude(Opus 5.5)</td><td>Gemini Carbon</td></tr>
+<tr><td>광고·분석 연결 자리(AdMob·GA4·Clarity), 동의, 문서</td><td>Codex(GPT Sol)</td><td>Gemini Hydrogen + Claude diff 검토</td></tr>
+<tr><td>페르소나 수정 묶음(HUD·G02·G08·용어·낭독)</td><td>Codex(GPT Sol)</td><td>Gemini Hydrogen + Claude diff 검토</td></tr>
+<tr><td>한국어 문구 초안(해 한 줄·홈 카드·안내)</td><td>Gemini Neon</td><td>Claude 사실 확인·수정</td></tr>
+<tr><td>시간대 그림 3장</td><td>Codex image_gen</td><td>Claude 확인</td></tr></tbody></table>
+<details><summary>광고·분석 준비 — 켜는 법</summary><ul>
+<li><code>mobile/.env</code>에 <code>ADMOB_ANDROID_APP_ID</code> · <code>FIREBASE_GOOGLE_SERVICES_FILE</code> · <code>CLARITY_PROJECT_ID</code> 중 필요한 것만 넣고, 해당 SDK를 <code>npx expo install</code>로 설치한 뒤 다시 빌드한다. 값과 패키지가 둘 다 있을 때만 켜진다.</li>
+<li>이벤트는 정해진 목록(화면 이름·공개 코스 ID·결과 종류)만. 좌표·거리·속도·주행 시간·메모·기기 식별자는 보낼 수 없다.</li>
+<li>동의(통계·광고)는 기본 꺼짐. 배너는 기록함·일지 상세·자료 출처에만.</li>
+<li>절차 전체: <code>docs/MONETIZATION.md</code>(UMP·Play 데이터 보안 확인 포함).</li></ul></details>
+</section>
+<section id='hist' data-title='히스토리' role='tabpanel'><h2>히스토리</h2>
+<div class='next' data-memo='why-start'><b>왜 시작했나</b> — 사용자 요청(26.12.08): "할 수 있는 작업을 최대한 진행하고 푸시·머지·릴리즈", "앱의 목적과 의도에 기반해 UI/UX A to Z 재검토, 유명 게임 레퍼런스", "GPT로 에셋", "페르소나 시뮬레이션", "AdMob·Google Analytics·Microsoft Clarity를 바로 적용할 수 있게 준비".</div>
+<table><thead><tr><th>시각(KST)</th><th>일</th></tr></thead><tbody>
+<tr><td>12-08 06:35</td><td>HANDOFF 정리. 빠진 1차 항목(일몰·골든아워 문구) 발견.</td></tr>
+<tr><td>12-08 07:22</td><td>v0.1.1 범위·워크트리·디자인 기준·광고 준비 방식 결정(DECISIONS).</td></tr>
+<tr><td>12-08 07:28</td><td>페르소나 시뮬(주행 맥락 축) 보고. 소득·문화·정발 축, 연령·접근성 축 보고가 이어짐.</td></tr>
+<tr><td>12-08 07:37·07:39</td><td>Codex 광고·분석 준비, 페르소나 수정 묶음 완료(각자 verify 통과).</td></tr>
+<tr><td>12-08 07:40</td><td>해 계산·그림·G01 흐름·홈·광고 위치 결정(DECISIONS).</td></tr>
+<tr><td>12-08 07:48–09:05</td><td>통합, Hydrogen·Carbon 리뷰 반영, 보고서, 릴리스 빌드(메모리 부족으로 한 번 중단 후 재빌드), 에뮬레이터 QA, PR #4·CI, 릴리스 v0.1.1.</td></tr></tbody></table>
+</section>
+<section id='todo' data-title='할 일' role='tabpanel'><h2>할 일</h2>
+<div class='next' data-memo='next1'><b>다음 1개</b> — 실기기에 v0.1.1을 설치하고 실제 주행 1회: 홈 '오늘의 고갯길' → 근처 알림(G07) → W04 일지 시작 → W07 저장. 앱을 앞에 두고 화면을 켠 채로.</div>
+<ul data-memo='todo'>
+<li>실주행에서 볼 것: GPS 정확도(15 m 기준)로 '신호 대기'가 얼마나 뜨는지, 도착 판정(90% 관측), 500 m·1 km 반경 알림 타이밍, 해 한 줄 시각.</li>
+<li>결정 3건 답하기(결정 탭).</li>
+<li>다음 버전 후보: 코스별 알림 끄기, 방해 금지 시간, 배너 8초, HUD 차 점, 코스 행 버튼 간격, 영어 header 역할, 지도 선택 색, 정밀 궤적 설명, 복구 단계.</li>
+<li>정발 백로그: 개인정보처리방침, i18n, 해외 카탈로그, UMP, 일본어 원어 검색, 날짜 로케일, mph, 상표 표기, 방문 기록 삭제, 미사용 네이티브 의존성 정리.</li></ul>
+</section>
+<section id='dec' data-title='결정' role='tabpanel'><h2>결정</h2>
+<div data-memo='decide'>
+<h3>이월 1회 · 최초 26-12-08 06:35 — Q-261208-02 2차는 서킷·아카이브·코드라이버 중 무엇부터?</h3>
+<p>안 정해지면 막히는 것: 2차 착수. v0.1.1 실주행 결과를 보고 정해도 늦지 않다.</p>
+<h3>Q-261208-03 기록 DB의 Google 백업을 허용할까?</h3>
+<p>왜 지금: 화면은 '기기 안에 저장'이라 말하는데 Android 기본값(allowBackup)은 앱 데이터를 Google 백업에 올릴 수 있다. 안 정하면: 문구와 실제 동작이 어긋난 채로 남는다.</p>
+<ul><li><b>(권장) 백업 유지 + 문구 수정</b>: 폰을 바꿔도 일지가 따라온다. 개인용이고 본인 Google 계정이다. 문구를 '기기(와 기기 백업)에 저장'으로.</li>
+<li>백업 끄기(<code>allowBackup: false</code>): 기기 밖으로 절대 안 나간다. 폰을 바꾸면 기록이 사라진다.</li></ul>
+<h3>Q-261208-04 근처 알림 내용을 기본으로 보여 줄까?</h3>
+<p>왜 지금: 지금은 키트 스키마 기본값(숨김)이라 알림이 '랠리 로드북 / 앱에서 근처 코스를 확인하세요'뿐이다. 안 정하면: 알림이 유혹하지 못한다.</p>
+<ul><li><b>(권장) 기본값은 키트대로 두고 G02에 '알림에 코스 이름 보이기' 스위치를 노출</b>: 스키마·마이그레이션 변경 없음.</li>
+<li>기본값을 '보이기'로: 새 마이그레이션이 필요하다(자동 배송 정지 조건).</li></ul>
+<h3>Q-261208-05 화면을 끄거나 다른 앱을 띄운 동안에도 기록할까?</h3>
+<p>왜 지금: 지금은 그 시간이 '미확인'이 된다. 내비를 앞에 띄우는 운전자에게 치명적이다. 안 정하면: 실주행에서 기록 대부분이 미확인일 수 있다.</p>
+<ul><li><b>(권장) 실주행 1회로 실제 비율을 본 뒤 결정</b>: 앱을 앞에 두면 지금도 정상 기록된다.</li>
+<li>포그라운드 서비스(상시 알림 + 백그라운드 위치)로 주행 중 계속 기록: 네이티브 설정과 권한(FOREGROUND_SERVICE_LOCATION)이 늘고, 정발 때 Play 정책 심사 대상이다.</li></ul>
+</div>
+</section>
+</main>
+<button id='memoBtn' aria-controls='memo' aria-expanded='false'>메모</button>
+<aside id='memo' aria-label='메모'><b>메모</b> <button id='memoClose'>닫기</button>
+<p><small>본문을 드래그해 선택하면 [메모] 버튼이 떠요.</small></p><div id='memoList'></div>
+<button id='memoCopy'>메모 → 프롬프트 복사</button><textarea id='memoOut' hidden aria-label='복사할 프롬프트'></textarea></aside>
+<button id='clip'>메모</button>
+<script>
+document.documentElement.classList.add('js');
+(function(){
+var tabs=[].slice.call(document.querySelectorAll('nav button')),secs=[].slice.call(document.querySelectorAll('main>section'));
+function show(id){tabs.forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===id)});secs.forEach(function(s){s.hidden=s.id!==id});try{history.replaceState(null,'','#'+id)}catch(e){}}
+tabs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.t)})});
+show((location.hash||'#sum').slice(1)&&document.getElementById((location.hash||'#sum').slice(1))?(location.hash||'#sum').slice(1):'sum');
+var KEY='memo:'+location.pathname.split('/').pop(),mem=[],store={get:function(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return mem}},set:function(v){mem=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
+var panel=document.getElementById('memo'),list=document.getElementById('memoList'),clip=document.getElementById('clip'),btn=document.getElementById('memoBtn');
+function render(){var v=store.get();list.innerHTML='';v.forEach(function(m,i){var d=document.createElement('div');var q=document.createElement('blockquote');q.textContent=m.q+' — '+m.where;var t=document.createElement('textarea');t.value=m.note;t.setAttribute('aria-label','메모 '+(i+1));t.addEventListener('input',function(){var a=store.get();a[i].note=t.value;store.set(a)});var x=document.createElement('button');x.textContent='삭제';x.addEventListener('click',function(){var a=store.get();a.splice(i,1);store.set(a);render()});d.appendChild(q);d.appendChild(t);d.appendChild(x);list.appendChild(d)})}
+btn.addEventListener('click',function(){panel.classList.toggle('open');btn.setAttribute('aria-expanded',panel.classList.contains('open'));render()});
+document.getElementById('memoClose').addEventListener('click',function(){panel.classList.remove('open');btn.setAttribute('aria-expanded','false');btn.focus()});
+document.addEventListener('mouseup',function(ev){if(panel.contains(ev.target)||ev.target===clip)return;var s=window.getSelection(),q=s?String(s).trim():'';if(!q){clip.style.display='none';return}var r=s.getRangeAt(0).getBoundingClientRect();clip.style.left=(window.scrollX+r.left)+'px';clip.style.top=(window.scrollY+r.bottom+6)+'px';clip.style.display='block';var a=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement),anc=a&&a.closest('[data-memo]'),sec=a&&a.closest('section');clip.dataset.q=q.slice(0,300);clip.dataset.w=(sec?sec.dataset.title:'')+(anc?' · '+anc.dataset.memo:'')});
+clip.addEventListener('click',function(){var a=store.get();a.push({q:clip.dataset.q,where:clip.dataset.w,note:''});store.set(a);clip.style.display='none';panel.classList.add('open');render()});
+document.getElementById('memoCopy').addEventListener('click',function(){var a=store.get();var txt='다음은 보고서 「'+document.title+'」에 남긴 메모다.\n\n'+a.map(function(m,i){return (i+1)+'. 인용: "'+m.q+'"\n   위치: '+m.where+'\n   메모: '+(m.note||'(없음)')}).join('\n')+'\n\n상충 항목은 먼저 짚고 우선순위를 제시한 뒤 진행할 것.';var out=document.getElementById('memoOut');function shown(){out.hidden=false;out.value=txt;out.select()}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){out.hidden=true},function(){fallback()})}else fallback();
+function fallback(){var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(t);if(!ok)shown()}});
+})();
+</script></body></html>

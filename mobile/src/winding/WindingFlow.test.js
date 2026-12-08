@@ -76,12 +76,15 @@ it('opens the full list without location and only asks for foreground permission
 
 it('passes the confirmed direction to guide and briefing and blocks ready for browse-only deep links', async () => {
   await render(<Direction />);
-  expect(controls('B → A', 'radio')).toHaveLength(0);
+  expect(controls('A 진입에서 B 진출 방향', 'radio')[0].props.accessibilityState.checked).toBe(true);
+  expect(controls('B 진입에서 A 진출 방향', 'radio')).toHaveLength(0);
   await click('진입점 길안내');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/guide/[id]', params: { id: 'SS1', direction: 'AB', endpoint: 'entry' } });
   await click('이 방향으로 브리핑');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/briefing', params: { id: 'SS1', direction: 'AB' } });
   await render(<Briefing />);
+  expect(root.container.queryAll(node => node.props.accessibilityLabel === 'A 진입에서 B 진출 방향')).toHaveLength(1);
+  expect(root.container.queryAll(node => node.children.includes('공도에서는 교통 법규와 제한속도를 지켜 주세요.'))).toHaveLength(1);
   await click('드라이브 준비');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/ready', params: { id: 'SS1', direction: 'AB' } });
   useLocalSearchParams.mockReturnValue({ id: 'JP09' });
@@ -148,4 +151,24 @@ it('disables start when a cached device fix expires without further callbacks', 
   } finally {
     jest.useRealTimers();
   }
+});
+
+it('counts courses with a saved journal against the courses that allow one, and stamps them in the list', async () => {
+  const journal = (id, venue) => ({ session_id: id, venue_id: venue, status: 'completed', has_trace: 0, trace_opted_in: 0 });
+  // SS20 is browse-only now: its old journal keeps a stamp but does not count toward the 50.
+  db.getAllAsync = jest.fn().mockResolvedValue([journal('a', 'SS1'), journal('b', 'SS1'), journal('c', 'X9'), journal('d', 'SS20')]);
+  await render(<List />);
+  expect(root.container.queryAll(node => node.children.includes('일지 가능 50곳 중 2곳의 일지를 남겼어요'))).toHaveLength(1);
+  const rows = root.container.queryAll(node => node.props.accessibilityRole === 'button'
+    && typeof node.props.accessibilityLabel === 'string' && node.props.accessibilityLabel.includes('일지 있음'));
+  // FlatList renders only the first rows; every stamped row must be one with a journal, and SS1 is on top.
+  const stamped = rows.map(row => row.props.accessibilityLabel.split(',')[0]);
+  expect(stamped).toContain('미시령 옛길');
+  expect(stamped.every(name => ['미시령 옛길', '헌화로'].includes(name))).toBe(true);
+
+  db.getAllAsync.mockResolvedValue([]);
+  await act(async () => { root.unmount(); root = createRoot(); });
+  await render(<List />);
+  expect(root.container.queryAll(node => node.children.includes('아직 일지를 남긴 고갯길이 없어요'))).toHaveLength(1);
+  delete db.getAllAsync;
 });

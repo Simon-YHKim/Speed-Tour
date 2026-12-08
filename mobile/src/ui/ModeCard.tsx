@@ -39,10 +39,11 @@ export function ModeCard({ mode, title, tag, subtitle, image, onPress, unavailab
       </View>
       <View style={styles.text}>
         <View style={[styles.plate, { backgroundColor: unavailable ? color.disabled : accent }]}>
-          <Text style={styles.plateText}>{tag}</Text>
+          <Text style={styles.plateText} maxFontSizeMultiplier={1.2}>{tag}</Text>
         </View>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{unavailable ?? `${subtitle}  ↗`}</Text>
+        {/* The art card has a fixed shape: cap the 36 dp title so 200% text stays inside it. */}
+        <Text style={styles.title} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+        <Text style={styles.subtitle} maxFontSizeMultiplier={1.6}>{unavailable ?? `${subtitle}  ↗`}</Text>
       </View>
     </Pressable>
   );
@@ -51,7 +52,7 @@ export function ModeCard({ mode, title, tag, subtitle, image, onPress, unavailab
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    minHeight: 180,
+    minHeight: 200,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: color.line,

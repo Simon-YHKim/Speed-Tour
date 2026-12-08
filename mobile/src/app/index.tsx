@@ -48,7 +48,8 @@ export default function Start() {
     setState('saving');
     try {
       await completeStart();
-      setState('complete');
+      // Kit G01 → G02: offer location and nearby alerts before the home screen (they default to off).
+      router.replace('/permissions');
     } catch {
       setState('save-error');
     }

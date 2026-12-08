@@ -1,0 +1,29 @@
+[
+ {
+  "file": "mountain-pass-dawn.webp",
+  "prompt": "Wide 16:9 landscape, characterful 2003 Japanese arcade racing game environment, a screen-filling standalone clean background plate for a premium course-select menu. The actual scene is an original Korean mountain pass inspired by Misiryeong, crisp low-poly pine silhouettes rising above ridges, one curve of old two lane asphalt turning right, continuous metal guardrail, a diminishing horizon at right-hand third, organically irregular hard polygons and restrained period texture, the angular art direction of a lovingly authored early real-time 3D racing game. Slightly lifted chase-camera but no player vehicle. A real sense of depth, memorable composition, premium game key art. Left quarter atmospheric and suitable for overlay title. Fill to edges. No words, no labels, no UI, no logos, no watermark, no frame, no scanline overlay, no vehicles, no people, no race on a public road. One image only. Keep the same road curve, ridge layout and camera as a sunset version of this scene; only the time of day changes. TIME OF DAY: early dawn just before sunrise. Pale lavender and rose sky low on the horizon fading to deep indigo above, thin layers of valley mist between ridges, cool blue-grey asphalt still damp with dew, faint warm glow on the far ridge line, quiet and fresh mood.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py)",
+  "generatedAtUtc": "2026-12-07T22:28:14.115134+00:00",
+  "promptSha256": "af0ab7d92a724966d5e746b48cf70cb1a620d83555f596030b68e4a3e70f8910",
+  "webpSha256": "c8156f233b1f6c66c57c5a6ecec0b75580c3815bd8fa2dd479346f97cd02903a",
+  "postprocess": "PNG 1672x941 -> WebP quality 80 (Pillow)"
+ },
+ {
+  "file": "mountain-pass-day.webp",
+  "prompt": "Wide 16:9 landscape, characterful 2003 Japanese arcade racing game environment, a screen-filling standalone clean background plate for a premium course-select menu. The actual scene is an original Korean mountain pass inspired by Misiryeong, crisp low-poly pine silhouettes rising above ridges, one curve of old two lane asphalt turning right, continuous metal guardrail, a diminishing horizon at right-hand third, organically irregular hard polygons and restrained period texture, the angular art direction of a lovingly authored early real-time 3D racing game. Slightly lifted chase-camera but no player vehicle. A real sense of depth, memorable composition, premium game key art. Left quarter atmospheric and suitable for overlay title. Fill to edges. No words, no labels, no UI, no logos, no watermark, no frame, no scanline overlay, no vehicles, no people, no race on a public road. One image only. Keep the same road curve, ridge layout and camera as a sunset version of this scene; only the time of day changes. TIME OF DAY: clear midday. Crisp cerulean sky with a few small flat clouds, bright neutral sunlight from high above, short shadows under the guardrail, saturated pine green and slate-grey rock, sun-bleached grey asphalt with clean white edge lines, high visibility and an inviting open-road mood.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py)",
+  "generatedAtUtc": "2026-12-07T22:28:51.436226+00:00",
+  "promptSha256": "3de0ba0b53e5625a6a8b1eb479988e4c5460775ff14451d209b3b9e276a94000",
+  "webpSha256": "68ded5ffddc18a0d1c068e4930601d91c2f14c3a80417581dae49a55a485801a",
+  "postprocess": "PNG 1672x941 -> WebP quality 80 (Pillow)"
+ },
+ {
+  "file": "mountain-pass-night.webp",
+  "prompt": "Wide 16:9 landscape, characterful 2003 Japanese arcade racing game environment, a screen-filling standalone clean background plate for a premium course-select menu. The actual scene is an original Korean mountain pass inspired by Misiryeong, crisp low-poly pine silhouettes rising above ridges, one curve of old two lane asphalt turning right, continuous metal guardrail, a diminishing horizon at right-hand third, organically irregular hard polygons and restrained period texture, the angular art direction of a lovingly authored early real-time 3D racing game. Slightly lifted chase-camera but no player vehicle. A real sense of depth, memorable composition, premium game key art. Left quarter atmospheric and suitable for overlay title. Fill to edges. No words, no labels, no UI, no logos, no watermark, no frame, no scanline overlay, no vehicles, no people, no race on a public road. One image only. Keep the same road curve, ridge layout and camera as a sunset version of this scene; only the time of day changes. TIME OF DAY: night after sunset with a clear sky. Deep navy and petrol-blue sky with a few stars and a thin crescent moon, moonlight rim on the ridge silhouettes, small amber reflectors on the guardrail posts glinting, wet-looking dark asphalt catching faint cyan moonlight, calm but serious mood; no headlights, no street lamps.",
+  "tool": "Codex built-in image_gen (vibe scripts/execute_codex_image.py)",
+  "generatedAtUtc": "2026-12-07T22:29:32.521307+00:00",
+  "promptSha256": "3a37b7776334ac328e033dd42a2ff8b388ef26423fd149c29d4a00438b86ec09",
+  "webpSha256": "b4ea1cce6b1874017c5c18e33d40106550d4fbea10abc10c3ddc6ea18c7228ba",
+  "postprocess": "PNG 1672x941 -> WebP quality 80 (Pillow)"
+ }
+]

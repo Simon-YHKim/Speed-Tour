@@ -4,7 +4,18 @@
 
 **목적**: 드라이브를 떠나고 싶을 때 근처 고갯길로 '유혹'하는 개인용 Android 앱. 디자인 키트 v2.1(`_source/`)을 기준으로 1차 24화면을 구현한다.
 
-## Latest — 2026-12-08 18:05 KST · Claude Code(Opus 5.5, Orca 채팅) · Claude in Chrome
+## Latest — 2026-12-09 07:28 KST · Codex · /vibe
+
+**지금까지**
+- Claude Code 세션에서 v0.1.4를 인수했다. PR #7에서 미시령의 분할 링크 매칭을 고쳤고, 후속 수정에서는 진부령(SS3)처럼 매칭이 일부인 코스의 실시간 교통 비율을 코스 전체 길이 기준으로 표시한다. 매칭 구간 중 읽힌 비율이 30% 미만이면 정보 없음으로 판단한다.
+- verify 통과(Jest 326 · Python 25). Gemini Hydrogen 교차 리뷰에서 지적 사항이 없었다. 새 APK의 동일 서명과 Pixel 9 Pro XL 에뮬레이터에서 v0.1.3 → v0.1.4 업데이트 설치를 확인했다.
+- Simon이 v0.1.4 공개를 승인했다. 게시 상태는 [GitHub 릴리스](https://github.com/Simon-YHKim/Speed-Tour/releases)에서 확인한다.
+
+**다음 1개**: Android 실기기에서 v0.1.4 설치 → 설정의 '도로 정보'에서 발급받은 ITS 인증키 저장 → 미시령(SS1) 브리핑의 '교통 확인'(REQ-261208-06).
+
+**막힌 것**: 연결된 실기기가 없어 앱에서 실제 인증키로 조회하는 단계는 검증 대기다.
+
+## 2026-12-08 18:05 KST · Claude Code(Opus 5.5, Orca 채팅) · Claude in Chrome
 
 **지금까지**
 - ITS 인증키 발급 완료(REQ-261208-04 끝). Simon이 its.go.kr에 이메일 간편 가입·로그인, Claude가 신청서 작성·제출. 개발용 월 100건, 신청 즉시 '승인', 계정당 1개, 사용처 `https://github.com/Simon-YHKim/Speed-Tour`. 키는 its.go.kr 마이페이지 '인증키 발급 현황'에만 있다(저장소·대화·파일에 적지 않음).

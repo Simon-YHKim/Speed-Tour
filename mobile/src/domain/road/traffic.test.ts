@@ -17,16 +17,16 @@ describe('course traffic', () => {
     expect(traffic.avgKmh).toBeCloseTo((60 * 0.5 + 40 * 0.4) / 0.9);
     expect(traffic.readLinks).toBe(2);
     expect(traffic.courseLinks).toBe(2);
-    expect(traffic.covered).toBeCloseTo(1);
+    expect(traffic.covered).toBeCloseTo(0.9);
     expect(traffic.createdAt).toBe('20261208103500');
   });
 
   it('counts a link split into two runs once', () => {
-    const split = { coverage: 0.9, links: [...road.links, { from: 0.92, to: 1, maxKmh: 80, linkId: 'b' }] };
+    const split = { coverage: 0.98, links: [...road.links, { from: 0.92, to: 1, maxKmh: 80, linkId: 'b' }] };
     const traffic = courseTraffic(split, [reading('a', 60), reading('b', 40)])!;
     expect(traffic.courseLinks).toBe(2);
     expect(traffic.readLinks).toBe(2);
-    expect(traffic.covered).toBeCloseTo(1);
+    expect(traffic.covered).toBeCloseTo(0.98);
   });
 
   it('compares speed with each link limit', () => {
@@ -45,6 +45,14 @@ describe('course traffic', () => {
     expect(courseTraffic(long, [reading('a', 50)])).toBeNull();
     expect(courseTraffic(road, [])).toBeNull();
     expect(courseTraffic(null, [reading('a', 50)])).toBeNull();
+  });
+
+  it('uses the matched portion for the threshold when reporting the whole-course share', () => {
+    const partial = { coverage: 0.5, links: [
+      { from: 0, to: 0.25, maxKmh: 60, linkId: 'a' },
+      { from: 0.25, to: 0.5, maxKmh: 60, linkId: 'b' },
+    ] };
+    expect(courseTraffic(partial, [reading('a', 50)])?.covered).toBeCloseTo(0.25);
   });
 
   it('carries a base link reading over the pieces the node-link data split it into', () => {

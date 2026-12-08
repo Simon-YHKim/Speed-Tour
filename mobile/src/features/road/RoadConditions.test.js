@@ -165,6 +165,18 @@ test('traffic is asked for only on tap and reads only the course links', async (
   expect(router.push).toHaveBeenCalledWith('/settings');
 });
 
+test('traffic shows the whole-course share for a partially matched course', async () => {
+  const jinburyeong = catalog.findCourse('SS3');
+  const road = jest.requireActual('@/data/road').getCourseRoad(jinburyeong.id);
+  useLocalSearchParams.mockReturnValue({ id: jinburyeong.id });
+  getCourseRoad.mockReturnValue(road);
+  fetchLinkSpeeds.mockResolvedValue(road.links.map(({ linkId }) => ({ linkId, speedKmh: 50, createdAt: null })));
+
+  await render(<Briefing />);
+  await press('교통 확인');
+  expect(text('코스 구간 76%에 실시간 정보')).toHaveLength(1);
+});
+
 test('traffic explains a missing reading, the monthly limit and a rejected key', async () => {
   await render(<Briefing />);
   fetchLinkSpeeds.mockResolvedValueOnce([{ linkId: 'other', speedKmh: 50, createdAt: null }]);

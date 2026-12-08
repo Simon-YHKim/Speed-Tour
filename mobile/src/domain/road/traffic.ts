@@ -8,7 +8,7 @@ export type CourseTraffic = {
   /** Length-weighted average over the course links that had a reading. */
   avgKmh: number;
   level: TrafficLevel | null;
-  /** Share of the matched course length that had a reading, 0–1. */
+  /** Share of the full course length that had a reading, 0–1. */
   covered: number;
   readLinks: number;
   courseLinks: number;
@@ -67,13 +67,13 @@ export function courseTraffic(road: CourseRoad | null, readings: readonly LinkSp
     }
     if (reading.createdAt && (!createdAt || reading.createdAt > createdAt)) createdAt = reading.createdAt;
   }
-  const covered = matched > 0 ? read / matched : 0;
-  if (readIds.size === 0 || covered < trafficCoverageMin) return null;
+  const matchedShare = matched > 0 ? read / matched : 0;
+  if (readIds.size === 0 || matchedShare < trafficCoverageMin) return null;
   const ratio = ratioLength > 0 ? ratioWeighted / ratioLength : null;
   return {
     avgKmh: weighted / read,
     level: ratio === null ? null : ratio < 0.5 ? 'jam' : ratio < 0.8 ? 'slow' : 'smooth',
-    covered, readLinks: readIds.size, courseLinks: new Set(road.links.map(l => l.linkId)).size, createdAt,
+    covered: read, readLinks: readIds.size, courseLinks: new Set(road.links.map(l => l.linkId)).size, createdAt,
   };
 }
 

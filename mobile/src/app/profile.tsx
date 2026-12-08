@@ -39,10 +39,12 @@ export default function DriverCardScreen() {
   const data = snapshot.status === 'ready' ? snapshot.data : null;
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const action = useDriveAction();
+  // Edits show the saved card at once instead of reloading the screen, so the scroll position stays put.
+  const [saved, setSaved] = useState<Profile | null>(null);
+  const profile = saved ?? data?.profile ?? null;
   const save = (next: Profile, done?: () => void) => void action.run(async () => {
-    await writeProfile(next);
+    setSaved(await writeProfile(next));
     done?.();
-    reload();
   }, '저장하지 못했어요. 다시 시도해 주세요.');
 
   return <Screen>
@@ -52,32 +54,31 @@ export default function DriverCardScreen() {
       <View style={styles.content}>
         {snapshot.status === 'loading' && <Text style={s.body}>드라이버 카드를 여는 중…</Text>}
         {snapshot.status === 'error' && <JournalLoadError reload={reload} />}
-        {data && <>
-          <DriverCard profile={data.profile} stats={data.stats} />
-          <NicknameEditor key={data.profile.nickname} profile={data.profile} busy={action.busy}
-            onSave={nickname => save({ ...data.profile, nickname }, Keyboard.dismiss)} />
+        {data && profile && <>
+          <DriverCard profile={profile} stats={data.stats} />
+          <NicknameEditor key={profile.nickname} profile={profile} busy={action.busy}
+            onSave={nickname => save({ ...profile, nickname }, Keyboard.dismiss)} />
           <Text accessibilityRole="header" style={s.title}>내 차고</Text>
-          {data.profile.vehicles.length === 0 && editing !== 'new' &&
+          {profile.vehicles.length === 0 && editing !== 'new' &&
             <Text style={s.body}>차를 등록하면 일지를 시작할 때 주 차량이 그 일지에 함께 기록돼요.</Text>}
-          {data.profile.vehicles.map(vehicle => editing === vehicle.id
+          {profile.vehicles.map(vehicle => editing === vehicle.id
             ? <VehicleForm key={vehicle.id} initial={vehicle} busy={action.busy} onCancel={() => setEditing(null)}
-                onSave={next => save({ ...data.profile,
-                  vehicles: data.profile.vehicles.map(v => v.id === next.id ? next : v) }, () => setEditing(null))} />
-            : <VehicleRow key={vehicle.id} vehicle={vehicle} primary={vehicle.id === data.profile.primaryId}
+                onSave={next => save({ ...profile,
+                  vehicles: profile.vehicles.map(v => v.id === next.id ? next : v) }, () => setEditing(null))} />
+            : <VehicleRow key={vehicle.id} vehicle={vehicle} primary={vehicle.id === profile.primaryId}
                 journals={data.perVehicle.get(vehicle.id) ?? 0} busy={action.busy}
-                onPrimary={() => save({ ...data.profile, primaryId: vehicle.id })}
+                onPrimary={() => save({ ...profile, primaryId: vehicle.id })}
                 onEdit={() => setEditing(vehicle.id)}
                 onRemove={async () => {
-                  const vehicles = data.profile.vehicles.filter(v => v.id !== vehicle.id);
-                  await writeProfile({ ...data.profile, vehicles,
-                    primaryId: data.profile.primaryId === vehicle.id ? vehicles[0]?.id ?? null : data.profile.primaryId });
-                  reload();
+                  const vehicles = profile.vehicles.filter(v => v.id !== vehicle.id);
+                  setSaved(await writeProfile({ ...profile, vehicles,
+                    primaryId: profile.primaryId === vehicle.id ? vehicles[0]?.id ?? null : profile.primaryId }));
                 }} />)}
           {editing === 'new'
             ? <VehicleForm busy={action.busy} onCancel={() => setEditing(null)}
-                onSave={vehicle => save({ ...data.profile, vehicles: [...data.profile.vehicles, vehicle],
-                  primaryId: data.profile.primaryId ?? vehicle.id }, () => setEditing(null))} />
-            : data.profile.vehicles.length < limits.vehicles &&
+                onSave={vehicle => save({ ...profile, vehicles: [...profile.vehicles, vehicle],
+                  primaryId: profile.primaryId ?? vehicle.id }, () => setEditing(null))} />
+            : profile.vehicles.length < limits.vehicles &&
               <ActionButton label="차량 추가" variant="secondary" disabled={action.busy || editing !== null}
                 onPress={() => setEditing('new')} />}
           {!!action.error && <Text accessibilityRole="alert" style={s.caption}>{action.error}</Text>}

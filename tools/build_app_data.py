@@ -1,7 +1,7 @@
 """Generate the bundled winding catalog and SQLite migrations from the read-only design kit.
 
 Usage (from the repo root):  python tools/build_app_data.py
-Writes winding.json and migrations.json under mobile/src/data/generated/.
+Writes winding.json, migrations.json and road.json under mobile/src/data/generated/.
 """
 import datetime
 import hashlib
@@ -109,12 +109,37 @@ def build_migrations(kit, generated_at):
     }
 
 
+ROAD = ROOT / "data" / "road" / "course-links.json"
+
+
+def build_road(path, generated_at):
+    """Per-course node-link runs for speed limits and traffic, from tools/road_links.py output.
+
+    Links are kept as [from, to, maxKmh, linkId] with from/to as fractions of the course.
+    Without the matched file the app gets no road data and hides both features.
+    """
+    if not path.exists():
+        return {"_generated": f"생성물. 원본 없음(data/road/course-links.json) · 생성 {generated_at}",
+                "dataset": None, "version": None, "courses": {}}
+    raw = path.read_bytes()
+    matched = json.loads(raw.decode("utf-8"))
+    return {
+        "_generated": f"생성물. 원본 data/road/course-links.json sha256 {hashlib.sha256(raw).hexdigest()[:12]} · 생성 {generated_at}",
+        "dataset": matched["dataset"], "version": matched["version"],
+        "courses": {c["id"]: {
+            "coverage": c["coverage"],
+            "links": [[l["from"], l["to"], l["maxKmh"], l["id"]] for l in c["links"]],
+        } for c in sorted(matched["courses"], key=lambda c: c["id"])},
+    }
+
+
 def main():
     kst = datetime.timezone(datetime.timedelta(hours=9))
     generated_at = datetime.datetime.now(kst).strftime("%y%m%d %H:%M")
     OUT.mkdir(parents=True, exist_ok=True)
     for name, data in (("winding.json", build(KIT, generated_at)),
-                       ("migrations.json", build_migrations(KIT, generated_at))):
+                       ("migrations.json", build_migrations(KIT, generated_at)),
+                       ("road.json", build_road(ROAD, generated_at))):
         path = OUT / name
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"{path.relative_to(ROOT)}: {path.stat().st_size} bytes")

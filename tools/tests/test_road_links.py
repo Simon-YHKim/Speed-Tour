@@ -57,6 +57,21 @@ class MatchCourseTest(unittest.TestCase):
         self.assertEqual(road_links.course_record("X", runs, length)["coverage"], 0)
 
 
+class ProjectionTest(unittest.TestCase):
+    def test_origin_and_scale_of_the_central_belt(self):
+        self.assertEqual(road_links.to_central_belt(127, 38), (200000.0, 600000.0))
+        east, north = road_links.to_central_belt(127.0, 38.2)
+        self.assertAlmostEqual(east, 200000, places=3)
+        self.assertAlmostEqual(north - 600000, 22195, delta=5)  # 0.2 degree of meridian arc at 38N
+        west, _ = road_links.to_central_belt(126.0, 38.0)
+        far_east, _ = road_links.to_central_belt(128.0, 38.0)
+        self.assertAlmostEqual(far_east - 200000, 200000 - west, places=3)
+
+    def test_refuses_another_projection(self):
+        with self.assertRaises(SystemExit):
+            road_links.check_prj('PROJCS["UTM-K",GEOGCS["GRS_1980"],PARAMETER["Central_Meridian",127.5]]')
+
+
 class BuildRoadTest(unittest.TestCase):
     def test_without_matched_links_the_app_gets_no_road_data(self):
         import build_app_data
@@ -75,7 +90,7 @@ class BuildRoadTest(unittest.TestCase):
                 {"id": "SS1", "coverage": 0.9, "links": [{"id": "L1", "from": 0, "to": 0.9, "maxKmh": 60, "road": None}]},
             ]}), encoding="utf-8")
             out = build_app_data.build_road(path, "261208 10:30")
-        self.assertEqual(list(out["courses"]), ["SS1", "SS2"])
+        self.assertEqual(list(out["courses"]), ["SS1"])  # SS2 matched no link
         self.assertEqual(out["courses"]["SS1"], {"coverage": 0.9, "links": [[0, 0.9, 60, "L1"]]})
         self.assertRegex(out["_generated"], r"sha256 [0-9a-f]{12}")
 

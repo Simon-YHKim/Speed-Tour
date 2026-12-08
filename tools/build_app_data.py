@@ -129,7 +129,7 @@ def build_road(path, generated_at):
         "courses": {c["id"]: {
             "coverage": c["coverage"],
             "links": [[l["from"], l["to"], l["maxKmh"], l["id"]] for l in c["links"]],
-        } for c in sorted(matched["courses"], key=lambda c: c["id"])},
+        } for c in sorted(matched["courses"], key=lambda c: c["id"]) if c["links"]},
     }
 
 

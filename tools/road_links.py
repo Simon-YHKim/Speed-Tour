@@ -7,7 +7,9 @@ into the app's road data.
 
     python tools/road_links.py --links <MOCT_LINK.shp>
 
-Needs pyshp and pyproj only for the command line: `pip install pyshp pyproj`.
+Needs pyshp only for the command line: `pip install pyshp`. The dataset's projection (Korea Central
+Belt 2010 numbers: GRS80, origin 38N 127E, scale 1, false easting 200000, false northing 600000)
+is computed here, and the .prj is checked against those numbers before anything is matched.
 """
 
 import argparse
@@ -145,41 +147,77 @@ def course_record(course_id, runs, length):
     }
 
 
-def _read_links(shp_path, bbox):
+# GRS80 Transverse Mercator, Snyder (1987) eq. 8-9 to 8-11. Sub-millimetre within a few degrees of 127E.
+_A = 6378137.0
+_F = 1 / 298.257222101
+_E2 = 2 * _F - _F * _F
+_EP2 = _E2 / (1 - _E2)
+_LAT0, _LON0, _K0, _FE, _FN = 38.0, 127.0, 1.0, 200000.0, 600000.0
+PRJ_NUMBERS = ("GRS_1980", "Transverse_Mercator", "200000", "600000", "127", "38")
+
+
+def _meridian(phi):
+    e2, e4, e6 = _E2, _E2 ** 2, _E2 ** 3
+    return _A * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi
+                 - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * math.sin(2 * phi)
+                 + (15 * e4 / 256 + 45 * e6 / 1024) * math.sin(4 * phi)
+                 - (35 * e6 / 3072) * math.sin(6 * phi))
+
+
+def to_central_belt(lon, lat):
+    """WGS84/GRS80 longitude and latitude to the dataset's projected metres (x east, y north)."""
+    phi, lam = math.radians(lat), math.radians(lon)
+    sin, cos, tan = math.sin(phi), math.cos(phi), math.tan(phi)
+    n = _A / math.sqrt(1 - _E2 * sin * sin)
+    t, c = tan * tan, _EP2 * cos * cos
+    a = (lam - math.radians(_LON0)) * cos
+    x = _FE + _K0 * n * (a + (1 - t + c) * a ** 3 / 6 + (5 - 18 * t + t * t + 72 * c - 58 * _EP2) * a ** 5 / 120)
+    y = _FN + _K0 * (_meridian(phi) - _meridian(math.radians(_LAT0)) + n * tan * (
+        a * a / 2 + (5 - t + 9 * c + 4 * c * c) * a ** 4 / 24
+        + (61 - 58 * t + t * t + 600 * c - 330 * _EP2) * a ** 6 / 720))
+    return x, y
+
+
+def check_prj(text):
+    missing = [value for value in PRJ_NUMBERS if value not in text]
+    if missing:
+        raise SystemExit(f"The LINK .prj is not the projection this script computes (missing {missing}).")
+
+
+def _read_links(shp_path, boxes):
+    """Links whose bounding box meets any course box, grouped by course id."""
     import shapefile  # pyshp
 
     reader = shapefile.Reader(str(shp_path), encoding="cp949")
     names = [f[0] for f in reader.fields[1:]]
-    minx, miny, maxx, maxy = bbox
-    links = []
+    grouped = {course_id: [] for course_id in boxes}
     for shape_rec in reader.iterShapeRecords():
         sx1, sy1, sx2, sy2 = shape_rec.shape.bbox
-        if sx2 < minx or sx1 > maxx or sy2 < miny or sy1 > maxy:
+        hits = [cid for cid, (minx, miny, maxx, maxy) in boxes.items()
+                if not (sx2 < minx or sx1 > maxx or sy2 < miny or sy1 > maxy)]
+        if not hits:
             continue
         rec = dict(zip(names, shape_rec.record))
         speed = rec.get("MAX_SPD")
-        links.append({
-            "id": str(rec["LINK_ID"]),
+        link = {
+            "id": str(rec["LINK_ID"]).strip(),
             "xy": [tuple(p) for p in shape_rec.shape.points],
             "maxKmh": int(speed) if speed and int(speed) > 0 else None,
             "road": (rec.get("ROAD_NAME") or "").strip() or None,
-        })
-    return links
+        }
+        for cid in hits:
+            grouped[cid].append(link)
+    return grouped
 
 
 def main():
-    from pyproj import CRS, Transformer
-
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--links", required=True, type=Path, help="LINK shapefile (.shp) of the node-link dataset")
     parser.add_argument("--kit", type=Path, default=ROOT / "_source" / "RallyRoadbook_v2.1")
-    parser.add_argument("--version", required=True, help="dataset version shown in the app, such as 2026-10-01")
+    parser.add_argument("--version", required=True, help="dataset version shown in the app, such as 2026-12-01")
     args = parser.parse_args()
+    check_prj(args.links.with_suffix(".prj").read_text(encoding="utf-8", errors="replace"))
 
-    prj = args.links.with_suffix(".prj").read_text(encoding="utf-8")
-    to_xy = Transformer.from_crs(CRS.from_epsg(4326), CRS.from_wkt(prj), always_xy=True)
-
-    import build_app_data
     data = args.kit / "data"
     classification = json.loads((data / "classification.json").read_text(encoding="utf-8"))
     catalog = json.loads((data / "mobile-catalog.json").read_text(encoding="utf-8"))
@@ -187,19 +225,14 @@ def main():
     lines = {}
     for v in classification["venues"]:
         if v["category"] == "winding":
-            coords = courses[v["layoutIds"][0]]["coords"]
-            lines[v["id"]] = [to_xy.transform(lon, lat) for lon, lat in build_app_data.decode_route(build_app_data.encode_route(coords))]
-    xs = [x for line in lines.values() for x, _ in line]
-    ys = [y for line in lines.values() for _, y in line]
-    links = _read_links(args.links, (min(xs) - 200, min(ys) - 200, max(xs) + 200, max(ys) + 200))
+            lines[v["id"]] = [to_central_belt(lon, lat) for lon, lat in courses[v["layoutIds"][0]]["coords"]]
+    boxes = {cid: (min(x for x, _ in line) - 100, min(y for _, y in line) - 100,
+                   max(x for x, _ in line) + 100, max(y for _, y in line) + 100) for cid, line in lines.items()}
+    near = _read_links(args.links, boxes)
 
     records = []
     for course_id in sorted(lines):
-        line = lines[course_id]
-        lx, ly = [x for x, _ in line], [y for _, y in line]
-        near = [l for l in links if any(min(lx) - 200 <= x <= max(lx) + 200 and min(ly) - 200 <= y <= max(ly) + 200
-                                        for x, y in l["xy"])]
-        runs, length = match_course(line, near)
+        runs, length = match_course(lines[course_id], near[course_id])
         records.append(course_record(course_id, runs, length))
 
     digest = hashlib.sha256(args.links.read_bytes()).hexdigest()[:12]

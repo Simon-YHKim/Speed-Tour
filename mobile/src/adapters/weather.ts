@@ -134,11 +134,8 @@ async function loadWeather(query: string): Promise<CourseWeather> {
   if (cached && Date.now() < cached.expires) return cached.weather;
 
   const entry = await requestForecast(query, cached);
-  try {
-    await store.setItemAsync(key, JSON.stringify(entry));
-  } catch {
-    throw new WeatherError('storage');
-  }
+  // A forecast that arrived is still shown when the cache cannot be written.
+  await store.setItemAsync(key, JSON.stringify(entry)).catch(() => undefined);
   return entry.weather;
 }
 

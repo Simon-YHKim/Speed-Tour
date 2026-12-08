@@ -37,6 +37,12 @@ jest.mock('@/adapters/geofence', () => ({ configureNearby: jest.fn(), refreshReg
 jest.mock('@/adapters/notifications', () => ({ ensureChannel: jest.fn(), closeVisitAlert: jest.fn() }));
 jest.mock('@/storage/proximity', () => ({ readPreferences: jest.fn(), writeDisplay: jest.fn(), hasActiveSession: jest.fn(), readVisit: jest.fn() }));
 jest.mock('@/storage/tracePreference', () => ({ writeTracePreference: jest.fn() }));
+const mockSecure = new Map();
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async key => mockSecure.get(key) ?? null,
+  setItemAsync: async (key, value) => { mockSecure.set(key, value); },
+  deleteItemAsync: async key => { mockSecure.delete(key); },
+}));
 jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemAsync: jest.fn(), setItemAsync: jest.fn() } }));
 jest.mock('@/storage/useSaved', () => ({ useSaved: jest.fn() }));
 
@@ -216,6 +222,24 @@ it('keeps weather auto-check off by default and saves both choices across remoun
   await remount();
   await render(Settings);
   expect(button(`${setting}, 꺼짐`).props.accessibilityState.selected).toBe(false);
+});
+
+it('keeps the ITS key in secure storage and never shows it back', async () => {
+  mockSecure.clear();
+  await render(Settings);
+  expect(text('없음')).toHaveLength(1);
+  const input = root.container.queryAll(n => n.props.accessibilityLabel === '국가교통정보센터 인증키' && n.props.onChangeText)[0];
+  expect(input.props.secureTextEntry).toBe(true);
+  await act(async () => input.props.onChangeText('  its-key-123  '));
+  await click('인증키 저장');
+  expect(mockSecure.get('road.itsKey')).toBe('its-key-123');
+  expect(text('저장됨 · 브리핑에서 교통 확인을 쓸 수 있어요')).toHaveLength(1);
+  expect(root.container.queryAll(n => n.props.accessibilityLabel === '국가교통정보센터 인증키' && n.props.onChangeText)[0]
+    .props.value).toBe('');
+  expect(root.container.queryAll(n => n.children?.includes?.('its-key-123'))).toHaveLength(0);
+  await click('인증키 지우기');
+  expect(mockSecure.has('road.itsKey')).toBe(false);
+  expect(text('없음')).toHaveLength(1);
 });
 
 it('shows the straight-line distance and direction to the entry, the course and a sun line on G07', async () => {

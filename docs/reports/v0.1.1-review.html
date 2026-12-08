@@ -28,7 +28,7 @@ details{border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin:8
 </style></head><body>
 <div class='banner' role='note'>다운로드해서 브라우저로 열어야 메모·복사가 동작해요. 미리보기에서는 읽기만 됩니다.</div>
 <header><h1>RallyRoadbook v0.1.1 — 디자인 A–Z 재검토와 페르소나 시뮬레이션</h1>
-<div class='meta'>작성 2026-12-08 07:48 KST · 발행 Claude Code · 등급: M · 기준 커밋 0dafd80 → 브랜치 feat/v0.1.1</div></header>
+<div class='meta'>작성 2026-12-08 08:59 KST · 발행 Claude Code · 등급: M · 기준 커밋 0dafd80 → 브랜치 feat/v0.1.1</div></header>
 <nav role='tablist' aria-label='보고서 탭'>
 <button role='tab' data-t='sum'>요약</button><button role='tab' data-t='design'>디자인 재검토</button><button role='tab' data-t='persona'>페르소나</button><button role='tab' data-t='impl'>구현·검증</button><button role='tab' data-t='hist'>히스토리</button><button role='tab' data-t='todo'>할 일</button><button role='tab' data-t='dec'>결정</button></nav>
 <main>
@@ -36,7 +36,7 @@ details{border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin:8
 <div class='cards'>
 <div class='card' data-memo='what'><h3>무엇을</h3><p>근처 고갯길로 '유혹'하는 앱을 목적 기준으로 처음부터 끝까지 다시 봤다. 게임 레퍼런스 7개에서 '가 볼 이유'를 만드는 장치를 가져왔고, 가상 사용자 71명이 실제 화면 코드를 걸으며 막히는 곳 59건을 찾았다.</p></div>
 <div class='card' data-memo='why'><h3>왜</h3><p>첫 실행이 알림 켜는 화면을 건너뛰어, 앱의 핵심인 근처 알림이 기본 꺼짐 그대로 남았다. 알림 카드에도 갈 이유(거리·빛)가 없었다. 나중의 정식 출시에 대비해 광고·분석 자리도 미리 만들어 둔다.</p></div>
-<div class='card' data-memo='where'><h3>지금 어디까지</h3><p>v0.1.1: 20건 수정, 8건 일부 수정, 보류 29건(실기기 확인·정발 백로그 포함). 결정 대기 질문 3개. 로컬 마지막 실행(08:12)은 31 스위트 중 5개가 첫 테스트 5초 시간 초과(빌드와 CPU 경합, 단언 실패 0). 깨끗한 판정은 GitHub CI verify로 받는다. </p></div>
+<div class='card' data-memo='where'><h3>지금 어디까지</h3><p>v0.1.1: 20건 수정, 8건 일부 수정, 보류 29건(실기기 확인·정발 백로그 포함). 결정 대기 질문 3개. GitHub CI(PR #4) 종료코드 0 — jest 31 스위트·227 테스트, 파이썬 15 테스트, tsc·lint 통과. 릴리스 v0.1.1에서 APK를 받을 수 있다.</p></div>
 </div>
 <h2>v0.1.1에서 바뀐 흐름</h2><svg viewBox='0 0 700 230' role='img' aria-label='첫 실행과 핵심 흐름. 굵은 테두리가 v0.1.1에서 바뀐 화면'>
 <defs><marker id='ar' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0,0 L10,5 L0,10 z' class='arw'/></marker></defs>
@@ -434,11 +434,11 @@ details{border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin:8
 </section>
 <section id='impl' data-title='구현·검증' role='tabpanel'><h2>구현·검증</h2>
 <h2>검증</h2><ul data-memo='verify'>
-<li>단일 게이트 <code>npm run verify</code>(tsc + lint + jest + 파이썬): 로컬 마지막 실행(08:12)은 31 스위트 중 5개가 첫 테스트 5초 시간 초과(빌드와 CPU 경합, 단언 실패 0). 깨끗한 판정은 GitHub CI verify로 받는다</li>
+<li>단일 게이트 <code>npm run verify</code>(tsc + lint + jest + 파이썬): GitHub CI(PR #4) 종료코드 0 — jest 31 스위트·227 테스트, 파이썬 15 테스트, tsc·lint 통과</li>
 <li>해 계산: 서울 2026-12-08 일출 07:33·일몰 17:13, 2026-06-21 일출 05:11·일몰 19:56, 미시령 진입점 2026-12-08 시민박명 시작 07:01(Wolfram 기준)과 각각 2분 안. 극지 백야는 null.</li>
 <li>독립 리뷰(다른 벤더): Gemini Hydrogen(Codex 코드) 중간 1건 → 수정. Gemini Carbon(Claude 코드) 중간 4·낮음 3건 → 모두 수정: G02 '둘러보기'가 탭을 겹쳐 쌓던 문제, W01 분자에 자료만 보기 코스가 섞이던 문제, 홈 카드 해 한 줄 낭독 누락, 오래된 위치 사용, 극지 위도 해 단계 3건, G07 저장소 오류 시 '확인 중' 고정</li>
-<li>에뮬레이터 QA: 메모리 부족으로 에뮬레이터가 종료돼 미실행</li>
-<li>릴리스 APK: 빌드가 마지막 단계에서 메모리 부족으로 중단됨 — 재빌드 대기</li></ul>
+<li>에뮬레이터 QA(Pixel 9 Pro XL, 미시령 진입점 남서 530 m 위치 주입): v0.1.0 위 덮어 설치 성공(versionCode 1→2, 같은 서명) → 홈 ‘알림 켜기’ 카드 → G02 위치 허용 → ‘둘러보기’로 홈 복귀(뒤로 가기 한 번에 앱 종료 = 탭 중복 없음) → 홈 ‘오늘의 고갯길 · 미시령 옛길 · 530 m’와 해 한 줄 → W01 ‘아직 일지를 남긴 고갯길이 없어요’ → G07 낮 그림·해 한 줄·‘530 m · 북동쪽’·‘강원 인제·고성 · 11.8 km’</li>
+<li>릴리스 APK: RallyRoadbook-v0.1.1.apk 66.0 MB, arm64-v8a·x86_64, versionName 0.1.1 · versionCode 2, SHA-256 e5568e964b7558878923e5084055ef4bc0d1fb610ff44585fdec0fecee9eb7cf</li></ul>
 <h2>누가 무엇을</h2><table><thead><tr><th>작업</th><th>담당</th><th>검토</th></tr></thead><tbody>
 <tr><td>해 계산 모듈·문구·홈/G07/W01/W04/G01 변경·테스트</td><td>Claude(Opus 5.5)</td><td>Gemini Carbon</td></tr>
 <tr><td>광고·분석 연결 자리(AdMob·GA4·Clarity), 동의, 문서</td><td>Codex(GPT Sol)</td><td>Gemini Hydrogen + Claude diff 검토</td></tr>
@@ -459,7 +459,7 @@ details{border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin:8
 <tr><td>12-08 07:28</td><td>페르소나 시뮬(주행 맥락 축) 보고. 소득·문화·정발 축, 연령·접근성 축 보고가 이어짐.</td></tr>
 <tr><td>12-08 07:37·07:39</td><td>Codex 광고·분석 준비, 페르소나 수정 묶음 완료(각자 verify 통과).</td></tr>
 <tr><td>12-08 07:40</td><td>해 계산·그림·G01 흐름·홈·광고 위치 결정(DECISIONS).</td></tr>
-<tr><td>12-08 07:48–08:20</td><td>통합·검증·리뷰·보고서.</td></tr></tbody></table>
+<tr><td>12-08 07:48–09:05</td><td>통합, Hydrogen·Carbon 리뷰 반영, 보고서, 릴리스 빌드(메모리 부족으로 한 번 중단 후 재빌드), 에뮬레이터 QA, PR #4·CI, 릴리스 v0.1.1.</td></tr></tbody></table>
 </section>
 <section id='todo' data-title='할 일' role='tabpanel'><h2>할 일</h2>
 <div class='next' data-memo='next1'><b>다음 1개</b> — 실기기에 v0.1.1을 설치하고 실제 주행 1회: 홈 '오늘의 고갯길' → 근처 알림(G07) → W04 일지 시작 → W07 저장. 앱을 앞에 두고 화면을 켠 채로.</div>

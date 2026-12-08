@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { refreshRegistration } from '@/adapters/geofence';
+import { expireBanner } from '@/adapters/notifications';
 import { isVenueMuted, setVenueMuted } from '@/storage/proximity';
 import { space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
@@ -39,6 +40,7 @@ function CourseAlerts({ id }: { id: string }) {
     setMessage('');
     try {
       await setVenueMuted(id, !muted);
+      if (!muted) expireBanner(id);
       setMuted(!muted);
       await refreshRegistration().catch(() => setMessage('알림 목록은 앱을 다시 열면 갱신해요.'));
     } catch {

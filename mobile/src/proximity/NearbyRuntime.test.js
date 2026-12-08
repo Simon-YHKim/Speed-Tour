@@ -38,8 +38,10 @@ it('keeps the current visit visible after eight seconds and until the user close
   await render();
   await act(async () => deliver(visit));
   await act(async () => jest.advanceTimersByTime(60_000));
-  await act(async () => deliver({ ...visit, id: 'JP01', identifier: 'near/JP01/1' }));
   expect(currentBanner()?.identifier).toBe(visit.identifier);
+  // A newer visit replaces a banner left over from a course the user drove past (Gemini Hydrogen review).
+  await act(async () => deliver({ ...visit, id: 'JP01', identifier: 'near/JP01/1' }));
+  expect(currentBanner()?.identifier).toBe('near/JP01/1');
   const close = button('닫기');
   expect(StyleSheet.flatten(close.props.style)).toMatchObject({ minWidth: minTarget, minHeight: minTarget });
   await act(async () => close.props.onClick());

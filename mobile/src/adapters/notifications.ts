@@ -29,8 +29,9 @@ export function setBanner(value: Banner | null) {
   banner = value;
   for (const fn of listeners) fn();
 }
+// The newest visit wins, so a banner left over from a course the user drove past never blocks the next one.
 function showBanner(value: Banner) {
-  if (!banner || (banner.venueId === value.venueId && banner.identifier !== value.identifier)) setBanner(value);
+  if (banner?.identifier !== value.identifier) setBanner(value);
 }
 export function expireBanner(venueId: string, currentVisit?: number) {
   if (banner?.venueId === venueId && (currentVisit === undefined || banner.identifier !== nearbyId(venueId, currentVisit))) {
@@ -46,7 +47,7 @@ if (Platform.OS !== 'web') Notifications.setNotificationHandler({
     // The app may have returned between scheduling and the OS presentation callback.
     if (inApp) showBanner({ venueId: String(data.venueId), identifier: request.identifier });
     return { shouldShowBanner: !inApp, shouldShowList: !inApp,
-      shouldPlaySound: !inApp && (data.kind !== 'nearby' || request.content.sound !== null), shouldSetBadge: data.kind !== 'nearby' };
+      shouldPlaySound: !inApp && (data.kind !== 'nearby' || Boolean(request.content.sound)), shouldSetBadge: data.kind !== 'nearby' };
   },
 });
 

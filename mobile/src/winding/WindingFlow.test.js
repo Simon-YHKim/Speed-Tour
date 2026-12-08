@@ -10,6 +10,7 @@ import Direction from '@/app/winding/[id]';
 import Briefing from '@/app/winding/[id]/briefing';
 import Ready from '@/app/winding/[id]/ready';
 import { refreshRegistration } from '@/adapters/geofence';
+import { expireBanner } from '@/adapters/notifications';
 import { getDatabase } from '@/storage/database';
 import { findCourse } from './catalog';
 
@@ -26,6 +27,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/storage/database', () => ({ getDatabase: jest.fn() }));
 jest.mock('@/adapters/geofence', () => ({ refreshRegistration: jest.fn() }));
+jest.mock('@/adapters/notifications', () => ({ expireBanner: jest.fn() }));
 
 let root;
 const remove = jest.fn();
@@ -170,6 +172,8 @@ it('only shows the course alert setting for courses with an alert anchor', async
   await click('이 코스 근처 알림, 받지 않기');
   expect(db.runAsync).toHaveBeenLastCalledWith(expect.stringContaining('UPDATE SET muted'), 'SS1', 0);
   expect(refreshRegistration).toHaveBeenCalledTimes(2);
+  // Muting clears that course's in-app banner; unmuting leaves banners alone.
+  expect(expireBanner.mock.calls).toEqual([['SS1']]);
   useLocalSearchParams.mockReturnValue({ id: 'JP09' });
   await render(<Direction />);
   expect(root.container.queryAll(node => node.children.includes('이 코스 근처 알림'))).toHaveLength(0);

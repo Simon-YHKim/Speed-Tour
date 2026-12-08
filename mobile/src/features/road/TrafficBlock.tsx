@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fetchLinkSpeeds, TrafficError } from '@/adapters/traffic';
@@ -20,14 +20,18 @@ type State = { status: 'idle' | 'loading' } | { status: 'ready'; traffic: Course
 export function TrafficBlock({ courseId, route }: { courseId: string; route: readonly Coordinate[] }) {
   const road = getCourseRoad(courseId);
   const [state, setState] = useState<State>({ status: 'idle' });
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
   if (!road || route.length < 2) return null;
   const load = async () => {
     setState({ status: 'loading' });
+    let next: State;
     try {
-      setState({ status: 'ready', traffic: courseTraffic(road, await fetchLinkSpeeds(route)) });
+      next = { status: 'ready', traffic: courseTraffic(road, await fetchLinkSpeeds(route)) };
     } catch (error) {
-      setState({ status: 'error', error });
+      next = { status: 'error', error };
     }
+    if (alive.current) setState(next);
   };
   return <View accessibilityLiveRegion="polite" style={styles.block}>
     <Text style={s.accent}>교통</Text>
@@ -64,6 +68,7 @@ function TrafficFailure({ error, retry }: { error: unknown; retry: () => void })
   </>;
   const message = {
     offline: '교통 정보를 받지 못했어요. 네트워크를 확인해 주세요.',
+    timeout: '교통 정보 응답이 늦어요. 잠시 뒤 다시 확인해 주세요.',
     quota: '이번 달 교통 정보 조회 한도를 다 썼어요.',
     rejected: `교통 정보 서비스가 요청을 받지 않았어요${error instanceof TrafficError && error.code ? ` (${error.code})` : ''}. 인증키를 확인해 주세요.`,
     bad_response: '받은 교통 정보를 읽을 수 없어요.',

@@ -68,6 +68,44 @@ describe('ITS traffic adapter', () => {
     expect(parseLinkSpeeds({ resultCode: '0', items: [] })).toEqual([]);
   });
 
+  it('drops blank speeds instead of reading them as a standstill', () => {
+    expect(parseLinkSpeeds({ resultCode: 0, items: [
+      { linkId: 'n', speed: null }, { linkId: 'e', speed: '' }, { linkId: 's', speed: ' ' }, { linkId: 'b', speed: false },
+      { linkId: 'neg', speed: -1 }, { linkId: 'z', speed: 0 }, { linkId: 'ok', speed: '41' },
+    ] })).toEqual([{ linkId: 'z', speedKmh: 0, createdAt: null }, { linkId: 'ok', speedKmh: 41, createdAt: null }]);
+  });
+
+  it('does not call an unknown payload "no traffic"', () => {
+    expect(() => parseLinkSpeeds({ error: 'gateway' })).toThrow(expect.objectContaining({ kind: 'bad_response' }));
+  });
+
+  it('tells a timeout from a network failure', async () => {
+    jest.useFakeTimers();
+    try {
+      await writeTrafficKey('k');
+      fetchMock.mockImplementation((_url, options) => new Promise((_, reject) => {
+        options?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      }));
+      const result = fetchLinkSpeeds(route).catch(e => e);
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(await result).toMatchObject({ kind: 'timeout' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('joins a request already out instead of spending another call', async () => {
+    await writeTrafficKey('k');
+    let answer: (value: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(new Promise<Response>(resolve => { answer = resolve; }));
+    const first = fetchLinkSpeeds(route);
+    const second = fetchLinkSpeeds(route);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    answer(ok({ resultCode: 0, items: [{ linkId: 'a', speed: 30 }] }));
+    expect(await first).toEqual(await second);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('pads the course box a little', () => {
     expect(courseBox(route)).toEqual({ minX: 128.398, maxX: 128.502, minY: 38.198, maxY: 38.252 });
   });

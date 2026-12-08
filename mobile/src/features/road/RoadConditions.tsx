@@ -39,6 +39,12 @@ function WeatherBlock({ lat, lon }: Coordinate) {
     try {
       setState({ status: 'ready', weather: await fetchCourseWeather({ lat, lon }) });
     } catch (error) {
+      if (error instanceof WeatherError && error.kind === 'paused') {
+        // Left the app mid-request: nothing failed, so offer the button again and let auto-check retry on return.
+        checked.current = false;
+        setState({ status: 'idle' });
+        return;
+      }
       setState({ status: 'error', error });
     }
   }, [lat, lon]);
@@ -46,9 +52,9 @@ function WeatherBlock({ lat, lon }: Coordinate) {
   useFocusEffect(useCallback(() => {
     if (checked.current) return;
     let focused = true;
+    // Read on every focus until a lookup starts, so turning auto-check on in Settings applies on the way back.
     readRoadAutoCheck().then(enabled => {
       if (!focused || checked.current) return;
-      checked.current = true;
       if (enabled) void load();
     }).catch(() => {
       // Keep manual lookup available if the preference cannot be read.
@@ -91,7 +97,7 @@ function weatherErrorDetail(error: WeatherError) {
     case 'http': return `날씨 서비스에서 오류를 보냈어요 (${error.status}).`;
     case 'payload': return '받은 예보를 읽을 수 없어요.';
     case 'storage': return '이 기기에 저장한 예보를 읽거나 쓸 수 없어요.';
-    case 'offline': return null;
+    case 'offline': case 'paused': return null;
   }
 }
 

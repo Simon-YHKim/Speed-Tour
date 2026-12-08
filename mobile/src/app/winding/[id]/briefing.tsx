@@ -40,7 +40,7 @@ export default function WindingBriefing() {
     {!browse && <Text style={s.caption}>드라이브 일지에 경과·이동·정차 시간을 기록해요.</Text>}
     <SunLine at={trip.entry} />
     <RoadConditions courseId={course.id} point={trip.entry ?? course.route[0]}>
-      <TrafficBlock courseId={course.id} route={course.route} />
+      <TrafficBlock key={course.id} courseId={course.id} route={course.route} />
     </RoadConditions>
     <Text style={s.caption}>공도에서는 교통 법규와 제한속도를 지켜 주세요.</Text>
     <View style={s.panel}>

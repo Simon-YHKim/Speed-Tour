@@ -71,6 +71,18 @@ class ProjectionTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             road_links.check_prj('PROJCS["UTM-K",GEOGCS["GRS_1980"],PARAMETER["Central_Meridian",127.5]]')
 
+    def test_prj_numbers_are_compared_as_numbers(self):
+        real = ('PROJCS["ITRF2000_Central_Belt_60",GEOGCS["GCS_ITRF_2000",DATUM["D_ITRF_2000",'
+                'SPHEROID["GRS_1980",6378137.0,298.257222101]]],PROJECTION["Transverse_Mercator"],'
+                'PARAMETER["False_Easting",200000.0],PARAMETER["False_Northing",600000.0],'
+                'PARAMETER["Central_Meridian",127.0],PARAMETER["Scale_Factor",1.0],'
+                'PARAMETER["Latitude_Of_Origin",38.0],UNIT["Meter",1.0]]')
+        road_links.check_prj(real)
+        for wrong in (real.replace("127.0]", "127.5]"), real.replace('"Scale_Factor",1.0', '"Scale_Factor",0.9996'),
+                      real.replace("600000.0", "1600000.0"), real.replace('"Latitude_Of_Origin",38.0', '"Latitude_Of_Origin",38.5')):
+            with self.assertRaises(SystemExit):
+                road_links.check_prj(wrong)
+
 
 class BuildRoadTest(unittest.TestCase):
     def test_without_matched_links_the_app_gets_no_road_data(self):

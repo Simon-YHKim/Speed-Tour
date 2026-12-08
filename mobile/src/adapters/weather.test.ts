@@ -149,6 +149,33 @@ test('reports HTTP status and malformed forecasts through typed errors', async (
 test('does not start a network request when the app backgrounds during cache lookup', async () => {
   const result = fetchCourseWeather(point);
   AppState.currentState = 'background';
-  await expect(result).rejects.toMatchObject({ kind: 'offline' });
+  await expect(result).rejects.toMatchObject({ kind: 'paused' });
   expect(request).not.toHaveBeenCalled();
+});
+
+test('moves to the hour at hand from the cached series, also after a 304', async () => {
+  const later = { ...forecast, forecastAt: '2026-12-08T02:00:00Z', airTemperatureC: -1 };
+  request.mockResolvedValueOnce(response(payload([sample, hourly('2026-12-08T02:00:00Z', -1), hourly('2026-12-08T03:00:00Z', -2)])))
+    .mockResolvedValueOnce(response(null, 304, { Expires: 'Tue, 08 Dec 2026 04:00:00 GMT' }));
+  await expect(fetchCourseWeather(point)).resolves.toEqual(forecast);
+  jest.setSystemTime(Date.parse('2026-12-08T01:59:00Z'));
+  await expect(fetchCourseWeather(point)).resolves.toEqual(forecast);
+  jest.setSystemTime(new Date(expires));
+  await expect(fetchCourseWeather(point)).resolves.toEqual(later);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+test('a cancelled request when the app leaves the screen is reported as paused, not as a network failure', async () => {
+  let change: ((state: string) => void) | undefined;
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_type: string, listener: (state: string) => void) => {
+    change = listener;
+    return { remove: jest.fn() };
+  }) as unknown as typeof AppState.addEventListener);
+  request.mockImplementation((_url, options) => new Promise((_, reject) => {
+    options?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+  }));
+  const result = fetchCourseWeather(point);
+  await jest.advanceTimersByTimeAsync(0);
+  change?.('background');
+  await expect(result).rejects.toMatchObject({ kind: 'paused' });
 });

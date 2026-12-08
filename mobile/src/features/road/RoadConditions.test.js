@@ -14,8 +14,17 @@ import * as catalog from '@/winding/catalog';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn() }, useLocalSearchParams: jest.fn(),
-  useFocusEffect: effect => jest.requireActual('react').useEffect(effect, [effect]),
+  useFocusEffect: effect => jest.requireActual('react').useEffect(() => {
+    mockFocus.set(effect, effect());
+    return () => { mockFocus.get(effect)?.(); mockFocus.delete(effect); };
+  }, [effect]),
 }));
+/** Each focus effect with the cleanup of its latest run. */
+const mockFocus = new Map();
+/** Leaving the screen and coming back (from Settings, say): blur cleanups run, then the focus effects again. */
+const refocus = () => act(async () => {
+  [...mockFocus].forEach(([effect, cleanup]) => { cleanup?.(); mockFocus.set(effect, effect()); });
+});
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
@@ -180,4 +189,25 @@ test('a course without road links shows no traffic block', async () => {
   await render(<Briefing />);
   expect(button('교통 확인')).toBeUndefined();
   expect(text('자료 없음')).toHaveLength(1);
+});
+
+test('turning auto-check on in Settings applies when the briefing comes back into focus', async () => {
+  await render(<Briefing />);
+  expect(fetchCourseWeather).not.toHaveBeenCalled();
+  Storage.getItemAsync.mockResolvedValue('true');
+  await refocus();
+  expect(fetchCourseWeather).toHaveBeenCalledTimes(1);
+  await refocus();
+  expect(fetchCourseWeather).toHaveBeenCalledTimes(1);
+});
+
+test('leaving the app mid-request offers the button again instead of a network error', async () => {
+  Storage.getItemAsync.mockResolvedValue('true');
+  fetchCourseWeather.mockRejectedValueOnce(new WeatherError('paused'));
+  await render(<Briefing />);
+  expect(text('날씨를 받지 못했어요. 네트워크를 확인해 주세요.')).toHaveLength(0);
+  expect(button('날씨 확인')).toBeDefined();
+  await refocus();
+  expect(fetchCourseWeather).toHaveBeenCalledTimes(2);
+  expect(text('비 예보 · 노면이 젖어 있을 수 있어요')).toHaveLength(1);
 });

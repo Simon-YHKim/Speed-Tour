@@ -17,6 +17,7 @@ import datetime
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -153,7 +154,8 @@ _F = 1 / 298.257222101
 _E2 = 2 * _F - _F * _F
 _EP2 = _E2 / (1 - _E2)
 _LAT0, _LON0, _K0, _FE, _FN = 38.0, 127.0, 1.0, 200000.0, 600000.0
-PRJ_NUMBERS = ("GRS_1980", "Transverse_Mercator", "200000", "600000", "127", "38")
+PRJ_PARAMETERS = {"false_easting": _FE, "false_northing": _FN, "central_meridian": _LON0,
+                  "scale_factor": _K0, "latitude_of_origin": _LAT0}
 
 
 def _meridian(phi):
@@ -179,9 +181,13 @@ def to_central_belt(lon, lat):
 
 
 def check_prj(text):
-    missing = [value for value in PRJ_NUMBERS if value not in text]
-    if missing:
-        raise SystemExit(f"The LINK .prj is not the projection this script computes (missing {missing}).")
+    """Stop unless the .prj is GRS80 Transverse Mercator with exactly this script's parameters."""
+    found = {name.lower(): float(value) for name, value in
+             re.findall(r'PARAMETER\[\s*"([^"]+)"\s*,\s*([-+0-9.eE]+)\s*\]', text)}
+    wrong = [name for name, value in PRJ_PARAMETERS.items()
+             if name not in found or abs(found[name] - value) > 1e-9]
+    if "GRS_1980" not in text or 'PROJECTION["Transverse_Mercator"]' not in text or wrong:
+        raise SystemExit(f"The LINK .prj is not the projection this script computes (check {wrong or 'datum'}).")
 
 
 def _read_links(shp_path, boxes):

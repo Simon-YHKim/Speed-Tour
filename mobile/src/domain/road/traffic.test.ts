@@ -19,6 +19,14 @@ describe('course traffic', () => {
     expect(traffic.createdAt).toBe('20261208103500');
   });
 
+  it('counts a link split into two runs once', () => {
+    const split = { coverage: 0.9, links: [...road.links, { from: 0.92, to: 1, maxKmh: 80, linkId: 'b' }] };
+    const traffic = courseTraffic(split, [reading('a', 60), reading('b', 40)])!;
+    expect(traffic.courseLinks).toBe(2);
+    expect(traffic.readLinks).toBe(2);
+    expect(traffic.covered).toBeCloseTo(1);
+  });
+
   it('compares speed with each link limit', () => {
     expect(courseTraffic(road, [reading('a', 58), reading('b', 75)])!.level).toBe('smooth');
     expect(courseTraffic(road, [reading('a', 40), reading('b', 55)])!.level).toBe('slow');

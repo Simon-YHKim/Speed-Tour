@@ -27,7 +27,8 @@ export function courseTraffic(road: CourseRoad | null, readings: readonly LinkSp
   if (!road || road.links.length === 0) return null;
   const byId = new Map(readings.filter(r => Number.isFinite(r.speedKmh) && r.speedKmh >= 0).map(r => [r.linkId, r]));
   const matched = road.links.reduce((sum, link) => sum + (link.to - link.from), 0);
-  let read = 0, weighted = 0, ratioWeighted = 0, ratioLength = 0, readLinks = 0;
+  let read = 0, weighted = 0, ratioWeighted = 0, ratioLength = 0;
+  const readIds = new Set<string>();
   let createdAt: string | null = null;
   for (const link of road.links) {
     const reading = byId.get(link.linkId);
@@ -35,7 +36,7 @@ export function courseTraffic(road: CourseRoad | null, readings: readonly LinkSp
     const length = link.to - link.from;
     read += length;
     weighted += reading.speedKmh * length;
-    readLinks++;
+    readIds.add(link.linkId);
     if (link.maxKmh) {
       ratioWeighted += Math.min(1.5, reading.speedKmh / link.maxKmh) * length;
       ratioLength += length;
@@ -43,12 +44,12 @@ export function courseTraffic(road: CourseRoad | null, readings: readonly LinkSp
     if (reading.createdAt && (!createdAt || reading.createdAt > createdAt)) createdAt = reading.createdAt;
   }
   const covered = matched > 0 ? read / matched : 0;
-  if (readLinks === 0 || covered < trafficCoverageMin) return null;
+  if (readIds.size === 0 || covered < trafficCoverageMin) return null;
   const ratio = ratioLength > 0 ? ratioWeighted / ratioLength : null;
   return {
     avgKmh: weighted / read,
     level: ratio === null ? null : ratio < 0.5 ? 'jam' : ratio < 0.8 ? 'slow' : 'smooth',
-    covered, readLinks, courseLinks: road.links.length, createdAt,
+    covered, readLinks: readIds.size, courseLinks: new Set(road.links.map(l => l.linkId)).size, createdAt,
   };
 }
 

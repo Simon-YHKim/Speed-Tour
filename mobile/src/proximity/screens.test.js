@@ -237,3 +237,10 @@ it('offers today’s pass and, only while nearby alerts are off, a card that ope
   expect(button('알림 켜기')).toBeUndefined();
   expect(label('오늘의 고갯길')).toBeUndefined();
 });
+
+it('lets G02 show the course name in alerts without changing the hidden default', async () => {
+  await render(Permissions);
+  expect(button('알림에 코스 이름 보이기, 꺼짐')).toBeTruthy();
+  await click('알림에 코스 이름 보이기, 꺼짐');
+  expect(writeDisplay).toHaveBeenCalledWith('private_notification', false);
+});

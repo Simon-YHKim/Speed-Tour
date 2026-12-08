@@ -96,7 +96,7 @@ it('asks for notifications before always-location, only after opting in with a r
   Notifications.requestPermissionsAsync.mockResolvedValueOnce(denied).mockResolvedValueOnce(grant);
   await render(Permissions);
   expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
-  expect(text('위치는 이 기기 안에서만 계산하고 어디로도 보내지 않아요.')).toHaveLength(1);
+  expect(text('위치는 이 기기 안에서만 계산하고, 앱이 서버로 보내지 않아요.')).toHaveLength(1);
   expect(button('앱 사용 중 위치 · 허용됨').props.accessibilityState.disabled).toBe(true);
   const hasPrimaryFill = label => button(label).children.some(node =>
     typeof node !== 'string' && StyleSheet.flatten(node.props.style)?.backgroundColor === color.shared);

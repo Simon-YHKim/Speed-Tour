@@ -25,7 +25,7 @@ export default function Permissions() {
   </>}>
     <Text style={s.caption}>위치와 알림</Text>
     <Text accessibilityRole="header" style={s.title}>주변 코스를 찾을까요?</Text>
-    <Text style={s.caption}>위치는 이 기기 안에서만 계산하고 어디로도 보내지 않아요.</Text>
+    <Text style={s.caption}>위치는 이 기기 안에서만 계산하고, 앱이 서버로 보내지 않아요.</Text>
     <View style={s.panel}>
       <Text style={s.name}>① 앱 사용 중 위치</Text>
       <Row label="주변 코스 찾기" value={fgText} />

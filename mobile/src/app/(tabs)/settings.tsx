@@ -81,6 +81,7 @@ export default function Settings() {
   </>}>
     <Text style={s.caption}>내 설정</Text>
     <Text accessibilityRole="header" style={s.title}>알림과 주행 설정</Text>
+    <CatalogOption label="드라이버 카드 · 내 차량" onPress={() => router.push('/profile')} />
     <View style={s.panel}>
       <Text style={s.name}>근처 코스 알림</Text>
       <View style={s.choices}>{radii.map(([radius, label]) => <CatalogOption key={radius} label={label}
@@ -98,7 +99,7 @@ export default function Settings() {
           selected={!!values?.[key]} accessibilityLabel={`${label}, ${values?.[key] ? '켜짐' : '꺼짐'}`}
           onPress={() => { if (values) void act(() => key === 'trace_enabled' ? writeTracePreference(!values[key]) : writeDisplay(key, !values[key])); }} />
       </View>
-      {key === 'trace_enabled' && <Text style={s.caption}>켜면 이번 주행의 위치 기록을 이 기기에만 저장해요. 일지에서 구간별 속도를 볼 수 있고, 일지마다 지울 수 있어요.</Text>}
+      {key === 'trace_enabled' && <Text style={s.caption}>켜면 이번 주행의 위치 기록을 이 기기에 저장해요(서버로 보내지 않아요). 일지에서 구간별 속도를 볼 수 있고, 일지마다 지울 수 있어요.</Text>}
     </Fragment>)}
     {consentToggles.some(([, , available]) => available) && <MonetizationSettings busy={busy} act={act} />}
     {!!message && <Text accessibilityRole="alert" style={s.note}>{message}</Text>}

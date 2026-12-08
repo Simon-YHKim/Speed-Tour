@@ -139,7 +139,7 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
         <Text style={s.name}>정밀 궤적 보관</Text>
         <Text style={s.accent}>{saving ? '저장 중' : trace == null ? (notice ? '확인 불가' : '확인 중') : trace ? '켬' : '끔'}</Text>
       </Pressable>
-      <Text style={s.caption}>켜면 이번 주행의 위치 기록을 이 기기에만 저장해요. 일지에서 구간별 속도를 볼 수 있고, 일지마다 지울 수 있어요.</Text>
+      <Text style={s.caption}>켜면 이번 주행의 위치 기록을 이 기기에 저장해요(서버로 보내지 않아요). 일지에서 구간별 속도를 볼 수 있고, 일지마다 지울 수 있어요.</Text>
       {!!notice && <Text accessibilityRole="alert" style={s.caption}>{notice}</Text>}
     </View>
     <View style={s.row}>

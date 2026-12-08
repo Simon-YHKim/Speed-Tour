@@ -45,7 +45,7 @@ export function HudMap({ course, position, compact, reverse }: {
         const { x, y } = plot.project(p);
         return <Label key={i} x={x} y={y - 5} fill={color.paper} fontSize={12}>{i === 0 ? 'A' : 'B'}</Label>;
       })}
-      {vehicle && <Circle cx={vehicle.x} cy={vehicle.y} r={5} fill={color.paper} stroke={color.winding} strokeWidth={2} />}
+      {vehicle && <Circle cx={vehicle.x} cy={vehicle.y} r={8} fill={color.paper} stroke={color.base} strokeWidth={3} />}
     </Svg>
     <Text style={s.caption}>↑ 북쪽이 위 · {reverse ? 'B → A' : 'A → B'}</Text>
   </View>;

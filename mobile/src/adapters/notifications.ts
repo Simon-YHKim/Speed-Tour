@@ -5,8 +5,10 @@ import { getWindingCourse } from '@/data/winding';
 import { createResponseHandler, nearbyId, type NearbyData } from '@/domain/proximity/response';
 import { withSubject } from '@/format/particle';
 import { claimOpen, finishRequest, muteVisit, suppressPendingRequests, type Receipt } from '@/storage/proximity';
+import { isQuietHour, readQuietHours } from '@/storage/quietHours';
 
 export const channelId = 'nearby-courses';
+const silentChannelId = 'nearby-courses-silent';
 export async function ensureChannel() {
   if (Platform.OS === 'android' && Number(Platform.Version) >= 26) {
     await Notifications.setNotificationChannelAsync(channelId, { name: '근처 고갯길',
@@ -27,6 +29,14 @@ export function setBanner(value: Banner | null) {
   banner = value;
   for (const fn of listeners) fn();
 }
+function showBanner(value: Banner) {
+  if (!banner || (banner.venueId === value.venueId && banner.identifier !== value.identifier)) setBanner(value);
+}
+export function expireBanner(venueId: string, currentVisit?: number) {
+  if (banner?.venueId === venueId && (currentVisit === undefined || banner.identifier !== nearbyId(venueId, currentVisit))) {
+    setBanner(null);
+  }
+}
 
 if (Platform.OS !== 'web') Notifications.setNotificationHandler({
   handleNotification: async ({request}) => {
@@ -34,23 +44,33 @@ if (Platform.OS !== 'web') Notifications.setNotificationHandler({
     const inApp = AppState.currentState === 'active' && data.kind === 'nearby' &&
       typeof data.venueId === 'string' && !!getWindingCourse(data.venueId)?.alert;
     // The app may have returned between scheduling and the OS presentation callback.
-    if (inApp) setBanner({ venueId: String(data.venueId), identifier: request.identifier });
-    return { shouldShowBanner: !inApp, shouldShowList: !inApp, shouldPlaySound: !inApp, shouldSetBadge: data.kind !== 'nearby' };
+    if (inApp) showBanner({ venueId: String(data.venueId), identifier: request.identifier });
+    return { shouldShowBanner: !inApp, shouldShowList: !inApp,
+      shouldPlaySound: !inApp && (data.kind !== 'nearby' || request.content.sound !== null), shouldSetBadge: data.kind !== 'nearby' };
   },
 });
 
 export async function deliver(receipt: Receipt) {
   if (receipt.delivery === 'in_app') {
-    setBanner({ venueId: receipt.id, identifier: receipt.identifier });
+    showBanner({ venueId: receipt.id, identifier: receipt.identifier });
     return;
   }
   const data: NearbyData = { v: 1, kind: 'nearby', venueId: receipt.id, visitId: receipt.seq };
   try {
+    // If the setting cannot be read, still post without interrupting the user.
+    const setting = await readQuietHours().catch(() => null);
+    const quiet = setting === null || isQuietHour(setting, new Date());
+    const android = Platform.OS === 'android';
+    if (quiet && android && Number(Platform.Version) >= 26) {
+      await Notifications.setNotificationChannelAsync(silentChannelId, { name: '근처 고갯길 · 방해 금지 시간',
+        importance: AndroidImportance.LOW, sound: null, enableVibrate: false,
+        lockscreenVisibility: AndroidNotificationVisibility.PRIVATE });
+    }
     await Notifications.scheduleNotificationAsync({ identifier: receipt.identifier,
       content: { title: receipt.privateContent ? '랠리 로드북' : `${withSubject(getWindingCourse(receipt.id)?.name ?? '코스')} 근처에 있어요`,
         body: receipt.privateContent ? '앱에서 근처 코스를 확인하세요.' : '코스와 진입점을 확인하세요.',
-        data, sound: 'nearby.wav' },
-      trigger: Platform.OS === 'android' ? { channelId } : null });
+        data, sound: quiet ? false : 'nearby.wav' },
+      trigger: android ? { channelId: quiet ? silentChannelId : channelId } : null });
   } catch (error) {
     await finishRequest(receipt.identifier, false);
     throw error;

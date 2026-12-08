@@ -2,20 +2,23 @@ import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { DatabaseSync } from 'node:sqlite';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
+import { Storage } from 'expo-sqlite/kv-store';
 import * as TaskManager from 'expo-task-manager';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import kit from '../../../_source/RallyRoadbook_v2.1/tests/notification-scenarios.json';
 import { migrations } from '@/data/generated/migrations.json';
 import { dataVersion } from '@/data/generated/winding.json';
 import { selectRegions } from '@/domain/proximity/regions';
 import { getWindingCourse } from '@/data/winding';
 import { getDatabase } from '@/storage/database';
-import { claimOpen, muteVisit, readVisit, registry } from '@/storage/proximity';
-import { configureNearby, refreshRegistration } from './geofence';
+import { claimOpen, isVenueMuted, muteVisit, readVisit, registry, setVenueMuted, venuePreferences } from '@/storage/proximity';
+import { configureNearby, refreshRegistration, startNearbyLifecycle } from './geofence';
 import { currentBanner, listenForTaps, setBanner } from './notifications';
 import { readPermissions } from './proximityPermissions';
 
 jest.mock('@/storage/database', () => ({ getDatabase: jest.fn() }));
+jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemAsync: jest.fn() } }));
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn(), isTaskRegisteredAsync: jest.fn(), unregisterTaskAsync: jest.fn() }));
 jest.mock('./proximityPermissions', () => ({ readPermissions: jest.fn(), permissionSummary: () => '권한 필요' }));
 jest.mock('expo-location', () => ({
@@ -24,7 +27,7 @@ jest.mock('expo-location', () => ({
   stopGeofencingAsync: jest.fn(), watchPositionAsync: jest.fn(), getBackgroundPermissionsAsync: jest.fn(),
 }));
 jest.mock('expo-notifications', () => ({
-  AndroidImportance: { DEFAULT: 5 }, AndroidNotificationVisibility: { PRIVATE: 2 }, DEFAULT_ACTION_IDENTIFIER: 'tap',
+  AndroidImportance: { LOW: 3, DEFAULT: 5 }, AndroidNotificationVisibility: { PRIVATE: 2 }, DEFAULT_ACTION_IDENTIFIER: 'tap',
   setNotificationHandler: jest.fn(), scheduleNotificationAsync: jest.fn(), setNotificationChannelAsync: jest.fn(),
   getPresentedNotificationsAsync: jest.fn(), getAllScheduledNotificationsAsync: jest.fn(),
   dismissNotificationAsync: jest.fn(), cancelScheduledNotificationAsync: jest.fn(),
@@ -62,13 +65,15 @@ beforeEach(() => {
     },
   };
   getDatabase.mockResolvedValue(db);
+  Storage.getItemAsync.mockResolvedValue(null);
   readPermissions.mockResolvedValue(permissions);
   Location.getLastKnownPositionAsync.mockResolvedValue(null);
   Location.hasStartedGeofencingAsync.mockImplementation(async () => started);
   TaskManager.isTaskRegisteredAsync.mockImplementation(async () => started);
   Location.startGeofencingAsync.mockImplementation(async (_task, regions) => {
     started = true;
-    region.identifier = regions.find(r => r.identifier.startsWith('venue:' + id + ':')).identifier;
+    const registered = regions.find(r => r.identifier.startsWith('venue:' + id + ':'));
+    if (registered) region.identifier = registered.identifier;
   });
   Location.stopGeofencingAsync.mockImplementation(async () => { started = false; });
   Notifications.getAllScheduledNotificationsAsync.mockResolvedValue([]);
@@ -167,6 +172,81 @@ it('serializes simultaneous enters, masks content, and mutes only the current vi
   now += 6 * 3600_000;
   await event(true);
   expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+});
+
+it('mutes a single venue even before registration updates and preserves its rank when unmuted', async () => {
+  const other = 'SS1';
+  sqlite.prepare('INSERT INTO saved_venues(venue_id) VALUES(?)').run(other);
+  sqlite.prepare('INSERT INTO venue_preference(venue_id, favorite_rank) VALUES(?, 1)').run(id);
+  expect(await isVenueMuted(id)).toBe(false);
+  await configureNearby(true, 1000);
+  const otherRegion = Location.startGeofencingAsync.mock.lastCall[1].find(r => r.identifier.startsWith(`venue:${other}:`));
+  await event(false);
+  await event(false, otherRegion);
+  await setVenueMuted(id, true);
+  expect(await isVenueMuted(id)).toBe(true);
+  expect(await isVenueMuted(other)).toBe(false);
+  await event(true);
+  await event(true, otherRegion);
+  expect(Notifications.scheduleNotificationAsync.mock.calls.map(([request]) => request.content.data.venueId)).toEqual([other]);
+  expect(sqlite.prepare('SELECT state FROM notification_intent WHERE venue_id=?').get(id).state).toBe('suppressed');
+  const oldRegion = { ...region };
+  await refreshRegistration();
+  expect((await registry()).map(row => row.venue_id)).toEqual([other]);
+  await setVenueMuted(id, false);
+  expect(await venuePreferences()).toEqual({ muted: new Set(), ranked: [id] });
+  await refreshRegistration();
+  await event(false);
+  await event(true, oldRegion);
+  expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  await event(true);
+  expect(Notifications.scheduleNotificationAsync.mock.lastCall[0].content.data.venueId).toBe(id);
+});
+
+it('uses a separate low-importance Android channel with no sound or vibration during quiet hours', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  jest.spyOn(Platform, 'Version', 'get').mockReturnValue(34);
+  const hour = jest.spyOn(Date.prototype, 'getHours').mockReturnValue(0);
+  Storage.getItemAsync.mockResolvedValue('22-07');
+  await configureNearby(true, 1000);
+  await event(false);
+  await event(true);
+  expect(Notifications.setNotificationChannelAsync).toHaveBeenLastCalledWith('nearby-courses-silent', expect.objectContaining({
+    importance: AndroidImportance.LOW, sound: null, enableVibrate: false,
+  }));
+  expect(Notifications.scheduleNotificationAsync.mock.lastCall[0]).toMatchObject({
+    trigger: { channelId: 'nearby-courses-silent' }, content: { sound: false },
+  });
+  await event(false);
+  now += 7 * 3600_000;
+  hour.mockReturnValue(7);
+  await event(true);
+  expect(Notifications.scheduleNotificationAsync.mock.lastCall[0]).toMatchObject({
+    trigger: { channelId: 'nearby-courses' }, content: { sound: 'nearby.wav' },
+  });
+});
+
+it('clears an in-app banner when two good fixes confirm the visit has ended', async () => {
+  AppState.currentState = 'active';
+  const anchor = getWindingCourse(id).alert;
+  const outside = () => ({ timestamp: now++, coords: { latitude: anchor.lat + 0.02, longitude: anchor.lon, accuracy: 8 } });
+  Location.getLastKnownPositionAsync.mockImplementation(async () => ({ ...outside(), timestamp: now - 1 }));
+  Location.watchPositionAsync.mockResolvedValue({ remove: jest.fn() });
+  const stop = startNearbyLifecycle();
+  try {
+    await configureNearby(true, 1000);
+    await event(false);
+    await event(true);
+    expect(currentBanner()?.venueId).toBe(id);
+    const receive = Location.watchPositionAsync.mock.lastCall[1];
+    receive(outside());
+    await refreshRegistration();
+    expect(currentBanner()?.venueId).toBe(id);
+    receive(outside());
+    await refreshRegistration();
+    expect((await readVisit(id)).occupancy).toBe('outside');
+    expect(currentBanner()).toBeNull();
+  } finally { stop(); }
 });
 it('marks an explicitly failed request and never reschedules a duplicate enter', async () => {
   await configureNearby(true, 1000); await event(false);

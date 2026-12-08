@@ -55,7 +55,7 @@ export function CatalogCourseRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs, padding: space.sm,
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, padding: space.sm,
     backgroundColor: color.panel, borderColor: color.line, borderWidth: StyleSheet.hairlineWidth },
   tripRow: { borderColor: color.shared },
   main: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: minTarget, minHeight: minTarget,

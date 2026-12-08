@@ -39,6 +39,17 @@ export async function muteVisit(id: string, seq: number) {
   id, seq, id, seq);
 }
 
+export async function isVenueMuted(id: string) {
+  const row = await (await getDatabase()).getFirstAsync<{ muted: number }>(
+    'SELECT muted FROM venue_preference WHERE venue_id=?', id);
+  return row?.muted === 1;
+}
+
+export async function setVenueMuted(id: string, muted: boolean) {
+  await (await getDatabase()).runAsync(`INSERT INTO venue_preference(venue_id, muted) VALUES(?,?)
+    ON CONFLICT(venue_id) DO UPDATE SET muted=excluded.muted`, id, +muted);
+}
+
 export async function venuePreferences() {
   const rows = await (await getDatabase()).getAllAsync<{ venue_id: string; muted: number; favorite_rank: number | null }>(
     'SELECT venue_id, muted, favorite_rank FROM venue_preference WHERE muted=1 OR favorite_rank IS NOT NULL ORDER BY favorite_rank, venue_id');

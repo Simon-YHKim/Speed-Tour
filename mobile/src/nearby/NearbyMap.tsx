@@ -46,25 +46,35 @@ export function NearbyMap({ center, gps, heading, results, selected, onSelect }:
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const pixel = center && frame.width > 0 ? fitMap(center, results, frame.width, frame.height) : null;
   const origin = center && pixel ? pixel(center) : null;
+  const lines = pixel ? results.map(({ course }) => ({ id: course.id, points: course.route.map(p => {
+    const { x, y } = pixel(p);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ') })) : [];
+  const selectedLine = lines.find(line => line.id === selected);
+  const selectedName = results.find(({ course }) => course.id === selected)?.course.name;
   return (
     <View style={styles.map}>
       <View style={styles.plot} onLayout={({ nativeEvent: { layout } }) => {
         setFrame({ width: layout.width, height: layout.height });
       }}>
-        <Svg width="100%" height="100%" accessible={false} pointerEvents="none">
+        <Svg width="100%" height="100%" accessible accessibilityRole="image"
+          accessibilityLabel={selectedName ? `주변 지도, 선택한 코스 ${selectedName}` : '주변 지도'} pointerEvents="none">
           <Defs>
             <Pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
               <Path d="M 20 0 H 0 V 20" fill="none" stroke={color.line} strokeWidth={1} />
             </Pattern>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#grid)" opacity={0.6} />
-          {pixel && results.map(({ course }) => (
-            <Polyline key={course.id} points={course.route.map(p => {
-              const { x, y } = pixel(p);
-              return `${x.toFixed(1)},${y.toFixed(1)}`;
-            }).join(' ')} fill="none" stroke={course.id === selected ? color.winding : color.shared}
-            strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+          {lines.filter(line => line !== selectedLine).map(({ id, points }) => (
+            <Polyline key={id} points={points} fill="none" stroke={color.shared}
+              strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
           ))}
+          {selectedLine && <>
+            <Polyline points={selectedLine.points} fill="none" stroke={color.base}
+              strokeWidth={10} strokeLinejoin="round" strokeLinecap="round" />
+            <Polyline points={selectedLine.points} fill="none" stroke={color.winding}
+              strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />
+          </>}
           {origin && !gps && (
             <Circle cx={origin.x} cy={origin.y} r={7} stroke={color.paper} strokeWidth={2} fill={color.panel} />
           )}

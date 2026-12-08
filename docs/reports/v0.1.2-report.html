@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang='ko'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>RallyRoadbook v0.1.2 — 주행 리뷰, 드라이버 카드, 피드백 반영</title><style>
+:root{--ink:#101722;--paper:#F4F1E8;--acc:#FFE083;--bg:var(--paper);--fg:var(--ink);--mut:#4a5560;--line:#c9c4b5;--accText:#6b5200;--panel:#fffdf6}
+@media (prefers-color-scheme:dark){:root{--bg:var(--ink);--fg:var(--paper);--mut:#B6C8D1;--line:#3B4D5C;--accText:var(--acc);--panel:#17232E}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+header{padding:20px 24px 8px;border-bottom:1px solid var(--line)}h1{margin:0 0 4px;font-size:22px}h2{font-size:19px;margin:24px 0 8px}h3{font-size:16px;margin:16px 0 6px}
+.meta{color:var(--mut);font-size:14px}.banner{background:var(--acc);color:var(--ink);padding:8px 24px;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{font:inherit;font-size:15px;padding:8px 12px;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;cursor:pointer}
+nav button[aria-selected=true]{border-color:var(--accText);box-shadow:inset 0 -3px 0 var(--accText);font-weight:700}
+main{padding:8px 24px 64px;max-width:1100px}section{padding-top:8px}.js section[hidden]{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accText);padding:12px 14px;border-radius:6px}
+.card h3{margin:0 0 6px}table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{position:sticky;top:60px;background:var(--bg)}code{font-size:12.5px;word-break:break-all}small{color:var(--mut)}
+.st{display:inline-block;padding:1px 8px;border-radius:10px;border:1px solid var(--line);font-size:12.5px;white-space:nowrap}.s-fixed{background:var(--acc);color:var(--ink);border-color:var(--acc)}.s-partial{border-color:var(--accText);color:var(--accText)}.s-decide{border:2px solid var(--fg);font-weight:700}.s-open{color:var(--mut)}
+svg{max-width:100%;height:auto}svg .t{fill:var(--fg);font-size:13px}svg .small{font-size:11.5px}svg .n rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}svg .n.chg rect{stroke:var(--accText);stroke-width:3}svg .n text{fill:var(--fg);font-size:13px;text-anchor:middle}svg .n text.small{fill:var(--mut);font-size:11px}svg .ln{stroke:var(--mut);stroke-width:1.5}svg .arw{fill:var(--mut)}
+.bar-open{fill:none;stroke:var(--mut);stroke-width:1.2}.bar-done{fill:var(--accText)}
+details{border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin:8px 0;background:var(--panel)}summary{cursor:pointer;font-weight:700;min-height:32px}
+.next{border:2px solid var(--accText);padding:10px 14px;border-radius:6px;background:var(--panel)}
+:focus-visible{outline:3px solid var(--accText);outline-offset:2px}
+#memoBtn{position:fixed;right:12px;bottom:12px;z-index:20;min-height:44px;padding:8px 14px;font:inherit;border-radius:22px;border:1px solid var(--line);background:var(--acc);color:var(--ink);cursor:pointer}
+#memo{position:fixed;top:0;right:0;width:min(380px,92vw);height:100vh;background:var(--panel);border-left:1px solid var(--line);z-index:30;padding:14px;overflow:auto;transform:translateX(100%);transition:transform .2s}
+#memo.open{transform:none}#memo textarea{width:100%;min-height:70px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line)}
+#memo button{min-height:40px;font:inherit;margin:4px 4px 0 0;padding:4px 10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer}
+#memo blockquote{margin:6px 0;padding:4px 8px;border-left:3px solid var(--accText);font-size:13px}#clip{position:absolute;z-index:25;display:none;min-height:36px;padding:4px 10px;background:var(--acc);color:var(--ink);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#memo{transition:none}}
+@media print{.banner,#memoBtn,#memo,#clip,nav{display:none!important}.js section[hidden]{display:block!important}}
+.feas td:first-child{font-weight:700}.yes{color:var(--accText);font-weight:700}.no{color:var(--mut);font-weight:700}
+</style></head><body>
+<div class='banner' role='note'>다운로드해서 브라우저로 열어야 메모·복사가 동작해요. 미리보기에서는 읽기만 됩니다.</div>
+<header><h1>RallyRoadbook v0.1.2 — 주행 리뷰, 드라이버 카드, 피드백 반영</h1>
+<div class='meta'>작성 2026-12-08 09:52 KST · 발행 Claude Code · 등급: M · 기준 main d5d3b5c → 브랜치 feat/v0.1.2</div></header>
+<nav role='tablist' aria-label='보고서 탭'>
+<button role='tab' data-t='sum'>요약</button><button role='tab' data-t='detail'>상세</button><button role='tab' data-t='hist'>히스토리</button><button role='tab' data-t='todo'>할 일</button><button role='tab' data-t='dec'>결정</button></nav>
+<main>
+<section id='sum' data-title='요약' role='tabpanel'><h2>요약</h2>
+<div class='cards'>
+<div class='card' data-memo='what'><h3>무엇을</h3><p>권장안 3개를 반영하고, 페르소나 피드백 중 다음 버전 후보 8건을 고쳤다. 새로 <b>주행 리뷰</b>(1 km 구간별 시간·속도, 거리별 속도 그래프)와 <b>드라이버 카드</b>(내 차량 등록)를 넣고, 차종 그림 7장을 만들었다.</p></div>
+<div class='card' data-memo='why'><h3>왜</h3><p>다녀온 뒤 돌아보는 재미와 '내 차'가 다음 드라이브를 부른다. 다만 공도라서 다른 주행과 비교하거나 순위를 매기지 않는다. 교통량·노면·권장 속도는 외부 자료와 키, 네트워크가 필요해서 결정이 먼저다.</p></div>
+<div class='card' data-memo='where'><h3>지금 어디까지</h3><p>v0.1.2 릴리스: 주행 리뷰 · 드라이버 카드(내 차) · 권장안 3건 · 페르소나 수정 8건. 교차 리뷰 7건 반영 후 verify·CI 통과. APK는 https://github.com/Simon-YHKim/Speed-Tour/releases/tag/v0.1.2 에서 받는다.</p></div>
+</div>
+<h2>피드백 반영 — 페르소나 발견 59건</h2><svg viewBox='0 0 700 150' role='img' aria-labelledby='barT barD'><title id='barT'>페르소나 발견 59건의 상태, v0.1.1과 v0.1.2</title><desc id='barD'>v0.1.1: 수정 20, 일부 8, 보류 29, 결정 대기 2. v0.1.2: 수정 30, 일부 8, 보류 21, 결정 대기 0.</desc><text class='t' x='0' y='40'>v0.1.1</text><rect class='bar-done' x='92.0' y='18' width='189.8' height='32'/><text class='t small' x='98.0' y='39'>수정 20</text><rect class='bar-open' x='281.8' y='18' width='75.9' height='32' style='fill:var(--accText);opacity:.45'/><text class='t small' x='287.8' y='39'>일부 8</text><rect class='bar-open' x='357.8' y='18' width='275.3' height='32'/><text class='t small' x='363.8' y='39'>보류 29</text><rect class='bar-open' x='633.0' y='18' width='19.0' height='32' style='stroke-dasharray:4 3'/><text class='t' x='0' y='96'>v0.1.2</text><rect class='bar-done' x='92.0' y='74' width='284.7' height='32'/><text class='t small' x='98.0' y='95'>수정 30</text><rect class='bar-open' x='376.7' y='74' width='75.9' height='32' style='fill:var(--accText);opacity:.45'/><text class='t small' x='382.7' y='95'>일부 8</text><rect class='bar-open' x='452.7' y='74' width='199.3' height='32'/><text class='t small' x='458.7' y='95'>보류 21</text><text class='t small' x='92' y='140'>채운 칸 = 수정 · 옅은 칸 = 일부 · 빈 칸 = 보류(정발 백로그 14 · 실기기 확인 5 · 다음 버전 2)</text></svg>
+<p data-memo='feedback'>이번에 <b>10건</b>을 더 닫았다(다음 버전 후보 8 + 결정 2). 남은 21건은 정발 때만 필요한 것 14, 실기기 주행 뒤 정할 것 5, 다음 버전 2다. 에셋은 v0.1.1의 시간대 그림 3장에 차종 그림 7장을 더했다. v0.1.1 디자인 재검토의 제안 중 <b>G04 지도에 다녀온 코스 칠하기 · 자료 적은 코스의 '소문' 카드 · 일지 빛 기록</b> 3개는 아직이다.</p>
+<h2>요청한 기능, 가능한가</h2>
+<table class='feas'><thead><tr><th>요청</th><th>지금</th><th>근거</th><th>추천</th></tr></thead><tbody><tr><td>기록 리뷰 — 시간, 1 km 구간별 시간, 거리별 속도 그래프</td><td class='yes'>v0.1.2에 넣음</td><td>W04 &#x27;정밀 궤적 보관&#x27;을 켜고 달린 일지. 저장된 위치 샘플로 계산, 신호가 끊긴 곳은 비워 둔다.</td><td>—</td></tr><tr><td>프로필 — 내 차량 등록</td><td class='yes'>v0.1.2에 넣음</td><td>드라이버 카드(이름·차고·주 차량). 일지마다 그때 탄 차가 남는다.</td><td>—</td></tr><tr><td>권장 속도</td><td class='no'>못 넣음(자료 없음)</td><td>키트에 제한속도 자료가 없다. 국토부 표준노드링크의 최고 제한속도(MAX_SPD)를 빌드 때 코스 선에 붙이면 오프라인으로 가능. 내려받기 경로·라이선스·고갯길 매칭은 미확인.</td><td>Q-261208-08: 법정 제한속도만, 리뷰 그래프의 기준선으로. 곡선 권장 속도는 계산하지 않는다.</td></tr><tr><td>교통량</td><td class='no'>못 넣음(실시간 + 키 + 네트워크)</td><td>국가교통정보센터 실시간 소통정보는 인증키가 필요하다. 공개 저장소의 APK에 키를 넣으면 공개된다. 고갯길 구간이 수집 대상인지 미확인.</td><td>Q-261208-06: 보류. 하려면 키는 폰 설정에서 직접 입력, 브리핑에서 출발 전 1회 조회.</td></tr><tr><td>노면 상태</td><td class='no'>못 넣음(직접 자료 없음)</td><td>노면 센서 공개 자료는 찾지 못했다. 날씨(비·눈·영하)로 미끄러움을 짐작하는 정도. Open-Meteo는 키 없이 무료지만 비상업용·출처 표기(CC BY 4.0) 조건.</td><td>Q-261208-07: 브리핑에 날씨 한 줄. 앱의 첫 네트워크 사용이라 결정이 필요.</td></tr></tbody></table>
+<h2>폰에서 볼 곳</h2><ul>
+<li><b>기록 탭 맨 위 'DRIVER CARD'</b> 또는 설정 '드라이버 카드 · 내 차량' → 이름과 차를 등록한다. 첫 차가 주 차량이 된다.</li>
+<li>W04에서 <b>정밀 궤적 보관을 켜고</b> 달린 뒤 일지를 열면 '주행 리뷰'가 나온다. 끄고 달린 일지에는 켜는 법만 보인다.</li>
+<li>G02 위치·알림 화면의 <b>'알림에 코스 이름 보이기'</b>를 켜면 알림 제목에 코스 이름이 나온다.</li></ul>
+</section>
+<section id='detail' data-title='상세' role='tabpanel'><h2>상세</h2>
+<h2>주행 리뷰(W08 일지 상세)</h2><ul data-memo='review'>
+<li>입력: 정밀 궤적 보관을 켠 주행의 위치 샘플(<code>trace_samples</code>: 시계 구간, 틱, 위도·경도, 정확도). 속도 칸은 저장되지 않아서 위치로 계산한다. 스키마는 바꾸지 않았다.</li>
+<li>좋은 위치만 쓴다: HUD와 같은 정확도 15 m 이하. 연속 구간은 같은 시계 구간 안에서 5초를 넘지 않게 이어진 샘플이다. 그보다 길게 끊기면 새 구간으로 시작하고, 끊긴 사이는 어느 1 km에도 넣지 않는다(가짜 속도·거리 금지).</li>
+<li>코스 선 위 위치: 주행 기록기와 같은 <code>DriveRoute.match</code>(코스 선에서 30 m 이내). 벗어난 시간은 '코스 밖'으로 따로 센다. B→A는 코스 선을 뒤집어 잰다.</li>
+<li>속도: 5초 이상 움직인 거리 ÷ 시간. 1 Hz GPS 흔들림을 줄이려는 창이다. 구간 평균은 그 구간에서 관측한 거리 ÷ 관측 시간.</li>
+<li>구간: 출발점부터 1 km씩. 마지막 자투리가 200 m보다 짧으면 앞 구간에 합친다. 신호가 끊긴 구간에는 '신호 끊김' 표시.</li>
+<li>화면: 리뷰한 시간·평균·최고·끊김 수, 거리별 속도 그래프(끊긴 곳은 선이 없다), 구간 표. 맺음 문장 '이번 주행만 돌아봐요. 다른 주행과 비교하거나 순위를 매기지 않아요.'</li>
+<li>트레이드오프: 위치로 계산한 속도는 기기가 주는 도플러 속도보다 거칠다. 도플러 속도를 저장하려면 스키마 변경(마이그레이션)이 필요해서 이번엔 하지 않았다.</li></ul>
+<h2>드라이버 카드(/profile)</h2><ul data-memo='card'>
+<li>키트의 상단 레일 문구 'DRIVER CARD'를 실제 화면으로 만들었다. 레퍼런스: 아케이드 레이싱 게임의 IC 카드(이름 + 차), 차고 메뉴.</li>
+<li>내용: 드라이버 이름(16자), 차고(최대 8대: 이름 24자·차종 7개·구동 FF/FR/MR/RR/4WD/모름·변속 수동/자동/DCT/모름), 주 차량, 누적(일지 수 · 고갯길 N/50 · 관측 거리 · 주행 시간). 속도 기록·순위는 싣지 않는다.</li>
+<li>저장: <code>expo-sqlite/kv-store</code>(온보딩 플래그와 같은 방식). 키트 SQLite 스키마는 그대로라 마이그레이션이 없다.</li>
+<li>일지 연결: 새 일지가 시작되는 순간 주 차량을 그 일지에 복사한다(차를 지우거나 이름을 바꿔도 지난 일지는 그대로). 일지 상세에서 '차량 바꾸기'로 고칠 수 있고, 일지를 지우면 함께 지운다. 실패해도 주행 시작을 막지 않는다.</li>
+<li>입구: 기록 탭 맨 위 카드, 설정 '드라이버 카드 · 내 차량'.</li></ul>
+<h2>에셋</h2><p data-memo='assets'>차종 7장(해치백·세단·쿠페·왜건·SUV·로드스터·모터사이클). Codex 내장 image_gen, 투명 배경, 시간대 그림과 같은 초기 실시간 3D 아케이드 풍, 키트 종이색 + 노랑 줄. 실존 차종·로고·번호판·사람 없음. 720 px WebP(28–65 KB). 프롬프트·해시: <code>mobile/assets/art/prompts.json</code>.</p>
+<h2>페르소나 피드백 — 이번에 닫은 10건</h2>
+<table><thead><tr><th>발견</th><th>바꾼 것</th><th>작업</th></tr></thead><tbody>
+<tr><td>근처 알림 배너가 8초 뒤 저절로 사라짐</td><td>열거나 닫거나 방문이 끝날 때까지 유지, 주행 화면에서는 숨김</td><td>Codex</td></tr><tr><td>HUD 차 점이 작고 경로와 같은 색(대비 1.83:1)</td><td>지름 16, 어두운 테두리 3</td><td>Codex</td></tr><tr><td>코스 행 버튼 &#x27;코스 열기·목적지 지정·저장&#x27; 간격 4 dp</td><td>8 dp, 큰 글씨에선 줄바꿈</td><td>Codex</td></tr><tr><td>코스별 알림 끄기 UI 없음</td><td>W02 &#x27;이 코스 근처 알림 받기/받지 않기&#x27;</td><td>Codex</td></tr><tr><td>방해 금지 시간 없음</td><td>설정 &#x27;방해 금지 시간&#x27; 끔·22–07·23–06(조용한 채널로 게시)</td><td>Codex</td></tr><tr><td>이전 일지가 열린 채 다른 코스 일지 시작</td><td>&#x27;이전 일지 이어서 보기 / 돌아가기&#x27; 안내</td><td>Codex</td></tr><tr><td>&#x27;정밀 궤적 보관&#x27; 설명 없음</td><td>W04·설정에 한 줄 설명</td><td>Codex</td></tr><tr><td>G04 선택한 코스 선이 색만 바뀜</td><td>굵기 2배 + 어두운 외곽선, 지도 낭독에 코스 이름</td><td>Codex</td></tr><tr><td>(결정) 백업 허용 Q-261208-03</td><td>백업 유지, 문구 &#x27;이 기기(와 기기 백업)에 저장&#x27;·&#x27;앱이 서버로 보내지 않아요&#x27;</td><td>Claude</td></tr><tr><td>(결정) 알림 내용 Q-261208-04</td><td>기본 숨김 유지, G02 &#x27;알림에 코스 이름 보이기&#x27; 스위치</td><td>Claude</td></tr></tbody></table>
+<h3>남은 21건</h3><ul><li><b>정발 백로그 14</b>: 개인정보처리방침, i18n, 해외 카탈로그, 원어 검색, 화면 캡처 위치 노출 안내, 반경 기록 삭제, Battle Stage 표기, mph, 궤적 동의 철회 시 샘플, GT·F1 필터 표기, 날짜 로케일, 배너 겹침, 길안내 명칭, RTL</li><li><b>실기기 확인 후 5</b>: 정확도 15 m 기준, 정차 버튼, 도착 판정 90%, W04 거리 제한, 지오펜스 지연</li><li><b>다음 버전 2</b>: G13 복구 단계 단순화, 영어 섹션 제목의 header 역할</li></ul>
+<h2>교통량·노면·권장 속도 — 확인한 사실</h2><ul data-memo='feas'>
+<li>국가교통정보센터 오픈데이터: 회원가입 → 인증키 신청 → 승인 방식(블로그 안내 기준, 공식 조건 페이지는 미확인). 요청 주소 예 <code>openapi.its.go.kr:9443</code>.</li>
+<li>표준노드링크 LINK 테이블에 <code>MAX_SPD</code>(최고 제한속도, 정수) 필드가 있다(2004 표준노드/링크 구축·운영 지침, 학술 자료). 최신 파일의 내려받기 경로와 고갯길 링크 범위는 미확인.</li>
+<li>Open-Meteo: 키·가입 없이 하루 1만 건 미만 무료, 비상업용만, CC BY 4.0 출처 표기. 상업용(광고를 켠 정발)은 유료 구독.</li>
+<li>키트 범위: '현재 좌표를 계속 서버에 보내는 기능은 제외'. 교통·날씨를 하더라도 내 위치가 아니라 <b>코스 좌표</b>로, 출발 전 한 번만 묻는 방식이어야 범위 안이다.</li>
+<li>곡선 '권장 속도'(코너 진입 속도)는 계산하지 않는다. 틀리면 사고와 책임으로 이어진다. 넣는다면 법정 제한속도만.</li></ul>
+<h3>출처</h3><ul><li><code>https://baboorabbit.tistory.com/138</code> (ITS 인증키 절차, 블로그)</li>
+<li><code>https://www.koreascience.or.kr/article/JAKO200656635927896.pdf</code> (LINK.MAX_SPD 정의)</li>
+<li><code>https://open-meteo.com/en/terms</code> (무료·비상업·CC BY 4.0)</li></ul>
+<h2>구현·검증</h2><ul data-memo='verify'>
+<li>npm run verify(tsc·lint·jest·python) 종료코드 0 — jest 35 스위트·266 테스트, 파이썬 15 테스트. GitHub CI(PR #5) verify 통과.</li><li>Gemini Hydrogen(Codex 코드): 중간 2건(지나간 코스 배너가 새 배너를 막음 · 방해 금지 시간에 소리) → 수정. Gemini Carbon(Claude 코드): 15분 시간 제한으로 부분 응답, 5건(차고 동시 저장 덮어쓰기 · 버린/지운 일지의 차 기록 잔존 · 시계 보정 뒤 궤적 순서 · 헤어핀 오귀속 · 최고&lt;평균) → 모두 수정·테스트 추가. 자체 점검 1건(저장 때 화면 깜빡임·스크롤 튐) 수정.</li><li>릴리스 APK: versionName 0.1.2 · versionCode 3 · arm64-v8a+x86_64 · 66.3 MB · 서명 인증서 SHA-256 fac61745…3b9c(v0.1.1과 같음 → 덮어 설치). 번들에 리뷰 수정 포함 확인.</li><li>릴리스 v0.1.2: https://github.com/Simon-YHKim/Speed-Tour/releases/tag/v0.1.2 · RallyRoadbook-v0.1.2.apk SHA-256 2165013c93c76baa193d5cab93933bdd28a48f9b3067225ae4ed0b7538d53cf9</li>
+<li>작업 분담: Codex(gpt-6.2-sol) 페르소나 수정 8건 · Codex image_gen 차종 7장 · Claude 리뷰 계산·드라이버 카드·권장안 · Gemini Carbon/Hydrogen 교차 리뷰.</li></ul>
+</section>
+<section id='hist' data-title='히스토리' role='tabpanel'><h2>히스토리</h2>
+<div class='next' data-memo='why-start'><b>왜 시작했나</b> — 차로 이동하다 드라이브를 떠나고 싶어질 때 근처 고갯길로 '유혹'하는 개인용 앱(DECISIONS 26.12.07 21:34). 외부 길안내 없이 게임 느낌으로.</div>
+<table><thead><tr><th>시각(KST)</th><th>일</th></tr></thead><tbody>
+<tr><td>12-07 21:34–12-08 01:34</td><td>컨셉 → 1차 24화면 → v0.1.0</td></tr>
+<tr><td>12-08 07:22–09:00</td><td>v0.1.1: 해 한 줄, 오늘의 고갯길, G07 카드, 페르소나 71명·59건, 광고·분석 자리</td></tr>
+<tr><td>12-08 09:14</td><td>Simon: 권장안으로 진행, 피드백 반영 여부, 교통량·노면·권장 속도·기록 리뷰 가능성, 내 차량 등록</td></tr>
+<tr><td>12-08 09:17</td><td>v0.1.2 범위와 Q-03·04·05 답 기록(DECISIONS)</td></tr>
+<tr><td>12-08 09:18–09:26</td><td>Codex 페르소나 수정 8건, Codex image_gen 차종 7장</td></tr>
+<tr><td>12-08 09:20–09:55</td><td>주행 리뷰·드라이버 카드·권장안 구현, 테스트, 통합</td></tr>
+<tr><td>12-08 09:36–09:52</td><td>Gemini 교차 리뷰 반영, PR·CI, 릴리스 빌드</td></tr></tbody></table>
+</section>
+<section id='todo' data-title='할 일' role='tabpanel'><h2>할 일</h2>
+<div class='next' data-memo='next1'><b>다음 1개</b> — 폰에 v0.1.2를 설치하고 <b>정밀 궤적 보관을 켠 채</b> 실주행 1회. 끝나면 일지의 주행 리뷰와 '미확인' 비율을 본다(Q-261208-05 판단 자료).</div>
+<ul data-memo='todo'>
+<li>드라이버 카드에 내 차 등록 → 주행 → 일지에 차가 붙었는지 확인.</li>
+<li>실주행 숫자로 정할 것: 정확도 15 m 기준, 도착 판정 90%, 반경 알림 타이밍, 포그라운드 서비스(Q-05).</li>
+<li>결정 탭의 Q-06·07·08에 답하기. 제한속도(Q-08)가 정해지면 리뷰 그래프에 기준선을 붙인다.</li>
+<li>다음 버전 2건: G13 복구 단계 단순화, 영어 섹션 제목의 header 역할.</li>
+<li>디자인 제안 3개: G04 지도에 다녀온 코스 칠하기, 자료 적은 코스의 '소문' 카드, 일지 빛 기록.</li></ul>
+</section>
+<section id='dec' data-title='결정' role='tabpanel'><h2>결정</h2>
+<div data-memo='decide'>
+<h3>이월 2회 · 최초 26-12-08 06:35 — Q-261208-02 2차는 서킷·아카이브·코드라이버 중 무엇부터?</h3>
+<p>안 정해지면 막히는 것: 2차 착수. 실주행 결과를 보고 정해도 늦지 않다. 한 번 더 이월되면 기본값(코드라이버 G15: 공도 주행 경험과 바로 이어진다)으로 진행하거나 폐기를 고르겠다.</p>
+<h3>Q-261208-06 실시간 교통량을 넣을까?</h3>
+<p>왜 지금: 요청받은 기능이고 설계가 갈린다. 안 정하면: 아무것도 막히지 않는다(지금 앱은 동작).</p>
+<ul><li><b>(권장) 보류</b>: 인증키가 필요하고 공개 APK에 넣을 수 없다. 고갯길 구간 수집 여부도 미확인. 실주행으로 '막힘'이 실제 문제인지 먼저 본다.</li>
+<li>개인용으로 진행: 키는 폰 설정 화면에서 직접 입력(저장소·APK에 넣지 않음), W03 브리핑에서 코스 좌표로 출발 전 1회 조회. 앱의 첫 네트워크 사용.</li></ul>
+<h3>Q-261208-07 노면(날씨) 한 줄을 넣을까?</h3>
+<p>왜 지금: 노면 직접 자료는 없고 날씨로 짐작하는 방법만 있다. 안 정하면: 막히는 것 없음.</p>
+<ul><li><b>(권장) 넣는다, 브리핑에만</b>: '비 · 노면 젖음 주의', '영하 · 결빙 주의' 한 줄. Open-Meteo(키 없음, 개인용 비상업 무료, 출처 표기). 코스 좌표로 1회 조회, 오프라인이면 줄을 숨긴다.</li>
+<li>넣지 않는다: 오프라인 원칙을 그대로 지킨다.</li>
+<li>정발 때: 광고를 켜면 상업용이라 Open-Meteo 유료 구독 또는 기상청 API로 바꿔야 한다.</li></ul>
+<h3>Q-261208-08 제한속도 자료를 넣을까?</h3>
+<p>왜 지금: '권장 속도'를 안전하게 보여 줄 유일한 근거다. 안 정하면: 리뷰 그래프에 기준선이 없다.</p>
+<ul><li><b>(권장) 넣는다, 리뷰에만</b>: 표준노드링크 MAX_SPD를 빌드 때 코스 선에 붙여 오프라인 내장. 일지 리뷰 그래프에 제한속도 선. HUD에는 띄우지 않는다(운전 중 조작·주의 최소). 먼저 자료 내려받기·라이선스·매칭률을 확인한다.</li>
+<li>넣지 않는다: 리뷰는 지금처럼 속도만.</li></ul>
+<h3>정해진 것</h3><ul><li>Q-261208-03 백업 유지 + 문구 수정 → 반영.</li><li>Q-261208-04 기본 숨김 + G02 스위치 → 반영.</li><li>Q-261208-05 실주행 1회 뒤 결정(미확인이 주행 시간의 20%를 넘으면 포그라운드 서비스 설계).</li></ul>
+</div>
+</section>
+</main>
+<button id='memoBtn' aria-controls='memo' aria-expanded='false'>메모</button>
+<aside id='memo' aria-label='메모'><b>메모</b> <button id='memoClose'>닫기</button>
+<p><small>본문을 드래그해 선택하면 [메모] 버튼이 떠요.</small></p><div id='memoList'></div>
+<button id='memoCopy'>메모 → 프롬프트 복사</button><textarea id='memoOut' hidden aria-label='복사할 프롬프트'></textarea></aside>
+<button id='clip'>메모</button>
+<script>
+document.documentElement.classList.add('js');
+(function(){
+var tabs=[].slice.call(document.querySelectorAll('nav button')),secs=[].slice.call(document.querySelectorAll('main>section'));
+function show(id){tabs.forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===id)});secs.forEach(function(s){s.hidden=s.id!==id});try{history.replaceState(null,'','#'+id)}catch(e){}}
+tabs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.t)})});
+show((location.hash||'#sum').slice(1)&&document.getElementById((location.hash||'#sum').slice(1))?(location.hash||'#sum').slice(1):'sum');
+var KEY='memo:'+location.pathname.split('/').pop(),mem=[],store={get:function(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return mem}},set:function(v){mem=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
+var panel=document.getElementById('memo'),list=document.getElementById('memoList'),clip=document.getElementById('clip'),btn=document.getElementById('memoBtn');
+function render(){var v=store.get();list.innerHTML='';v.forEach(function(m,i){var d=document.createElement('div');var q=document.createElement('blockquote');q.textContent=m.q+' — '+m.where;var t=document.createElement('textarea');t.value=m.note;t.setAttribute('aria-label','메모 '+(i+1));t.addEventListener('input',function(){var a=store.get();a[i].note=t.value;store.set(a)});var x=document.createElement('button');x.textContent='삭제';x.addEventListener('click',function(){var a=store.get();a.splice(i,1);store.set(a);render()});d.appendChild(q);d.appendChild(t);d.appendChild(x);list.appendChild(d)})}
+btn.addEventListener('click',function(){panel.classList.toggle('open');btn.setAttribute('aria-expanded',panel.classList.contains('open'));render()});
+document.getElementById('memoClose').addEventListener('click',function(){panel.classList.remove('open');btn.setAttribute('aria-expanded','false');btn.focus()});
+document.addEventListener('mouseup',function(ev){if(panel.contains(ev.target)||ev.target===clip)return;var s=window.getSelection(),q=s?String(s).trim():'';if(!q){clip.style.display='none';return}var r=s.getRangeAt(0).getBoundingClientRect();clip.style.left=(window.scrollX+r.left)+'px';clip.style.top=(window.scrollY+r.bottom+6)+'px';clip.style.display='block';var a=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement),anc=a&&a.closest('[data-memo]'),sec=a&&a.closest('section');clip.dataset.q=q.slice(0,300);clip.dataset.w=(sec?sec.dataset.title:'')+(anc?' · '+anc.dataset.memo:'')});
+clip.addEventListener('click',function(){var a=store.get();a.push({q:clip.dataset.q,where:clip.dataset.w,note:''});store.set(a);clip.style.display='none';panel.classList.add('open');render()});
+document.getElementById('memoCopy').addEventListener('click',function(){var a=store.get();var txt='다음은 보고서 「'+document.title+'」에 남긴 메모다.\n\n'+a.map(function(m,i){return (i+1)+'. 인용: "'+m.q+'"\n   위치: '+m.where+'\n   메모: '+(m.note||'(없음)')}).join('\n')+'\n\n상충 항목은 먼저 짚고 우선순위를 제시한 뒤 진행할 것.';var out=document.getElementById('memoOut');function shown(){out.hidden=false;out.value=txt;out.select()}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){out.hidden=true},function(){fallback()})}else fallback();
+function fallback(){var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(t);if(!ok)shown()}});
+})();
+</script></body></html>

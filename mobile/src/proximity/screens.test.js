@@ -3,6 +3,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Storage } from 'expo-sqlite/kv-store';
 import { act } from 'react';
 import { AppState, Linking, StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
@@ -36,6 +37,7 @@ jest.mock('@/adapters/geofence', () => ({ configureNearby: jest.fn(), refreshReg
 jest.mock('@/adapters/notifications', () => ({ ensureChannel: jest.fn(), closeVisitAlert: jest.fn() }));
 jest.mock('@/storage/proximity', () => ({ readPreferences: jest.fn(), writeDisplay: jest.fn(), hasActiveSession: jest.fn(), readVisit: jest.fn() }));
 jest.mock('@/storage/tracePreference', () => ({ writeTracePreference: jest.fn() }));
+jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemAsync: jest.fn(), setItemAsync: jest.fn() } }));
 jest.mock('@/storage/useSaved', () => ({ useSaved: jest.fn() }));
 
 const grant = { granted: true, canAskAgain: true, status: 'granted', android: {accuracy: 'fine'} };
@@ -48,6 +50,7 @@ const click = label => act(async () => button(label).props.onClick());
 const render = Component => act(async () => root.render(<Component />));
 beforeEach(() => {
   jest.clearAllMocks();
+  Storage.getItemAsync.mockResolvedValue(null);
   root = createRoot();
   AppState.currentState = 'active';
   useIsFocused.mockReturnValue(true);
@@ -93,7 +96,7 @@ it('asks for notifications before always-location, only after opting in with a r
   Notifications.requestPermissionsAsync.mockResolvedValueOnce(denied).mockResolvedValueOnce(grant);
   await render(Permissions);
   expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
-  expect(text('위치는 이 기기 안에서만 계산하고 어디로도 보내지 않아요.')).toHaveLength(1);
+  expect(text('위치는 이 기기 안에서만 계산하고, 앱이 서버로 보내지 않아요.')).toHaveLength(1);
   expect(button('앱 사용 중 위치 · 허용됨').props.accessibilityState.disabled).toBe(true);
   const hasPrimaryFill = label => button(label).children.some(node =>
     typeof node !== 'string' && StyleSheet.flatten(node.props.style)?.backgroundColor === color.shared);
@@ -118,6 +121,14 @@ it('keeps trace and display changes independent and routes first-time enablement
   expect(configureNearby).not.toHaveBeenCalled();
   await click('오프라인 자료·앱 정보');
   expect(router.push).toHaveBeenCalledWith('/sources');
+});
+it('lets the user pick quiet hours independently of the nearby alert radius', async () => {
+  await render(Settings);
+  expect(button('방해 금지 시간, 끔').props.accessibilityState.selected).toBe(true);
+  await click('방해 금지 시간, 22:00–07:00');
+  expect(Storage.setItemAsync).toHaveBeenCalledWith('nearby.quietHours', '22-07');
+  expect(button('방해 금지 시간, 22:00–07:00').props.accessibilityState.selected).toBe(true);
+  expect(configureNearby).not.toHaveBeenCalled();
 });
 it('prioritizes recovery for an active session and offers a list for an unknown venue', async () => {
   hasActiveSession.mockResolvedValue(true);
@@ -225,4 +236,11 @@ it('offers today’s pass and, only while nearby alerts are off, a card that ope
   await render(Explore);
   expect(button('알림 켜기')).toBeUndefined();
   expect(label('오늘의 고갯길')).toBeUndefined();
+});
+
+it('lets G02 show the course name in alerts without changing the hidden default', async () => {
+  await render(Permissions);
+  expect(button('알림에 코스 이름 보이기, 꺼짐')).toBeTruthy();
+  await click('알림에 코스 이름 보이기, 꺼짐');
+  expect(writeDisplay).toHaveBeenCalledWith('private_notification', false);
 });

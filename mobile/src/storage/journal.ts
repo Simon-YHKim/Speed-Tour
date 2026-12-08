@@ -1,5 +1,6 @@
 import { getWindingCourse } from '@/data/winding';
 import type { Coordinate } from '@/geo/nearby';
+import { clearSessionVehicle } from '@/profile/store';
 
 import { getDatabase } from './database';
 import { RevisionConflict, writeTransaction, type Transaction } from './sessionWriter';
@@ -13,7 +14,7 @@ type JournalRow = Omit<RoadSession, 'status'> & {
 export type Journal = Omit<JournalRow, 'has_trace'> & {
   courseName: string; hasTrace: boolean; hasStoredTrace: boolean;
 };
-export type JournalTraceSample = Coordinate & { clock_epoch_id: string; tick_ms: number };
+export type JournalTraceSample = Coordinate & { clock_epoch_id: string; tick_ms: number; accuracy_m: number | null };
 
 const terminalRoad = "s.mode = 'road' AND s.source = 'device' AND s.status IN ('completed', 'interrupted')";
 const select = `SELECT s.*, c.clock_epoch_id, c.last_tick_ms, c.last_fix_utc_ms,
@@ -53,10 +54,12 @@ export async function readSessionNote(id: string) {
 
 export async function readJournalTrace(id: string) {
   const db = await getDatabase();
+  // Append-only rows are written in drive order. Epoch ids embed a wall-clock offset, so sorting by them
+  // would put the second half of a drive first after the clock stepped back.
   return db.getAllAsync<JournalTraceSample>(
-    `SELECT t.clock_epoch_id, t.tick_ms, t.lat, t.lon FROM trace_samples t JOIN sessions s USING (session_id)
+    `SELECT t.clock_epoch_id, t.tick_ms, t.lat, t.lon, t.accuracy_m FROM trace_samples t JOIN sessions s USING (session_id)
      WHERE ${terminalRoad} AND s.trace_opted_in = 1 AND s.session_id = ?
-     ORDER BY t.clock_epoch_id, t.tick_ms`, id);
+     ORDER BY t.rowid`, id);
 }
 
 async function canEditJournal(tx: Transaction, id: string) {
@@ -87,14 +90,17 @@ export function deleteJournalTrace(id: string) {
   });
 }
 
-export function deleteJournal(id: string) {
-  return writeTransaction(async tx => {
-    if (!await canEditJournal(tx, id)) return;
+export async function deleteJournal(id: string) {
+  const deleted = await writeTransaction(async tx => {
+    if (!await canEditJournal(tx, id)) return false;
     // The transaction connection may have foreign_keys disabled.
     for (const table of ['session_note', 'trace_samples', 'session_checkpoint', 'codriver_checkpoint', 'session_applied_event']) {
       await tx.runAsync(`DELETE FROM ${table} WHERE session_id = ?`, id);
     }
     const deleted = await tx.runAsync(`DELETE FROM sessions AS s WHERE ${terminalRoad} AND s.session_id = ?`, id);
     if (deleted.changes !== 1) throw new RevisionConflict();
+    return true;
   });
+  // The driver card's copy of the car lives outside this database; a failure leaves only a car name behind.
+  if (deleted) await clearSessionVehicle(id).catch(() => undefined);
 }

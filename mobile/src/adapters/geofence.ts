@@ -8,7 +8,7 @@ import type { Occupancy } from '@/domain/proximity/visit';
 import { haversineKm, type Coordinate } from '@/geo/nearby';
 import * as store from '@/storage/proximity';
 import { getTripVenue, listSaved, subscribeSaved } from '@/storage/saved';
-import { cleanNearbyNotifications, deliver, ensureChannel } from './notifications';
+import { cleanNearbyNotifications, currentBanner, deliver, ensureChannel, expireBanner } from './notifications';
 import { permissionSummary, readPermissions } from './proximityPermissions';
 
 const task = 'roadbook-nearby';
@@ -70,7 +70,10 @@ async function onPosition(fix: Location.LocationObject, generation: number) {
     if (meters > r.radius + 200) {
       observedInside.delete(r.id);
       const count = outsideCounts.get(r.id) ?? 0;
-      if (count === 1) await store.observeRegion(r, 'confirmed_outside', 'in_app', false);
+      if (count === 1) {
+        await store.observeRegion(r, 'confirmed_outside', 'in_app', false);
+        expireBanner(r.id);
+      }
       outsideCounts.set(r.id, Math.min(count + 1, 2));
     } else {
       outsideCounts.delete(r.id);
@@ -224,6 +227,10 @@ if (Platform.OS !== 'web') TaskManager.defineTask<FenceEvent>(task, async ({ dat
     const receipt = await store.observeRegion({ id, revision: match[2], radius: region.radius as Radius },
       eventType === Location.GeofencingEventType.Enter ? 'enter' : 'exit',
       !perms.services || !perms.precise ? 'suppressed' : inApp ? 'in_app' : perms.ready ? 'dispatching' : 'suppressed', true);
+    if (eventType === Location.GeofencingEventType.Enter && currentBanner()?.venueId === id) {
+      const seq = receipt?.seq ?? (await store.readVisit(id))?.visit_seq;
+      if (seq !== undefined) expireBanner(id, seq);
+    }
     if (receipt) await deliver(receipt);
     if (!perms.ready) await reconcile();
   });

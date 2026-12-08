@@ -1,6 +1,7 @@
 import * as gps from '@/adapters/location';
 import { DriveRecorder, emptyTotals, goodPosition, type DriveSummary } from '@/domain/drive';
 import { DriveRoute } from '@/domain/drive/route';
+import { bindSessionVehicle, clearSessionVehicle } from '@/profile/store';
 import * as store from '@/storage/sessions';
 import { readTracePreference } from '@/storage/tracePreference';
 import { findCourse, isBrowseOnly, selectDirection, type WindingCourse } from '@/winding/catalog';
@@ -192,6 +193,8 @@ export class DriveController {
         layoutId: course.layoutId, direction: input.direction, startedUtcMs,
         traceOptedIn: await readTracePreference().catch(() => false) });
       if (saved.status === 'active') {
+        // The driver card's main car goes with a new journal. Best effort: the journal never waits on it.
+        if (saved.session_id === input.cmd) void bindSessionVehicle(saved.session_id).catch(() => undefined);
         if (saved.session_id !== owned?.session_id) {
           this.attach(saved, saved.session_id !== input.cmd || saved.started_utc_ms !== startedUtcMs, tick);
         }
@@ -302,6 +305,7 @@ export class DriveController {
         if (error instanceof store.StaleCheckpoint) await this.reload();
         throw error;
       }
+      void clearSessionVehicle(row.session_id).catch(() => undefined);
       this.clear();
     });
   }

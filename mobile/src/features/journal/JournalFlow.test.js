@@ -6,13 +6,22 @@ import { createRoot } from 'test-renderer';
 import Records from '@/app/(tabs)/records';
 import Result from '@/app/drive/result/[sessionId]';
 import JournalDetail from '@/app/journal/[sessionId]';
+import { haversineKm } from '@/geo/nearby';
+import { readSessionVehicle, setSessionVehicle } from '@/profile/store';
 import { getDatabase } from '@/storage/database';
 import { getJournal, readSessionNote } from '@/storage/journal';
 import { finishSession, getActiveSession, startRoadSession } from '@/storage/sessions';
 import { writeTracePreference } from '@/storage/tracePreference';
+import { findCourse } from '@/winding/catalog';
 import { sessionDatabase } from '../../../tests/support/sessionDatabase';
 
 jest.mock('@/storage/database', () => ({ getDatabase: jest.fn() }));
+const mockKv = new Map();
+jest.mock('expo-sqlite/kv-store', () => ({ Storage: {
+  getItemAsync: async key => mockKv.get(key) ?? null,
+  setItemAsync: async (key, value) => { mockKv.set(key, value); },
+  removeItemAsync: async key => mockKv.delete(key),
+} }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: jest.fn(),
@@ -121,9 +130,12 @@ it('opens only the consented saved trace and asks before either deletion', async
   await tap('기록 삭제');
   await tap('취소');
   expect(await getJournal(id)).not.toBeNull();
+  await setSessionVehicle(id, { id: 'v1', name: 'MX-5', kind: 'roadster' });
   await tap('기록 삭제');
   await tap('기록 삭제 확인');
   expect(await getJournal(id)).toBeNull();
+  // The journal's car goes with it (Gemini Carbon review).
+  expect(await readSessionVehicle(id)).toBeNull();
   expect(router.dismissTo).toHaveBeenCalledWith('/records');
 });
 
@@ -143,4 +155,49 @@ it('shows recovery above winding records and exposes the empty-state route', asy
   expect(all('서킷, 다음 업데이트').some(node => node.props.accessibilityState?.disabled)).toBe(true);
   await tap('미시령 옛길, 중단, 확인된 구간 합계 31분 12초, 관측 거리 5.4킬로미터');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/journal/[sessionId]', params: { sessionId: id } });
+});
+
+/** Fixes along the SS1 line at `mps`, one a second, skipping the stretch between `gap` metres. */
+function walk(mps, gap = null) {
+  const route = findCourse('SS1').route;
+  const fixes = [];
+  let along = 0, tick = 1000, segment = 1, done = 0;
+  while (segment < route.length) {
+    const from = route[segment - 1], to = route[segment];
+    const length = haversineKm(from, to) * 1000;
+    if (along - done > length) { done += length; segment++; continue; }
+    const t = length ? (along - done) / length : 0;
+    if (!gap || along < gap[0] || along > gap[1]) fixes.push({ source: 'device', epoch: 'road/1700000000000/a', tick,
+      lat: from.lat + (to.lat - from.lat) * t, lon: from.lon + (to.lon - from.lon) * t, accuracy: 5 });
+    along += mps;
+    tick += 1000;
+  }
+  return fixes;
+}
+
+it('reviews a traced drive by kilometre, leaves the gap empty and compares it with nothing', async () => {
+  await writeTracePreference(true);
+  await start(id, started, true);
+  await finish(walk(15, [1200, 1500]));
+  await screen(<JournalDetail />);
+  expect(root.container.queryAll(node => node.children.includes('주행 리뷰'))).toHaveLength(1);
+  const chart = root.container.queryAll(node => String(node.props.accessibilityLabel).startsWith('거리별 속도 그래프'))[0];
+  const [, avg, top] = chart.props.accessibilityLabel.match(/평균 시속 (\d+), 최고 시속 (\d+), 신호 끊김 1곳$/);
+  expect(Number(avg)).toBeGreaterThanOrEqual(50);
+  expect(Number(avg)).toBeLessThanOrEqual(55);
+  expect(Number(top)).toBeLessThanOrEqual(56);
+  const rows = root.container.queryAll(node => /킬로미터 구간, /.test(String(node.props.accessibilityLabel)));
+  expect(rows.length).toBeGreaterThanOrEqual(2);
+  expect(rows[0].props.accessibilityLabel).toMatch(/^0에서 1킬로미터 구간, 1분 \d+초, 평균 시속 5\d, 최고 시속 5\d$/);
+  expect(rows[1].props.accessibilityLabel).toMatch(/신호 끊김 있음$/);
+  expect(root.container.queryAll(node =>
+    node.children.includes('이번 주행만 돌아봐요. 다른 주행과 비교하거나 순위를 매기지 않아요.'))).toHaveLength(1);
+});
+
+it('explains where the review comes from when the drive kept only a summary', async () => {
+  await start();
+  await finish();
+  await screen(<JournalDetail />);
+  expect(root.container.queryAll(node => node.children.includes(
+    "구간별 시간과 속도는 '정밀 궤적 보관'을 켜고 달린 일지에서 볼 수 있어요."))).toHaveLength(1);
 });

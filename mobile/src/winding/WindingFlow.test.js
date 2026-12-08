@@ -9,6 +9,8 @@ import List from '@/app/winding';
 import Direction from '@/app/winding/[id]';
 import Briefing from '@/app/winding/[id]/briefing';
 import Ready from '@/app/winding/[id]/ready';
+import { refreshRegistration } from '@/adapters/geofence';
+import { expireBanner } from '@/adapters/notifications';
 import { getDatabase } from '@/storage/database';
 import { findCourse } from './catalog';
 
@@ -24,6 +26,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ left: 0, right: 0, top: 0, bottom: 0 }),
 }));
 jest.mock('@/storage/database', () => ({ getDatabase: jest.fn() }));
+jest.mock('@/adapters/geofence', () => ({ refreshRegistration: jest.fn() }));
+jest.mock('@/adapters/notifications', () => ({ expireBanner: jest.fn() }));
 
 let root;
 const remove = jest.fn();
@@ -44,7 +48,7 @@ beforeEach(() => {
   Location.hasServicesEnabledAsync.mockResolvedValue(true);
   Location.getLastKnownPositionAsync.mockResolvedValue(null);
   Location.watchPositionAsync.mockResolvedValue({ remove });
-  db.getFirstAsync.mockResolvedValue({ trace_enabled: 0 });
+  db.getFirstAsync.mockImplementation(async sql => sql.includes('trace_enabled') ? { trace_enabled: 0 } : null);
   db.runAsync.mockResolvedValue({ changes: 1 });
   getDatabase.mockResolvedValue(db);
   root = createRoot();
@@ -87,6 +91,7 @@ it('passes the confirmed direction to guide and briefing and blocks ready for br
   expect(root.container.queryAll(node => node.children.includes('공도에서는 교통 법규와 제한속도를 지켜 주세요.'))).toHaveLength(1);
   await click('드라이브 준비');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/ready', params: { id: 'SS1', direction: 'AB' } });
+  const reads = getDatabase.mock.calls.length;
   useLocalSearchParams.mockReturnValue({ id: 'JP09' });
   await render(<Briefing />);
   expect(controls('드라이브 준비')).toHaveLength(0);
@@ -94,7 +99,7 @@ it('passes the confirmed direction to guide and briefing and blocks ready for br
   await render(<Ready />);
   expect(controls('일지 시작')).toHaveLength(0);
   expect(Location.getForegroundPermissionsAsync).not.toHaveBeenCalled();
-  expect(getDatabase).not.toHaveBeenCalled();
+  expect(getDatabase).toHaveBeenCalledTimes(reads);
 });
 
 it.each([Direction, Briefing, Ready])('provides a way back to the catalog for an invalid ID', async Component => {
@@ -128,7 +133,7 @@ it('persists consent, rejects mocked and stale samples, and sends one manual sta
   expect(db.runAsync).toHaveBeenCalledTimes(1);
 });
 
-it('keeps ready usable with a real fix outside the arrival radius even if storage fails', async () => {
+it('offers a manual start outside the arrival radius but blocks it when the active journal cannot be checked', async () => {
   getDatabase.mockRejectedValue(new Error('storage unavailable'));
   const fix = sample();
   fix.coords.latitude += 0.02;
@@ -136,7 +141,42 @@ it('keeps ready usable with a real fix outside the arrival radius even if storag
   await render(<Ready />);
   expect(controls('정밀 궤적 보관', 'switch')[0].props.accessibilityState.disabled).toBe(true);
   expect(controls('일지 시작')[0].props.accessibilityState.disabled).toBe(false);
+  await click('일지 시작');
+  expect(root.container.queryAll(node => node.children.includes('이전 일지를 확인하지 못했어요. 다시 시도해 주세요.'))).toHaveLength(1);
+  expect(controls('일지 시작')[0].props.accessibilityState.disabled).toBe(false);
   expect(router.replace).not.toHaveBeenCalled();
+});
+
+it('stays on ready until the user opens the previous journal, without writing to it', async () => {
+  const readPreference = db.getFirstAsync.getMockImplementation();
+  db.getFirstAsync.mockImplementation(sql => sql.includes("s.status = 'active'")
+    ? Promise.resolve({ session_id: 'earlier', venue_id: 'JP01', status: 'active' }) : readPreference(sql));
+  Location.getLastKnownPositionAsync.mockResolvedValue(sample());
+  await render(<Ready />);
+  await click('일지 시작');
+  expect(root.container.queryAll(node => node.children.includes('다른 코스에서 시작한 일지가 아직 열려 있어요.'))).toHaveLength(1);
+  expect(router.replace).not.toHaveBeenCalled();
+  await click('돌아가기');
+  expect(controls('이전 일지 이어서 보기')).toHaveLength(0);
+  expect(router.replace).not.toHaveBeenCalled();
+  await click('일지 시작');
+  await click('이전 일지 이어서 보기');
+  expect(router.replace.mock.calls).toEqual([['/recovery']]);
+  expect(db.runAsync).not.toHaveBeenCalled();
+});
+
+it('only shows the course alert setting for courses with an alert anchor', async () => {
+  await render(<Direction />);
+  await click('이 코스 근처 알림, 받기');
+  expect(db.runAsync).toHaveBeenLastCalledWith(expect.stringContaining('UPDATE SET muted'), 'SS1', 1);
+  await click('이 코스 근처 알림, 받지 않기');
+  expect(db.runAsync).toHaveBeenLastCalledWith(expect.stringContaining('UPDATE SET muted'), 'SS1', 0);
+  expect(refreshRegistration).toHaveBeenCalledTimes(2);
+  // Muting clears that course's in-app banner; unmuting leaves banners alone.
+  expect(expireBanner.mock.calls).toEqual([['SS1']]);
+  useLocalSearchParams.mockReturnValue({ id: 'JP09' });
+  await render(<Direction />);
+  expect(root.container.queryAll(node => node.children.includes('이 코스 근처 알림'))).toHaveLength(0);
 });
 
 it('disables start when a cached device fix expires without further callbacks', async () => {

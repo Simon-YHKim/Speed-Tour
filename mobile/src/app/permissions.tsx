@@ -5,6 +5,7 @@ import { configureNearby, refreshRegistration } from '@/adapters/geofence';
 import { requestNearbyPermissions } from '@/adapters/proximityPermissions';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
 import { usePreferences } from '@/proximity/usePreferences';
+import { writeDisplay } from '@/storage/proximity';
 import { ActionButton } from '@/ui/ActionButton';
 import { CatalogOption } from '@/ui/CatalogOption';
 
@@ -24,7 +25,7 @@ export default function Permissions() {
   </>}>
     <Text style={s.caption}>위치와 알림</Text>
     <Text accessibilityRole="header" style={s.title}>주변 코스를 찾을까요?</Text>
-    <Text style={s.caption}>위치는 이 기기 안에서만 계산하고 어디로도 보내지 않아요.</Text>
+    <Text style={s.caption}>위치는 이 기기 안에서만 계산하고, 앱이 서버로 보내지 않아요.</Text>
     <View style={s.panel}>
       <Text style={s.name}>① 앱 사용 중 위치</Text>
       <Row label="주변 코스 찾기" value={fgText} />
@@ -47,6 +48,14 @@ export default function Permissions() {
           })} />
       </View>
       <Text style={s.caption}>{status}</Text>
+      <View style={s.row}>
+        <Text style={s.name}>알림에 코스 이름 보이기</Text>
+        <CatalogOption label={!values ? '확인 중' : values.private_notification ? '꺼짐' : '켜짐'} disabled={!values || busy}
+          selected={!!values && !values.private_notification}
+          accessibilityLabel={`알림에 코스 이름 보이기, ${!values ? '확인 중' : values.private_notification ? '꺼짐' : '켜짐'}`}
+          onPress={() => { if (values) void act(() => writeDisplay('private_notification', !values.private_notification)); }} />
+      </View>
+      <Text style={s.caption}>켜면 알림 제목에 코스 이름이 보여요. 끄면 ‘랠리 로드북’으로만 와요.</Text>
     </View>
     <View style={s.panel}>
       <Text style={s.name}>③ 위치 정확도</Text>

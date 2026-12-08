@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { Fragment, useCallback, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { configureNearby, refreshRegistration } from '@/adapters/geofence';
 import { permissionSummary } from '@/adapters/proximityPermissions';
@@ -6,6 +7,7 @@ import type { Radius } from '@/domain/proximity/regions';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
 import { usePreferences } from '@/proximity/usePreferences';
 import { writeDisplay, type DisplayKey } from '@/storage/proximity';
+import { quietHoursOptions, readQuietHours, writeQuietHours, type QuietHours } from '@/storage/quietHours';
 import { writeTracePreference } from '@/storage/tracePreference';
 import { writeConsent } from '@/telemetry/consent';
 import { monetization } from '@/telemetry/flags';
@@ -23,6 +25,29 @@ const consentToggles = [
   ['analytics', '익명 사용 통계', monetization.analytics || monetization.clarity],
   ['ads', '맞춤 광고', monetization.ads],
 ] as const;
+
+function QuietHoursSetting({ busy, act }: { busy: boolean; act: (work: () => Promise<void>) => Promise<void> }) {
+  const [value, setValue] = useState<QuietHours | null>(null);
+  const [failed, setFailed] = useState(false);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setFailed(false);
+    readQuietHours().then(setting => { if (active) setValue(setting); }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, []));
+  return <View style={s.panel}>
+    <Text accessibilityRole="header" style={s.name}>방해 금지 시간</Text>
+    <View style={s.choices}>{quietHoursOptions.map(option => <CatalogOption key={option.value} label={option.label}
+      accessibilityLabel={`방해 금지 시간, ${option.label}`} selected={value === option.value}
+      disabled={busy || value === null} disabledLabel={option.label} onPress={() => void act(async () => {
+        await writeQuietHours(option.value);
+        setValue(option.value);
+      })} />)}</View>
+    {failed && <Text accessibilityRole="alert" style={s.caption}>방해 금지 시간을 읽을 수 없어요.</Text>}
+  </View>;
+}
 
 function MonetizationSettings({ busy, act }: { busy: boolean; act: (work: () => Promise<void>) => Promise<void> }) {
   const consent = useConsent();
@@ -56,6 +81,7 @@ export default function Settings() {
   </>}>
     <Text style={s.caption}>내 설정</Text>
     <Text accessibilityRole="header" style={s.title}>알림과 주행 설정</Text>
+    <CatalogOption label="드라이버 카드 · 내 차량" onPress={() => router.push('/profile')} />
     <View style={s.panel}>
       <Text style={s.name}>근처 코스 알림</Text>
       <View style={s.choices}>{radii.map(([radius, label]) => <CatalogOption key={radius} label={label}
@@ -64,13 +90,17 @@ export default function Settings() {
       <Text style={s.caption}>{status}</Text>
       {!!values?.near_enabled && <CatalogOption label="현재 위치로 갱신" disabled={busy} onPress={() => void act(refreshRegistration)} />}
     </View>
+    <QuietHoursSetting busy={busy} act={act} />
     <Row label="권한 상태" value={permissions ? permissionSummary(permissions) : '확인 중'} />
-    {toggles.map(([key, label]) => <View key={key} style={s.row}>
-      <Text style={s.name}>{label}</Text>
-      <CatalogOption label={!values ? '확인 중' : values[key] ? '켜짐' : '꺼짐'} disabled={!values || busy}
-        selected={!!values?.[key]} accessibilityLabel={`${label}, ${values?.[key] ? '켜짐' : '꺼짐'}`}
-        onPress={() => { if (values) void act(() => key === 'trace_enabled' ? writeTracePreference(!values[key]) : writeDisplay(key, !values[key])); }} />
-    </View>)}
+    {toggles.map(([key, label]) => <Fragment key={key}>
+      <View style={s.row}>
+        <Text style={s.name}>{label}</Text>
+        <CatalogOption label={!values ? '확인 중' : values[key] ? '켜짐' : '꺼짐'} disabled={!values || busy}
+          selected={!!values?.[key]} accessibilityLabel={`${label}, ${values?.[key] ? '켜짐' : '꺼짐'}`}
+          onPress={() => { if (values) void act(() => key === 'trace_enabled' ? writeTracePreference(!values[key]) : writeDisplay(key, !values[key])); }} />
+      </View>
+      {key === 'trace_enabled' && <Text style={s.caption}>켜면 이번 주행의 위치 기록을 이 기기에 저장해요(서버로 보내지 않아요). 일지에서 구간별 속도를 볼 수 있고, 일지마다 지울 수 있어요.</Text>}
+    </Fragment>)}
     {consentToggles.some(([, , available]) => available) && <MonetizationSettings busy={busy} act={act} />}
     {!!message && <Text accessibilityRole="alert" style={s.note}>{message}</Text>}
   </NearbyPage>;

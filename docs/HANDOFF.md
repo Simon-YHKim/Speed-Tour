@@ -1,6 +1,15 @@
 # HANDOFF — 스피드 투어 (Speed Tour)
 
-## Latest — 2026-12-15 08:38 KST · 관리 화면 숨기기·삭제 실서버 확인
+## Latest — 2026-12-15 08:51 KST · v0.2.2-alpha.1 릴리스
+
+- [v0.2.2-alpha.1](https://github.com/Simon-YHKim/Speed-Tour/releases/tag/v0.2.2-alpha.1) Latest. main `7afdbbf`에서 `CI=1 npx expo prebuild --platform android --clean` → `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64`(5분 9초). 0.2.2(코드 8), 서명 인증서 SHA-256 `fac61745…`(0.2.1 알파와 같음), APK SHA-256 `0ed22e45…941a`(GitHub 자산 digest와 일치). 중계 주소가 번들에 들어 있다.
+- 릴리스 노트는 기존 0.2.2 초안에 이번 기능을 더해 쓰고 `humanize-korean` light로 다듬었다(게이트 OK, 변경률 0.3%, 쉼표 5개·문장 1개 분리만).
+- `E:/SpeedTour-Design/SpeedTour-0.2.2/`의 APK·SHA256SUMS는 이번 기능이 빠진 예전 초안 빌드다(SHA-256 `fc603c02…`). 올라간 파일과 다르니 쓰지 않는다.
+- **다음 1개** — Simon이 휴대폰에서 0.2.1 알파 위에 업데이트 설치 후 TODO '실기기 확인(v0.2.2-alpha.1)' 항목을 본다.
+- **막힌 것** — 실기기 확인(Simon 휴대폰). iOS 화면 실행(Mac).
+
+
+## 이전 기록 — 2026-12-15 08:38 KST · 관리 화면 숨기기·삭제 실서버 확인
 
 - Simon이 밖에 있어 관리 키를 꺼낼 수 없었다. Simon 승인으로 D1에 10분짜리 임시 관리 세션을 넣고 관리 API로 확인한 뒤 로그아웃했다(DECISIONS 26.12.15 08:38). 관리 키는 쓰지도 바꾸지도 않았다.
 - 결과: 신고된 글 목록에 시험 글(신고 1) → 숨기기 200 → 회원 목록에서 안 보이고 상세는 404 → 숨긴 글 목록에 보임 → 삭제 200 → 전체 목록에서 사라짐 → 로그아웃 200. 시험 회원 2명 탈퇴, 초대 코드 삭제. 남은 시험 데이터 0건. 관리 기록에는 `board_hide`·`board_delete` 두 줄이 남는다(사람 이름 없음).

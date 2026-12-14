@@ -13,7 +13,7 @@ export function JournalPage({ section, title, onBack, children, footer, circuit 
 }) {
   const insets = useSafeAreaInsets();
   return <Screen winding={!circuit} circuit={circuit} title={title} onBack={onBack}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={s.scroll}>
       {section && <SectionTitle winding={!circuit} circuit={circuit}>{section}</SectionTitle>}
       <View style={s.content}>{children}</View>
     </ScrollView>

@@ -9,7 +9,7 @@ export function NearbyPage({ section, children, footer, tab }: {
 }) {
   const insets = useSafeAreaInsets();
   return <Screen>
-    <ScrollView>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <SectionTitle>{section}</SectionTitle>
       <View style={s.content}>{children}</View>
     </ScrollView>

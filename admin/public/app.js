@@ -6,8 +6,12 @@ const $ = id => document.getElementById(id);
 const actionLabel = {
   login: '로그인', invite_created: '초대 코드 발급', invite_revoked: '초대 취소', device_code_created: '기기 교체 코드 발급',
   member_updated: '회원 변경', member_deleted: '회원 삭제', settings_updated: '한도 변경',
+  board_hide: '게시글 숨김', board_show: '게시글 다시 보임', board_delete: '게시글 삭제',
 };
 const stateLabel = { pending: '대기', used: '사용됨', revoked: '취소됨', expired: '만료' };
+const reasonLabel = { spam: '스팸', danger: '위험', privacy: '개인정보', other: '기타' };
+const emptyBoard = { reported: '처리할 신고가 없어요.', hidden: '숨긴 글이 없어요.', all: '아직 글이 없어요.' };
+let boardFilter = 'reported';
 let messageTimer;
 
 function el(tag, text, className) {
@@ -58,7 +62,7 @@ function showLogin() {
   $('logout').hidden = true;
   $('issued').hidden = true;
   $('issued-code').textContent = '';
-  for (const id of ['invite-rows', 'member-rows', 'events']) $(id).replaceChildren();
+  for (const id of ['invite-rows', 'member-rows', 'board-rows', 'events']) $(id).replaceChildren();
   $('login').hidden = false;
   $('admin-key').focus();
 }
@@ -71,7 +75,7 @@ async function showConsole() {
 }
 
 async function refresh() {
-  await Promise.all([loadOverview(), loadInvites(), loadMembers()]);
+  await Promise.all([loadOverview(), loadInvites(), loadMembers(), loadBoard()]);
 }
 
 async function loadOverview() {
@@ -85,6 +89,7 @@ async function loadOverview() {
   $('member-count').textContent = `활성 ${data.members.active} · 정지 ${data.members.suspended}`;
   $('pending-count').textContent = `${data.pendingInvites}개`;
   $('cache-count').textContent = `${data.liveCacheEntries}개`;
+  $('board-count').textContent = `글 ${data.boardPosts} · 신고 ${data.boardReported}`;
   $('its-limit').value = data.its.limit;
   $('member-limit').value = data.memberDefaultLimit;
   const list = $('events');
@@ -226,6 +231,57 @@ async function loadMembers() {
   $('member-rows').replaceChildren(...rows);
 }
 
+function excerpt(text, length) {
+  const chars = Array.from(text);
+  return chars.length > length ? `${chars.slice(0, length).join('')}…` : text;
+}
+
+function postRow(post) {
+  const row = document.createElement('tr');
+  const reasons = Object.entries(post.reasons).map(([reason, count]) => `${reasonLabel[reason] ?? reason} ${count}`).join(', ');
+  row.append(el('td', post.city), el('th', post.title), el('td', excerpt(post.note, 40) || '—'), el('td', `${post.pointCount}개`),
+    el('td', `${(post.distanceM / 1000).toFixed(1)}km`), el('td', post.nickname || '—'),
+    el('td', post.reports ? `${post.reports}건 · ${reasons}` : '없음', post.reports ? 'state-reported' : null),
+    el('td', when(post.createdAt)));
+  row.children[1].scope = 'row';
+  const reload = () => Promise.all([loadBoard(), loadOverview()]);
+
+  const toggle = el('button', post.hidden ? '보이기' : '숨기기', 'quiet');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-label', `${post.title} ${toggle.textContent}`);
+  toggle.addEventListener('click', async () => {
+    toggle.disabled = true;
+    const result = await api(`/api/board/${post.id}`, 'PATCH', { hidden: !post.hidden });
+    if (result.status === 200 || result.status === 404) await reload();
+    else toggle.disabled = false;
+  });
+  const remove = confirmButton('삭제', '한 번 더 누르면 삭제', async () => {
+    const result = await api(`/api/board/${post.id}`, 'DELETE');
+    if (result.status === 200 || result.status === 404) await reload();
+  });
+  remove.setAttribute('aria-label', `${post.title} 삭제`);
+  const actions = el('div', null, 'actions');
+  actions.append(toggle, remove);
+  const cell = el('td');
+  cell.append(actions);
+  row.append(cell);
+  return row;
+}
+
+async function loadBoard() {
+  const { status, data } = await api(`/api/board?filter=${boardFilter}`);
+  if (status !== 200) return;
+  const rows = data.posts.map(postRow);
+  if (!rows.length) {
+    const row = document.createElement('tr');
+    const cell = el('td', emptyBoard[boardFilter]);
+    cell.colSpan = 9;
+    row.append(cell);
+    rows.push(row);
+  }
+  $('board-rows').replaceChildren(...rows);
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   $('login-form').addEventListener('submit', async event => {
     event.preventDefault();
@@ -262,6 +318,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       say('복사하지 못했어요. 선택된 코드를 직접 복사해 주세요.');
     }
   });
+  const chips = document.querySelectorAll('[data-filter]');
+  for (const chip of chips) {
+    chip.addEventListener('click', async () => {
+      boardFilter = chip.dataset.filter;
+      for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
+      await loadBoard();
+    });
+  }
   $('settings-form').addEventListener('submit', async event => {
     event.preventDefault();
     const result = await api('/api/settings', 'PUT', {

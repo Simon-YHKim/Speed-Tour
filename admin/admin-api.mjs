@@ -12,7 +12,14 @@ const MAX_FAILURES = 10;
 const COOKIE = '__Host-st_admin';
 const ADMIN_KEY = /^[A-Za-z0-9_-]{32,256}$/;
 const MEMBER_ID = /^[a-f0-9]{16}$/;
+const POST_ID = /^[a-f0-9]{16}$/;
 const CODE_HASH = /^[a-f0-9]{64}$/;
+// Board views: reported is the moderation queue (reported posts still shown to members).
+const BOARD_FILTERS = {
+  reported: 'WHERE p.hidden = 0 GROUP BY p.id HAVING reports > 0',
+  hidden: 'WHERE p.hidden = 1 GROUP BY p.id',
+  all: 'GROUP BY p.id',
+};
 const securityHeaders = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
 
 const reply = (status, body, headers = {}) => sendJson(status, body, { ...securityHeaders, ...headers });
@@ -98,12 +105,14 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
   async function overview() {
     const now = clock();
     const month = kstMonth(now);
-    const [limits, its, statuses, pending, cache, events] = await Promise.all([
+    const [limits, its, statuses, pending, cache, board, events] = await Promise.all([
       readLimits(db),
       q('SELECT calls FROM quotas WHERE month = ?', month).first(),
       q('SELECT status, count(*) AS n FROM members GROUP BY status').all(),
       q('SELECT count(*) AS n FROM invites WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at > ?', now).first(),
       q('SELECT count(*) AS n FROM traffic_cache WHERE expires > ?', now).first(),
+      q(`SELECT count(*) AS posts, coalesce(sum(EXISTS (SELECT 1 FROM board_reports r WHERE r.post_id = p.id)), 0) AS reported
+        FROM board_posts p WHERE p.hidden = 0`).first(),
       q(`SELECT e.at, e.action, e.detail, e.member_id IS NOT NULL AS about_member, m.nickname, i.memo
         FROM admin_events e LEFT JOIN members m ON m.id = e.member_id LEFT JOIN invites i ON i.code_hash = e.code_hash
         ORDER BY e.id DESC LIMIT 30`).all(),
@@ -112,7 +121,7 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
     return reply(200, {
       month, its: { used: its?.calls ?? 0, limit: limits.its }, memberDefaultLimit: limits.member,
       members: { active: count('active'), suspended: count('suspended') }, pendingInvites: pending.n,
-      liveCacheEntries: cache.n, events: events.results.map(row => ({
+      liveCacheEntries: cache.n, boardPosts: board.posts, boardReported: board.reported, events: events.results.map(row => ({
         at: row.at, action: row.action, detail: row.detail,
         target: row.nickname || row.memo || (row.about_member ? '삭제된 회원' : ''),
       })),
@@ -220,6 +229,44 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
     return reply(200, { deleted: true });
   }
 
+  async function board(url) {
+    const filter = url.searchParams.get('filter') ?? 'reported';
+    if ([...url.searchParams.keys()].some(name => name !== 'filter') || !Object.hasOwn(BOARD_FILTERS, filter)) {
+      return reply(400, { error: 'invalid_request' });
+    }
+    const { results } = await q(`SELECT p.id, p.city, p.title, p.note, p.points, p.distance_m, p.member_id, p.created_at,
+      p.hidden, m.nickname, count(r.post_id) AS reports, group_concat(r.reason) AS reasons
+      FROM board_posts p LEFT JOIN members m ON m.id = p.member_id LEFT JOIN board_reports r ON r.post_id = p.id
+      ${BOARD_FILTERS[filter]} ORDER BY reports DESC, p.created_at DESC LIMIT 100`).all();
+    return reply(200, { posts: results.map(row => {
+      const reasons = {};
+      for (const reason of row.reasons?.split(',') ?? []) reasons[reason] = (reasons[reason] ?? 0) + 1;
+      return {
+        id: row.id, city: row.city, title: row.title, note: row.note, pointCount: JSON.parse(row.points).length,
+        distanceM: row.distance_m, memberId: row.member_id, nickname: row.nickname ?? '', createdAt: row.created_at,
+        hidden: row.hidden === 1, reports: row.reports, reasons,
+      };
+    }) });
+  }
+
+  // The log points at the author and names the post by ID only, never by title or nickname.
+  async function setPostHidden(id, input) {
+    if (typeof input.hidden !== 'boolean') return reply(400, { error: 'invalid_request' });
+    const post = await q('SELECT member_id FROM board_posts WHERE id = ?', id).first();
+    if (!post) return reply(404, { error: 'not_found' });
+    await db.batch([q('UPDATE board_posts SET hidden = ? WHERE id = ?', input.hidden ? 1 : 0, id),
+      event(input.hidden ? 'board_hide' : 'board_show', { memberId: post.member_id, detail: id })]);
+    return reply(200, { updated: true });
+  }
+
+  async function deletePost(id) {
+    const post = await q('SELECT member_id FROM board_posts WHERE id = ?', id).first();
+    if (!post) return reply(404, { error: 'not_found' });
+    await db.batch([q('DELETE FROM board_reports WHERE post_id = ?', id), q('DELETE FROM board_posts WHERE id = ?', id),
+      event('board_delete', { memberId: post.member_id, detail: id })]);
+    return reply(200, { deleted: true });
+  }
+
   async function updateSettings(input) {
     const { itsMonthlyLimit: its, memberMonthlyLimit: member } = input;
     if (!isLimit(its, 100_000) || !isLimit(member, 1000)) return reply(400, { error: 'invalid_limit' });
@@ -267,6 +314,12 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
     }
     const invite = /^\/api\/invites\/([a-f0-9]+)$/.exec(path);
     if (invite && CODE_HASH.test(invite[1]) && method === 'DELETE') return revokeInvite(invite[1]);
+    if (url.pathname === '/api/board' && method === 'GET') return board(url);
+    const post = /^\/api\/board\/([a-f0-9]+)$/.exec(path);
+    if (post && POST_ID.test(post[1])) {
+      if (method === 'PATCH') return withBody(input => setPostHidden(post[1], input));
+      if (method === 'DELETE') return deletePost(post[1]);
+    }
     return reply(404, { error: 'not_found' });
   }
 

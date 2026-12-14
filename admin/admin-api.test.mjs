@@ -29,8 +29,8 @@ function adminOn(db, clock = Date.now) {
   return { call, setCookie: value => { cookie = value; } };
 }
 
-function relayOn(db) {
-  const { handle } = createTrafficRelay({ store: createSqlStore(db), courses: trafficCourses(), queryIts: async () => [] });
+function relayOn(db, clock = Date.now) {
+  const { handle } = createTrafficRelay({ store: createSqlStore(db), courses: trafficCourses(), queryIts: async () => [], clock });
   return {
     join: (invite, deviceToken, nickname) => handle(new Request('https://relay.test/v1/members', {
       method: 'POST', body: JSON.stringify({ invite, deviceToken, nickname }) })),
@@ -38,6 +38,8 @@ function relayOn(db) {
       headers: { Authorization: 'Bearer ' + token } })),
     me: async token => (await (await handle(new Request('https://relay.test/v1/me', {
       headers: { Authorization: 'Bearer ' + token } }))).json()).member,
+    board: (token, path, method = 'GET', body) => handle(new Request('https://relay.test/v1/board/' + path, {
+      method, headers: { Authorization: 'Bearer ' + token }, body: body === undefined ? undefined : JSON.stringify(body) })),
   };
 }
 
@@ -189,12 +191,93 @@ test('issues invites and device codes the relay accepts, manages members and lim
     ['삭제된 회원', ''], ['삭제된 회원', ''], ['', 'ITS 500 · member 1'], ['삭제된 회원', '']]);
 });
 
+test('lists reported posts first, hides, shows and deletes them, and logs only IDs', async t => {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  let now = Date.parse('2026-12-15T03:00:00Z');
+  const admin = adminOn(db, () => now);
+  const relay = relayOn(db, () => now);
+  await admin.call('/api/session', 'POST', { key: adminKey });
+  const authorOf = async token => (await db.prepare('SELECT id FROM members WHERE device_hash = ?').bind(await sha256(token)).first()).id;
+  const join = async nickname => {
+    const { data } = await admin.call('/api/invites', 'POST', {});
+    const token = randomHex(32);
+    assert.equal((await relay.join(data.code, token, nickname)).status, 200);
+    return token;
+  };
+  const [a, b, c] = [await join('가람'), await join('나래'), await join('다솜')];
+  const write = async (token, title) => {
+    now += 1; // distinct creation times keep newest-first ordering deterministic
+    return (await (await relay.board(token, 'posts', 'POST', {
+      city: '강원 인제군', title, note: '아침 일찍', points: [[38.21, 128.35], [38.22, 128.36], [38.23, 128.36]] })).json()).post;
+  };
+  const report = async (token, id, reason) => assert.equal((await relay.board(token, `posts/${id}/report`, 'POST', { reason })).status, 200);
+  const [p1, p2, p3] = [await write(a, '미시령 옛길'), await write(b, '한계령'), await write(c, '진부령')];
+  await report(b, p1.id, 'spam');
+  await report(c, p1.id, 'danger');
+  await report(a, p2.id, 'spam');
+  await report(a, p3.id, 'other');
+  await report(b, p3.id, 'other');
+  await report(c, p2.id, 'privacy');
+  await report(a, p3.id, 'spam'); // a second report from the same member is not counted
+
+  const ids = async filter => (await admin.call('/api/board' + (filter ? `?filter=${filter}` : ''))).data.posts.map(post => post.id);
+  const listed = (await admin.call('/api/board')).data.posts;
+  assert.deepEqual(listed[0], { id: p3.id, city: '강원 인제군', title: '진부령', note: '아침 일찍', pointCount: 3,
+    distanceM: p3.distanceM, memberId: await authorOf(c), nickname: '다솜', createdAt: p3.createdAt, hidden: false,
+    reports: 2, reasons: { other: 2 } });
+  assert.deepEqual(listed.map(post => [post.id, post.reports]), [[p3.id, 2], [p2.id, 2], [p1.id, 2]]);
+  assert.deepEqual(listed[2].reasons, { danger: 1, spam: 1 });
+  assert.deepEqual((({ boardPosts, boardReported }) => ({ boardPosts, boardReported }))((await admin.call('/api/overview')).data),
+    { boardPosts: 3, boardReported: 3 });
+
+  // Hidden: out of the queue and out of every member view, until shown again.
+  assert.equal((await admin.call(`/api/board/${p1.id}`, 'PATCH', { hidden: 'yes' })).status, 400);
+  assert.equal((await admin.call(`/api/board/${p1.id}`, 'PATCH', { hidden: true }, { 'X-Requested-With': null })).status, 403);
+  assert.deepEqual((await admin.call(`/api/board/${p1.id}`, 'PATCH', { hidden: true })).data, { updated: true });
+  assert.equal((await relay.board(b, `posts/${p1.id}`)).status, 404);
+  assert.deepEqual(await ids(), [p3.id, p2.id]);
+  assert.deepEqual(await ids('hidden'), [p1.id]);
+  assert.deepEqual((await admin.call('/api/overview')).data.boardPosts, 2);
+  assert.equal((await admin.call(`/api/board/${p1.id}`, 'PATCH', { hidden: false })).status, 200);
+  assert.equal((await relay.board(b, `posts/${p1.id}`)).status, 200);
+
+  // A post without reports shows only under all, after the reported ones.
+  const quiet = await write(c, '조용한 길');
+  assert.deepEqual(await ids('all'), [p3.id, p2.id, p1.id, quiet.id]);
+  assert.equal((await admin.call('/api/board?filter=new')).status, 400);
+  assert.equal((await admin.call('/api/board?filter=all&limit=5')).status, 400);
+
+  assert.deepEqual((await admin.call(`/api/board/${p2.id}`, 'DELETE')).data, { deleted: true });
+  assert.equal((await admin.call(`/api/board/${p2.id}`, 'DELETE')).status, 404);
+  assert.equal((await admin.call(`/api/board/${p2.id}`, 'PATCH', { hidden: true })).status, 404);
+  assert.equal((await admin.call('/api/board/xyz', 'DELETE')).status, 404);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM board_reports WHERE post_id = ?').bind(p2.id).first()).n, 0);
+
+  // The log names the author and the post ID; the page shows the author's current nickname.
+  const logged = (await db.prepare("SELECT action, member_id, detail FROM admin_events WHERE action LIKE 'board%' ORDER BY id").all()).results;
+  assert.deepEqual(logged.map(row => ({ ...row })), [
+    { action: 'board_hide', member_id: await authorOf(a), detail: p1.id },
+    { action: 'board_show', member_id: await authorOf(a), detail: p1.id },
+    { action: 'board_delete', member_id: await authorOf(b), detail: p2.id }]);
+  const log = JSON.stringify((await db.prepare('SELECT * FROM admin_events').all()).results);
+  for (const word of ['가람', '나래', '미시령', '한계령', '아침']) assert.equal(log.includes(word), false, word);
+  assert.deepEqual((await admin.call('/api/overview')).data.events.slice(0, 3).map(({ action, target }) => [action, target]),
+    [['board_delete', '나래'], ['board_show', '가람'], ['board_hide', '가람']]);
+
+  // Deleting a member removes its posts and its reports on other posts.
+  assert.equal((await admin.call(`/api/members/${await authorOf(a)}`, 'DELETE')).status, 200);
+  assert.deepEqual(await ids('all'), [p3.id, quiet.id]);
+  assert.deepEqual((await admin.call('/api/board?filter=all')).data.posts[0].reasons, { other: 1 });
+});
+
 test('routes need a session and the right method, and bodies are limited', async t => {
   const db = openLocalDatabase(':memory:');
   t.after(() => db.close());
   const admin = adminOn(db);
   for (const [path, method] of [['/api/members', 'GET'], ['/api/invites', 'POST'], ['/api/settings', 'PUT'],
-    [`/api/members/${'a'.repeat(16)}`, 'DELETE'], [`/api/invites/${'b'.repeat(64)}`, 'DELETE']]) {
+    [`/api/members/${'a'.repeat(16)}`, 'DELETE'], [`/api/invites/${'b'.repeat(64)}`, 'DELETE'], ['/api/board', 'GET'],
+    [`/api/board/${'c'.repeat(16)}`, 'PATCH'], [`/api/board/${'c'.repeat(16)}`, 'DELETE']]) {
     assert.equal((await admin.call(path, method, method === 'GET' || method === 'DELETE' ? undefined : {})).status, 401, path);
   }
   await admin.call('/api/session', 'POST', { key: adminKey });

@@ -28,7 +28,7 @@
 
     <div id="console" hidden>
       <nav class="tabs" aria-label="관리 메뉴">
-        <a href="#overview">개요</a><a href="#invites">초대</a><a href="#members">회원</a><a href="#settings">한도</a>
+        <a href="#overview">개요</a><a href="#invites">초대</a><a href="#members">회원</a><a href="#board">게시판</a><a href="#settings">한도</a>
       </nav>
 
       <section id="overview" class="panel" aria-labelledby="overview-title">
@@ -39,6 +39,7 @@
           <div class="stat"><span class="label">회원</span><strong id="member-count">—</strong></div>
           <div class="stat"><span class="label">대기 중인 초대</span><strong id="pending-count">—</strong></div>
           <div class="stat"><span class="label">5분 캐시 코스</span><strong id="cache-count">—</strong></div>
+          <div class="stat"><span class="label">게시판</span><strong id="board-count">—</strong></div>
         </div>
         <h3>최근 기록</h3>
         <ol id="events" class="events"></ol>
@@ -74,6 +75,22 @@
           <tbody id="member-rows"></tbody>
         </table>
         <p class="hint">조회 수는 ITS를 실제로 부른 횟수예요. 5분 안에 다른 회원이 본 코스는 세지 않아요.</p>
+      </section>
+
+      <section id="board" class="panel" aria-labelledby="board-title">
+        <h2 id="board-title">게시판</h2>
+        <div class="chips" role="group" aria-label="게시글 보기">
+          <button type="button" class="quiet" data-filter="reported" aria-pressed="true">신고된 글</button>
+          <button type="button" class="quiet" data-filter="hidden" aria-pressed="false">숨긴 글</button>
+          <button type="button" class="quiet" data-filter="all" aria-pressed="false">전체</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col">시·군</th><th scope="col">제목</th><th scope="col">메모</th><th scope="col">점</th><th scope="col">거리</th><th scope="col">작성자</th><th scope="col">신고</th><th scope="col">작성</th><th scope="col"><span class="sr">작업</span></th></tr></thead>
+            <tbody id="board-rows"></tbody>
+          </table>
+        </div>
+        <p class="hint">숨긴 글은 회원에게 보이지 않아요. 삭제하면 신고도 함께 지워져요. 기록에는 글 번호만 남아요.</p>
       </section>
 
       <section id="settings" class="panel" aria-labelledby="settings-title">

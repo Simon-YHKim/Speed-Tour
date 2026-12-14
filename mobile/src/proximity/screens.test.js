@@ -275,6 +275,7 @@ it('joins with an invite code and a nickname, then shows the member and leaves o
 it('shows the straight-line distance and direction to the entry, the course and a sun line on G07', async () => {
   Location.getLastKnownPositionAsync.mockResolvedValue(nearMisiryeong);
   await render(Venue);
+  expect(text('고성 쪽으로 내려가면 울산바위 옆모습이 보여요.')).not.toHaveLength(0);
   expect(text('진입점까지 직선')).not.toHaveLength(0);
   expect(text('533 m · 남동쪽')).not.toHaveLength(0);
   expect(text('강원 인제·고성 · 11.8 km')).not.toHaveLength(0);

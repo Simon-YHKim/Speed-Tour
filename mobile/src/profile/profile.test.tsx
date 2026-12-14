@@ -8,7 +8,8 @@ import { listJournals } from '@/storage/journal';
 
 import { driverStats } from './stats';
 import {
-  bindSessionVehicle, clearSessionVehicle, parseProfile, readProfile, readSessionVehicle, updateProfile, vehicleSpec,
+  bindSessionVehicle, clearSessionVehicle, detailNumber, emptyDetails, parseProfile, readProfile, readSessionVehicle,
+  updateProfile, vehicleDetailLine, vehicleSpec,
 } from './store';
 
 const mockMemory = new Map<string, string>();
@@ -33,7 +34,8 @@ beforeEach(() => {
 
 describe('driver card store', () => {
   it('keeps both changes when two saves overlap (Gemini Carbon review)', async () => {
-    const car = { id: 'v1', name: '스위프트', kind: 'hatchback' as const, drive: 'FF' as const, gearbox: 'MT' as const };
+    const car = { id: 'v1', name: '스위프트', kind: 'hatchback' as const, drive: 'FF' as const, gearbox: 'MT' as const,
+      fuel: 'gasoline' as const, details: emptyDetails() };
     await Promise.all([
       updateProfile(p => ({ ...p, nickname: '레인' })),
       updateProfile(p => ({ ...p, vehicles: [...p.vehicles, car], primaryId: car.id })),
@@ -42,8 +44,8 @@ describe('driver card store', () => {
   });
 
   it('clears a journal car even when the clear is asked for while binding is still running', async () => {
-    await updateProfile(p => ({ ...p, vehicles: [{ id: 'v1', name: 'MX-5', kind: 'roadster', drive: 'FR', gearbox: 'MT' }],
-      primaryId: 'v1' }));
+    await updateProfile(p => ({ ...p, vehicles: [{ id: 'v1', name: 'MX-5', kind: 'roadster', drive: 'FR', gearbox: 'MT',
+      fuel: null, details: emptyDetails() }], primaryId: 'v1' }));
     await Promise.all([bindSessionVehicle('s1'), clearSessionVehicle('s1')]);
     expect(await readSessionVehicle('s1')).toBeNull();
   });
@@ -62,9 +64,28 @@ describe('driver card store', () => {
     }));
     expect(parsed.nickname).toHaveLength(16);
     // Unknown types and empty names are dropped; a motorcycle has no drivetrain; the primary falls back.
-    expect(parsed.vehicles).toEqual([{ id: 'a', name: '바이크', kind: 'motorcycle', drive: null, gearbox: 'MT' }]);
+    expect(parsed.vehicles).toEqual([{ id: 'a', name: '바이크', kind: 'motorcycle', drive: null, gearbox: 'MT',
+      fuel: null, details: emptyDetails() }]);
     expect(parsed.primaryId).toBe('a');
     expect(vehicleSpec(parsed.vehicles[0])).toBe('모터사이클 · 수동');
+  });
+
+  it('keeps fuel and the spec sheet, and drops values that cannot be right', () => {
+    const [ev, hydrogen] = parseProfile(JSON.stringify({ vehicles: [
+      { id: 'e', name: '아이오닉 5 N', kind: 'suv', fuel: 'electric', details: {
+        maker: ' 현대 ', model: '아이오닉 5 N', year: 2024, displacementCc: 1998, batteryKwh: '84', powerHp: '650',
+        torqueKgfm: 78.46, weightKg: '2,200', tires: '275/35R21', note: 'x'.repeat(300) } },
+      { id: 'h', name: '넥쏘', kind: 'suv', fuel: 'hydrogen', details: { year: 1800, powerHp: -5, weightKg: 'heavy' } },
+    ] })).vehicles;
+    // An electric car has no engine, so a stray displacement is dropped; torque keeps one decimal.
+    expect(ev.details).toEqual({ maker: '현대', model: '아이오닉 5 N', year: 2024, displacementCc: null, batteryKwh: 84,
+      powerHp: 650, torqueKgfm: 78.5, weightKg: 2200, tires: '275/35R21', note: 'x'.repeat(200) });
+    expect(vehicleSpec(ev)).toBe('SUV · 전기');
+    expect(vehicleDetailLine(ev)).toBe('현대 아이오닉 5 N · 2024년 · 84kWh · 650마력 · 78.5kgf·m · 2,200kg · 275/35R21');
+    expect(hydrogen.details).toEqual(emptyDetails());
+    expect(vehicleDetailLine(hydrogen)).toBe('');
+    expect(detailNumber('year', '')).toBeNull();
+    expect(detailNumber('torqueKgfm', '0.04')).toBeNull();
   });
 
   it('copies the main car onto a new journal once and keeps it after the car changes', async () => {
@@ -116,8 +137,16 @@ describe('DRIVER CARD screen', () => {
     await tap('쿠페');
     await tap('FR');
     await tap('수동');
+    await tap('경유');
+    await tap('세부 제원');
+    await type('제조사', '토요타');
+    await type('최고출력 (마력)', '2000000');
+    expect(byText('1~2000 사이로 넣어 주세요.')).toHaveLength(1);
+    expect(all('차량 저장').find(n => n.props.onClick)!.props.accessibilityState).toMatchObject({ disabled: true });
+    await type('최고출력 (마력)', '231');
     await tap('차량 저장');
-    expect(card()).toContain('주 차량 주말 쿠페, 쿠페 · FR · 수동');
+    expect(card()).toContain('주 차량 주말 쿠페, 쿠페 · FR · 수동 · 경유');
+    expect(all('주말 쿠페, 쿠페 · FR · 수동 · 경유, 토요타 · 231마력, 주 차량, 일지 0개')).toHaveLength(1);
 
     await tap('차량 추가');
     await type('차량 이름, 필수', '동네 바이크');

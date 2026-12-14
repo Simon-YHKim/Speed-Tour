@@ -11,15 +11,15 @@ import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import { formatDuration } from '@/format/duration';
 import { driverStats } from '@/profile/stats';
 import {
-  drivetrains, gearboxes, gearboxLabel, kindLabel, limits, newVehicleId, primaryVehicle, readProfile, readSessionVehicle,
-  updateProfile, vehicleKinds, vehicleSpec, type Drivetrain, type Gearbox, type Profile, type Vehicle, type VehicleKind,
+  limits, primaryVehicle, readProfile, readSessionVehicle, updateProfile, vehicleDetailLine, vehicleSpec, type Profile, type Vehicle,
 } from '@/profile/store';
+import { VehicleForm } from '@/profile/VehicleForm';
 import { listJournals } from '@/storage/journal';
 import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Screen, SectionTitle } from '@/ui/Screen';
 import { formatDistance, isBrowseOnly, listCourses } from '@/winding/catalog';
-import { Choice, s } from '@/winding/WindingPage';
+import { s } from '@/winding/WindingPage';
 
 async function loadCard() {
   const [profile, journals] = await Promise.all([readProfile(), listJournals()]);
@@ -49,7 +49,7 @@ export default function DriverCardScreen() {
 
   return <Screen>
     <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: Math.max(space.lg, insets.bottom) }]}
-      keyboardShouldPersistTaps="handled">
+      keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
       <SectionTitle>DRIVER CARD</SectionTitle>
       <View style={styles.content}>
         {snapshot.status === 'loading' && <Text style={s.body}>드라이버 카드를 여는 중…</Text>}
@@ -140,11 +140,13 @@ function VehicleRow({ vehicle, primary, journals, busy, onPrimary, onEdit, onRem
 }) {
   return <View style={styles.vehicle}>
     <View style={styles.vehicleHead} accessible accessibilityRole="text"
-      accessibilityLabel={`${vehicle.name}, ${vehicleSpec(vehicle)}${primary ? ', 주 차량' : ''}, 일지 ${journals}개`}>
+      accessibilityLabel={[vehicle.name, vehicleSpec(vehicle), vehicleDetailLine(vehicle), primary && '주 차량', `일지 ${journals}개`]
+        .filter(Boolean).join(', ')}>
       <Image source={vehicleArt[vehicle.kind]} style={styles.thumb} contentFit="contain" accessible={false} />
       <View style={styles.vehicleText}>
         <Text style={s.name}>{vehicle.name}</Text>
         <Text style={s.caption}>{vehicleSpec(vehicle)}</Text>
+        {!!vehicleDetailLine(vehicle) && <Text style={s.caption}>{vehicleDetailLine(vehicle)}</Text>}
         <Text style={s.caption}>일지 {journals}개</Text>
         {primary && <Text style={s.accent}>주 차량</Text>}
       </View>
@@ -154,47 +156,6 @@ function VehicleRow({ vehicle, primary, journals, busy, onPrimary, onEdit, onRem
       <ActionButton label="편집" variant="secondary" forward={false} disabled={busy} onPress={onEdit} />
     </View>
     <ConfirmDeletion target="차량" message="차고에서 이 차량을 지웁니다. 이미 남긴 일지의 차량 이름은 그대로 남아요." remove={onRemove} />
-  </View>;
-}
-
-function VehicleForm({ initial, busy, onSave, onCancel }: {
-  initial?: Vehicle; busy: boolean; onSave: (vehicle: Vehicle) => void; onCancel: () => void;
-}) {
-  const [name, setName] = useState(initial?.name ?? '');
-  const [kind, setKind] = useState<VehicleKind>(initial?.kind ?? 'hatchback');
-  const [drive, setDrive] = useState<Drivetrain | null>(initial?.drive ?? null);
-  const [gearbox, setGearbox] = useState<Gearbox | null>(initial?.gearbox ?? null);
-  const clean = name.trim();
-  return <View style={styles.form}>
-    <Text accessibilityRole="header" style={s.name}>{initial ? '차량 편집' : '차량 추가'}</Text>
-    <TextInput accessibilityLabel="차량 이름, 필수" value={name} maxLength={limits.vehicleName} editable={!busy}
-      placeholder="예: 주말용 해치백" placeholderTextColor={color.mutedText} style={styles.input} onChangeText={setName} />
-    <Text style={s.caption}>차종</Text>
-    <View style={styles.choices} accessibilityRole="radiogroup">
-      {vehicleKinds.map(value => <Choice key={value} label={kindLabel[value]} selected={kind === value}
-        onPress={() => setKind(value)} />)}
-    </View>
-    <Image source={vehicleArt[kind]} style={styles.preview} contentFit="contain" accessible={false} />
-    {kind !== 'motorcycle' && <>
-      <Text style={s.caption}>구동 방식</Text>
-      <View style={styles.choices} accessibilityRole="radiogroup">
-        {drivetrains.map(value => <Choice key={value} label={value} selected={drive === value} onPress={() => setDrive(value)} />)}
-        <Choice label="모름" selected={drive === null} onPress={() => setDrive(null)} />
-      </View>
-    </>}
-    <Text style={s.caption}>변속기</Text>
-    <View style={styles.choices} accessibilityRole="radiogroup">
-      {gearboxes.map(value => <Choice key={value} label={gearboxLabel[value]} selected={gearbox === value}
-        onPress={() => setGearbox(value)} />)}
-      <Choice label="모름" selected={gearbox === null} onPress={() => setGearbox(null)} />
-    </View>
-    {!clean && <Text style={s.caption}>차량 이름을 넣으면 저장할 수 있어요.</Text>}
-    <View style={styles.actions}>
-      <ActionButton label="취소" variant="secondary" forward={false} disabled={busy} onPress={onCancel} />
-      <ActionButton label="차량 저장" variant="primary" forward={false} disabled={busy || !clean}
-        onPress={() => onSave({ id: initial?.id ?? newVehicleId(), name: clean, kind,
-          drive: kind === 'motorcycle' ? null : drive, gearbox })} />
-    </View>
   </View>;
 }
 
@@ -218,7 +179,4 @@ const styles = StyleSheet.create({
   thumb: { width: 112, height: 64 },
   vehicleText: { flex: 1, gap: 2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  form: { ...s.panel, gap: space.sm, borderColor: color.shared },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  preview: { width: '100%', height: 110 },
 });

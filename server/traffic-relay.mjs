@@ -17,7 +17,7 @@ export function createSqlStore(db) {
   const q = (sql, ...args) => db.prepare(sql).bind(...args);
   return {
     limits: () => readLimits(db),
-    memberByDevice: deviceHash => q(`SELECT id, nickname, status, monthly_limit, created_at FROM members
+    memberByDevice: deviceHash => q(`SELECT id, nickname, status, monthly_limit, created_at, device_hash FROM members
       WHERE device_hash = ?`, deviceHash).first(),
     touch: (id, now) => q('UPDATE members SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
       now, id, now - HOUR).run(),
@@ -38,13 +38,17 @@ export function createSqlStore(db) {
         AND EXISTS (SELECT 1 FROM invites WHERE code_hash = ? AND used_at = ? AND used_device = ?)`,
         deviceHash, now, id, codeHash, now, deviceHash),
     ]),
-    rename: (id, nickname) => q('UPDATE members SET nickname = ? WHERE id = ?', nickname, id).run(),
-    remove: id => db.batch(memberRemoval(db, id)),
+    // Changes from a member name the device too, so a phone replaced a moment ago changes nothing.
+    rename: async (id, deviceHash, nickname) => (await q('UPDATE members SET nickname = ? WHERE id = ? AND device_hash = ?',
+      nickname, id, deviceHash).run()).meta.changes > 0,
+    remove: async (id, deviceHash) => (await db.batch(memberRemoval(db, id, deviceHash))).at(-1).meta.changes > 0,
     usage: async (id, month) => (await q('SELECT calls FROM member_usage WHERE member_id = ? AND month = ?', id, month).first())?.calls ?? 0,
-    spendMember: async (id, month, limit) => (await q(`INSERT INTO member_usage (member_id, month, calls)
-      SELECT ?, ?, 1 WHERE ? > 0
-      ON CONFLICT(member_id, month) DO UPDATE SET calls = calls + 1 WHERE calls < ? RETURNING calls`,
-      id, month, limit, limit).first()) != null,
+    // Counts a call only for an active member that still holds this device and is under its limit.
+    spendMember: async (id, deviceHash, month, limit) => (await q(`INSERT INTO member_usage (member_id, month, calls)
+      SELECT ?, ?, 1 WHERE ? > 0 AND EXISTS (SELECT 1 FROM members WHERE id = ? AND device_hash = ? AND status = 'active')
+      ON CONFLICT(member_id, month) DO UPDATE SET calls = calls + 1
+        WHERE calls < ? AND EXISTS (SELECT 1 FROM members WHERE id = ? AND device_hash = ? AND status = 'active')
+      RETURNING calls`, id, month, limit, id, deviceHash, limit, id, deviceHash).first()) != null,
     refundMember: (id, month) => q('UPDATE member_usage SET calls = calls - 1 WHERE member_id = ? AND month = ? AND calls > 0',
       id, month).run(),
     spendIts: async (month, limit) => (await q(`INSERT INTO quotas (month, calls) SELECT ?, 1 WHERE ? > 0
@@ -59,7 +63,7 @@ export function createSqlStore(db) {
   };
 }
 
-const errorStatus = { quota: 429, member_quota: 429, timeout: 504 };
+const errorStatus = { quota: 429, member_quota: 429, timeout: 504, not_registered: 401, suspended: 403 };
 
 /**
  * Members ask for live traffic by course ID. They join with an invite code from the admin page and
@@ -84,11 +88,19 @@ export function createTrafficRelay({ store, courses, queryIts, clock = Date.now 
     if (cached) return cached;
     const month = kstMonth(now);
     const limits = await store.limits();
-    if (!(await store.spendMember(member.id, month, member.monthly_limit ?? limits.member))) throw new UpstreamError('member_quota');
-    if (!(await store.spendIts(month, limits.its))) {
-      await store.refundMember(member.id, month).catch(() => undefined);
-      throw new UpstreamError('quota');
+    if (limits.its <= 0) throw new UpstreamError('quota');
+    if (!(await store.spendMember(member.id, member.device_hash, month, member.monthly_limit ?? limits.member))) {
+      // Refused: the member may have left, been suspended or replaced its phone since the request began.
+      const current = await store.memberByDevice(member.device_hash);
+      throw new UpstreamError(current?.id !== member.id ? 'not_registered' : current.status !== 'active' ? 'suspended' : 'member_quota');
     }
+    let spent = false;
+    try {
+      spent = await store.spendIts(month, limits.its);
+    } finally {
+      if (!spent) await store.refundMember(member.id, month).catch(() => undefined);
+    }
+    if (!spent) throw new UpstreamError('quota');
     const readings = await queryIts(course);
     // The call is already counted; a failed cache write must not throw the readings away.
     await store.saveCache(courseId, readings, clock() + FIVE_MINUTES).catch(() => undefined);
@@ -130,41 +142,46 @@ export function createTrafficRelay({ store, courses, queryIts, clock = Date.now 
     return sendJson(200, { member: await view(member, now) });
   }
 
+  async function route(request) {
+    const url = new URL(request.url);
+    const path = url.pathname + url.search;
+    if (path === '/v1/members') return request.method === 'POST' ? join(request) : sendJson(404, { error: 'not_found' });
+
+    const match = /^\/v1\/(me|traffic\/([A-Za-z0-9-]{1,64}))$/.exec(path);
+    const allowed = match?.[1] === 'me' ? ['GET', 'PATCH', 'DELETE'] : ['GET'];
+    if (!match || !allowed.includes(request.method)) return sendJson(404, { error: 'not_found' });
+    const credential = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('authorization') ?? '')?.[1];
+    const member = credential ? await store.memberByDevice(await sha256(credential)) : null;
+    if (!member) return sendJson(401, { error: 'not_registered' });
+    const now = clock();
+    await store.touch(member.id, now).catch(() => undefined);
+
+    if (match[1] === 'me') {
+      if (request.method === 'DELETE') {
+        if (!(await store.remove(member.id, member.device_hash))) return sendJson(401, { error: 'not_registered' });
+        return sendJson(200, { deleted: true });
+      }
+      if (request.method === 'PATCH') {
+        const body = await readJson(request);
+        if (body.error) return sendJson(body.error, { error: 'invalid_request' });
+        const nickname = normalizeNickname(body.value.nickname);
+        if (!nickname) return sendJson(400, { error: 'invalid_nickname' });
+        if (!(await store.rename(member.id, member.device_hash, nickname))) return sendJson(401, { error: 'not_registered' });
+        member.nickname = nickname;
+      }
+      return sendJson(200, { member: await view(member, now) });
+    }
+
+    if (member.status !== 'active') return sendJson(403, { error: 'suspended' });
+    const course = courses.get(match[2]);
+    if (!course) return sendJson(404, { error: 'not_found' });
+    return sendJson(200, { readings: await load(match[2], course, member) });
+  }
+
   async function handle(request) {
     try {
-      const url = new URL(request.url);
-      const path = url.pathname + url.search;
-      if (path === '/v1/members') return request.method === 'POST' ? join(request) : sendJson(404, { error: 'not_found' });
-
-      const route = /^\/v1\/(me|traffic\/([A-Za-z0-9-]{1,64}))$/.exec(path);
-      const allowed = route?.[1] === 'me' ? ['GET', 'PATCH', 'DELETE'] : ['GET'];
-      if (!route || !allowed.includes(request.method)) return sendJson(404, { error: 'not_found' });
-      const credential = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('authorization') ?? '')?.[1];
-      const member = credential ? await store.memberByDevice(await sha256(credential)) : null;
-      if (!member) return sendJson(401, { error: 'not_registered' });
-      const now = clock();
-      await store.touch(member.id, now).catch(() => undefined);
-
-      if (route[1] === 'me') {
-        if (request.method === 'DELETE') {
-          await store.remove(member.id);
-          return sendJson(200, { deleted: true });
-        }
-        if (request.method === 'PATCH') {
-          const body = await readJson(request);
-          if (body.error) return sendJson(body.error, { error: 'invalid_request' });
-          const nickname = normalizeNickname(body.value.nickname);
-          if (!nickname) return sendJson(400, { error: 'invalid_nickname' });
-          await store.rename(member.id, nickname);
-          member.nickname = nickname;
-        }
-        return sendJson(200, { member: await view(member, now) });
-      }
-
-      if (member.status !== 'active') return sendJson(403, { error: 'suspended' });
-      const course = courses.get(route[2]);
-      if (!course) return sendJson(404, { error: 'not_found' });
-      return sendJson(200, { readings: await load(route[2], course, member) });
+      // Awaited here so a rejection anywhere in the route becomes a JSON error, not an uncaught one.
+      return await route(request);
     } catch (error) {
       const kind = error instanceof UpstreamError ? error.kind : 'unavailable';
       return sendJson(errorStatus[kind] ?? 502, { error: kind });

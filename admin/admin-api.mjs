@@ -6,6 +6,7 @@ import {
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 const SESSION_MS = 8 * 60 * MINUTE;
+const EVENT_DAYS = 180;
 const FAILURE_WINDOW = 10 * MINUTE;
 const MAX_FAILURES = 10;
 const COOKIE = '__Host-st_admin';
@@ -44,7 +45,10 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
   const key = typeof adminKey === 'string' ? adminKey.trim() : '';
   if (!ADMIN_KEY.test(key)) throw new Error('Set ADMIN_KEY to 32 or more letters, digits, - or _');
   const q = (sql, ...args) => db.prepare(sql).bind(...args);
-  const log = (action, target = '') => q('INSERT INTO admin_events (at, action, target) VALUES (?, ?, ?)', clock(), action, target).run();
+  const event = (action, { memberId = null, codeHash = null, detail = '' } = {}) =>
+    q('INSERT INTO admin_events (at, action, member_id, code_hash, detail) VALUES (?, ?, ?, ?, ?)',
+      clock(), action, memberId, codeHash, detail);
+  const log = (action, about) => event(action, about).run();
 
   async function signedIn(request) {
     const token = sessionToken(request);
@@ -55,24 +59,30 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
   async function login(request) {
     const now = clock();
     const windowStart = now - (now % FAILURE_WINDOW);
-    const failures = (await q('SELECT count FROM admin_login_failures WHERE window_start = ?', windowStart).first())?.count ?? 0;
-    if (failures >= MAX_FAILURES) return reply(429, { error: 'too_many_attempts' });
+    // Counted per connecting address, so a stranger's guesses cannot lock the admin out. The address is
+    // stored only inside a hash keyed with the admin key. Every attempt takes a slot before the key is
+    // checked, in one statement, so attempts sent together cannot all slip under the limit; a right key
+    // gives its slot back.
+    const bucket = await sha256(`${key}\n${windowStart}\n${request.headers.get('cf-connecting-ip') ?? 'local'}`);
+    const [, taken] = await db.batch([
+      q('DELETE FROM admin_login_failures WHERE window_start < ?', windowStart),
+      q(`INSERT INTO admin_login_failures (bucket, window_start, count) VALUES (?, ?, 1)
+        ON CONFLICT(bucket) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count`, bucket, windowStart, MAX_FAILURES),
+    ]);
+    if (!taken.results.length) return reply(429, { error: 'too_many_attempts' });
     const body = await readJson(request);
     if (body.error) return reply(body.error, { error: 'invalid_request' });
     const offered = body.value.key;
     if (typeof offered !== 'string' || !sameDigest(await sha256(offered.trim()), await sha256(key))) {
-      await db.batch([
-        q('DELETE FROM admin_login_failures WHERE window_start < ?', windowStart),
-        q(`INSERT INTO admin_login_failures (window_start, count) VALUES (?, 1)
-          ON CONFLICT(window_start) DO UPDATE SET count = count + 1`, windowStart),
-      ]);
       return reply(401, { error: 'wrong_key' });
     }
     const token = randomHex(32);
     await db.batch([
+      q('UPDATE admin_login_failures SET count = count - 1 WHERE bucket = ? AND count > 0', bucket),
       q('DELETE FROM admin_sessions WHERE expires_at <= ?', now),
+      q('DELETE FROM admin_events WHERE at < ?', now - EVENT_DAYS * DAY),
       q('INSERT INTO admin_sessions (token_hash, created_at, expires_at) VALUES (?, ?, ?)', await sha256(token), now, now + SESSION_MS),
-      q('INSERT INTO admin_events (at, action, target) VALUES (?, ?, ?)', now, 'login', ''),
+      event('login'),
     ]);
     return reply(200, { signedIn: true }, {
       'Set-Cookie': `${COOKIE}=${token}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}`,
@@ -94,13 +104,18 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
       q('SELECT status, count(*) AS n FROM members GROUP BY status').all(),
       q('SELECT count(*) AS n FROM invites WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at > ?', now).first(),
       q('SELECT count(*) AS n FROM traffic_cache WHERE expires > ?', now).first(),
-      q('SELECT at, action, target FROM admin_events ORDER BY id DESC LIMIT 30').all(),
+      q(`SELECT e.at, e.action, e.detail, e.member_id IS NOT NULL AS about_member, m.nickname, i.memo
+        FROM admin_events e LEFT JOIN members m ON m.id = e.member_id LEFT JOIN invites i ON i.code_hash = e.code_hash
+        ORDER BY e.id DESC LIMIT 30`).all(),
     ]);
     const count = status => statuses.results.find(row => row.status === status)?.n ?? 0;
     return reply(200, {
       month, its: { used: its?.calls ?? 0, limit: limits.its }, memberDefaultLimit: limits.member,
       members: { active: count('active'), suspended: count('suspended') }, pendingInvites: pending.n,
-      liveCacheEntries: cache.n, events: events.results.map(row => ({ at: row.at, action: row.action, target: row.target })),
+      liveCacheEntries: cache.n, events: events.results.map(row => ({
+        at: row.at, action: row.action, detail: row.detail,
+        target: row.nickname || row.memo || (row.about_member ? '삭제된 회원' : ''),
+      })),
     });
   }
 
@@ -129,45 +144,54 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
     })) });
   }
 
-  async function issue(memberId, memo, input) {
+  /**
+   * Stores only the code's hash and returns the code once. `before` runs in the same transaction. A
+   * device code is stored only while its member exists, so one issued as the member leaves is not kept.
+   */
+  async function issue(input, { memberId = null, memo = '', action, before = [] }) {
     const days = input.days ?? 7;
     if (!Number.isInteger(days) || days < 1 || days > 30) return reply(400, { error: 'invalid_days' });
     const code = newInviteCode();
+    const codeHash = await sha256(normalizeInvite(code));
     const now = clock();
-    await q('INSERT INTO invites (code_hash, member_id, memo, created_at, expires_at) VALUES (?, ?, ?, ?, ?)',
-      await sha256(normalizeInvite(code)), memberId, memo, now, now + days * DAY).run();
-    return { code, expiresAt: now + days * DAY };
+    const stored = await db.batch([
+      ...before,
+      q(`INSERT INTO invites (code_hash, member_id, memo, created_at, expires_at)
+        SELECT ?, ?, ?, ?, ? WHERE ? IS NULL OR EXISTS (SELECT 1 FROM members WHERE id = ?)`,
+      codeHash, memberId, memo, now, now + days * DAY, memberId, memberId),
+      q(`INSERT INTO admin_events (at, action, member_id, code_hash, detail)
+        SELECT ?, ?, ?, ?, '' WHERE EXISTS (SELECT 1 FROM invites WHERE code_hash = ?)`, now, action, memberId, codeHash, codeHash),
+    ]);
+    if (!stored.at(-2).meta.changes) return reply(404, { error: 'not_found' });
+    return reply(201, { code, expiresAt: now + days * DAY });
   }
 
   async function createInvite(input) {
     const memo = cleanMemo(input.memo);
     if (memo === null) return reply(400, { error: 'invalid_memo' });
-    const issued = await issue(null, memo, input);
-    if (issued instanceof Response) return issued;
-    await log('invite_created', memo);
-    return reply(201, issued);
+    return issue(input, { memo, action: 'invite_created' });
   }
 
+  // One pending device code per member: a new one cancels the last, so an old code cannot move the
+  // member to yet another phone after the new one was used.
   async function deviceCode(id, input) {
-    const member = await q('SELECT nickname FROM members WHERE id = ?', id).first();
-    if (!member) return reply(404, { error: 'not_found' });
-    const issued = await issue(id, `기기 교체 · ${member.nickname}`, input);
-    if (issued instanceof Response) return issued;
-    await log('device_code_created', member.nickname);
-    return reply(201, issued);
+    if (!(await q('SELECT 1 AS ok FROM members WHERE id = ?', id).first())) return reply(404, { error: 'not_found' });
+    return issue(input, { memberId: id, action: 'device_code_created', before: [
+      q('UPDATE invites SET revoked_at = ? WHERE member_id = ? AND used_at IS NULL AND revoked_at IS NULL', clock(), id),
+    ] });
   }
 
   async function revokeInvite(id) {
-    const { meta } = await q('UPDATE invites SET revoked_at = ? WHERE code_hash = ? AND used_at IS NULL AND revoked_at IS NULL',
-      clock(), id).run();
+    const now = clock();
+    const { meta } = await q(`UPDATE invites SET revoked_at = ? WHERE code_hash = ? AND used_at IS NULL AND revoked_at IS NULL
+      AND expires_at > ?`, now, id, now).run();
     if (!meta.changes) return reply(409, { error: 'not_pending' });
-    await log('invite_revoked', id.slice(0, 8));
+    await log('invite_revoked', { codeHash: id });
     return reply(200, { revoked: true });
   }
 
   async function updateMember(id, input) {
-    const member = await q('SELECT nickname FROM members WHERE id = ?', id).first();
-    if (!member) return reply(404, { error: 'not_found' });
+    if (!(await q('SELECT 1 AS ok FROM members WHERE id = ?', id).first())) return reply(404, { error: 'not_found' });
     const changes = [];
     if ('status' in input) {
       if (!['active', 'suspended'].includes(input.status)) return reply(400, { error: 'invalid_status' });
@@ -185,15 +209,14 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
     if (!changes.length) return reply(400, { error: 'invalid_request' });
     await q(`UPDATE members SET ${changes.map(([column]) => `${column} = ?`).join(', ')} WHERE id = ?`,
       ...changes.map(([, value]) => value), id).run();
-    await log('member_updated', `${member.nickname}: ${changes.map(([column, value]) => `${column}=${value ?? 'default'}`).join(', ')}`);
+    await log('member_updated', { memberId: id, detail: changes.map(([column, value]) =>
+      column === 'nickname' ? column : `${column}=${value ?? 'default'}`).join(', ') });
     return reply(200, { updated: true });
   }
 
   async function deleteMember(id) {
-    const member = await q('SELECT nickname FROM members WHERE id = ?', id).first();
-    if (!member) return reply(404, { error: 'not_found' });
-    await db.batch(memberRemoval(db, id));
-    await log('member_deleted', member.nickname);
+    if (!(await q('SELECT 1 AS ok FROM members WHERE id = ?', id).first())) return reply(404, { error: 'not_found' });
+    await db.batch([...memberRemoval(db, id), event('member_deleted', { memberId: id })]);
     return reply(200, { deleted: true });
   }
 
@@ -202,51 +225,55 @@ export function createAdminApi({ db, adminKey, clock = Date.now }) {
     if (!isLimit(its, 100_000) || !isLimit(member, 1000)) return reply(400, { error: 'invalid_limit' });
     const upsert = 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value';
     await db.batch([q(upsert, 'its_monthly_limit', its), q(upsert, 'member_monthly_limit', member)]);
-    await log('settings_updated', `ITS ${its} · member ${member}`);
+    await log('settings_updated', { detail: `ITS ${its} · member ${member}` });
     return reply(200, { updated: true });
+  }
+
+  async function route(request) {
+    const url = new URL(request.url);
+    const path = url.pathname + url.search;
+    const { method } = request;
+    // Browsers send Origin with every non-GET fetch, same-origin included; a missing one is refused.
+    if (method !== 'GET' && method !== 'HEAD' &&
+        (request.headers.get('x-requested-with') !== 'speed-tour-admin' || request.headers.get('origin') !== url.origin)) {
+      return reply(403, { error: 'forbidden' });
+    }
+    if (path === '/api/session') {
+      if (method === 'POST') return login(request);
+      if (method === 'DELETE') return logout(request);
+      if (method === 'GET') return reply(200, { signedIn: await signedIn(request) });
+      return reply(404, { error: 'not_found' });
+    }
+    if (!(await signedIn(request))) return reply(401, { error: 'signed_out' });
+
+    const body = async () => {
+      const read = await readJson(request);
+      return read.error ? reply(read.error, { error: 'invalid_request' }) : read.value;
+    };
+    const withBody = async work => {
+      const input = await body();
+      return input instanceof Response ? input : work(input);
+    };
+    if (path === '/api/overview' && method === 'GET') return overview();
+    if (path === '/api/members' && method === 'GET') return members();
+    if (path === '/api/invites' && method === 'GET') return invites();
+    if (path === '/api/invites' && method === 'POST') return withBody(createInvite);
+    if (path === '/api/settings' && method === 'PUT') return withBody(updateSettings);
+    const member = /^\/api\/members\/([a-f0-9]+)(\/device-code)?$/.exec(path);
+    if (member && MEMBER_ID.test(member[1])) {
+      if (member[2] && method === 'POST') return withBody(input => deviceCode(member[1], input));
+      if (!member[2] && method === 'PATCH') return withBody(input => updateMember(member[1], input));
+      if (!member[2] && method === 'DELETE') return deleteMember(member[1]);
+    }
+    const invite = /^\/api\/invites\/([a-f0-9]+)$/.exec(path);
+    if (invite && CODE_HASH.test(invite[1]) && method === 'DELETE') return revokeInvite(invite[1]);
+    return reply(404, { error: 'not_found' });
   }
 
   async function handle(request) {
     try {
-      const url = new URL(request.url);
-      const path = url.pathname + url.search;
-      const { method } = request;
-      if (method !== 'GET' && method !== 'HEAD') {
-        const origin = request.headers.get('origin');
-        if (request.headers.get('x-requested-with') !== 'speed-tour-admin' || (origin !== null && origin !== url.origin)) {
-          return reply(403, { error: 'forbidden' });
-        }
-      }
-      if (path === '/api/session') {
-        if (method === 'POST') return login(request);
-        if (method === 'DELETE') return logout(request);
-        if (method === 'GET') return reply(200, { signedIn: await signedIn(request) });
-        return reply(404, { error: 'not_found' });
-      }
-      if (!(await signedIn(request))) return reply(401, { error: 'signed_out' });
-
-      const body = async () => {
-        const read = await readJson(request);
-        return read.error ? reply(read.error, { error: 'invalid_request' }) : read.value;
-      };
-      const withBody = async work => {
-        const input = await body();
-        return input instanceof Response ? input : work(input);
-      };
-      if (path === '/api/overview' && method === 'GET') return overview();
-      if (path === '/api/members' && method === 'GET') return members();
-      if (path === '/api/invites' && method === 'GET') return invites();
-      if (path === '/api/invites' && method === 'POST') return withBody(createInvite);
-      if (path === '/api/settings' && method === 'PUT') return withBody(updateSettings);
-      const member = /^\/api\/members\/([a-f0-9]+)(\/device-code)?$/.exec(path);
-      if (member && MEMBER_ID.test(member[1])) {
-        if (member[2] && method === 'POST') return withBody(input => deviceCode(member[1], input));
-        if (!member[2] && method === 'PATCH') return withBody(input => updateMember(member[1], input));
-        if (!member[2] && method === 'DELETE') return deleteMember(member[1]);
-      }
-      const invite = /^\/api\/invites\/([a-f0-9]+)$/.exec(path);
-      if (invite && CODE_HASH.test(invite[1]) && method === 'DELETE') return revokeInvite(invite[1]);
-      return reply(404, { error: 'not_found' });
+      // Awaited here so a rejection anywhere in a route becomes a JSON error, not an uncaught one.
+      return await route(request);
     } catch {
       return reply(502, { error: 'unavailable' });
     }

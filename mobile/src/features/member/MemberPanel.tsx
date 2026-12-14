@@ -18,7 +18,10 @@ const failure: Record<string, string> = {
   invite_rejected: '초대 코드를 확인해 주세요. 이미 쓴 코드, 만료되거나 취소된 코드는 쓸 수 없어요.',
   invalid_nickname: '닉네임은 1~20자로 적어 주세요. 새로 가입할 때는 닉네임이 필요해요.',
   not_configured: '이 빌드에는 회원 서버가 설정되지 않았어요.',
+  not_member: '이 기기는 회원으로 등록돼 있지 않아요. 탈퇴했거나 다른 기기로 옮겼다면 초대 코드로 다시 가입해 주세요.',
   timeout: '서버 응답이 늦어요. 잠시 뒤 다시 해 주세요.',
+  upstream: '서버가 요청을 처리하지 못했어요. 잠시 뒤 다시 해 주세요.',
+  bad_response: '서버가 요청을 처리하지 못했어요. 잠시 뒤 다시 해 주세요.',
 };
 const message = (error: unknown) => failure[error instanceof MemberError ? error.kind : ''] ??
   '서버에 연결하지 못했어요. 연결을 확인한 뒤 다시 해 주세요.';
@@ -81,7 +84,7 @@ export function MemberPanel({ busy }: { busy: boolean }) {
   else if (state.kind === 'not_configured') body = <Text style={s.caption}>{failure.not_configured}</Text>;
   else if (state.kind === 'guest') body = <>
     <Text style={s.caption}>관리자에게 받은 초대 코드로 가입하면 브리핑에서 실시간 교통을 볼 수 있어요.
-      서버에는 닉네임과 이 기기의 무작위 식별값, 월 조회 수만 저장해요. 위치와 주행 기록은 보내지 않아요.</Text>
+      서버에는 닉네임, 이 기기의 무작위 식별값, 가입·마지막 접속 시각, 월 조회 수만 저장해요. 위치와 주행 기록은 보내지 않아요.</Text>
     <TextInput accessibilityLabel="초대 코드" value={invite} editable={!locked} autoCapitalize="characters" autoCorrect={false}
       placeholder="XXXX-XXXX-XXXX-XXXX" placeholderTextColor={color.mutedText} onChangeText={setInvite} style={input} />
     <TextInput accessibilityLabel="닉네임, 기기 교체 코드면 비워도 돼요" value={nickname} editable={!locked} maxLength={20}

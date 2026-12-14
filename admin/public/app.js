@@ -52,9 +52,13 @@ async function api(path, method = 'GET', body) {
   return { status: response.status, data };
 }
 
+// Signed out: nothing from the console stays in the page, not even hidden.
 function showLogin() {
   $('console').hidden = true;
   $('logout').hidden = true;
+  $('issued').hidden = true;
+  $('issued-code').textContent = '';
+  for (const id of ['invite-rows', 'member-rows', 'events']) $(id).replaceChildren();
   $('login').hidden = false;
   $('admin-key').focus();
 }
@@ -84,8 +88,8 @@ async function loadOverview() {
   $('its-limit').value = data.its.limit;
   $('member-limit').value = data.memberDefaultLimit;
   const list = $('events');
-  list.replaceChildren(...data.events.map(event =>
-    el('li', `${when(event.at)} · ${actionLabel[event.action] ?? event.action}${event.target ? ` · ${event.target}` : ''}`)));
+  list.replaceChildren(...data.events.map(event => el('li', [when(event.at), actionLabel[event.action] ?? event.action,
+    event.target, event.detail].filter(Boolean).join(' · '))));
   if (!data.events.length) list.replaceChildren(el('li', '아직 기록이 없어요.'));
 }
 
@@ -103,13 +107,14 @@ async function loadInvites() {
   const rows = data.invites.map(invite => {
     const row = document.createElement('tr');
     const state = invite.state === 'used' && invite.usedBy ? `사용됨 · ${invite.usedBy}` : stateLabel[invite.state];
-    row.append(el('td', invite.kind === 'device' ? '기기 교체' : '가입'), el('td', invite.memo || '—'),
+    const label = invite.kind === 'device' ? invite.target ?? '삭제된 회원' : invite.memo || '—';
+    row.append(el('td', invite.kind === 'device' ? '기기 교체' : '가입'), el('td', label),
       el('td', when(invite.createdAt)), el('td', when(invite.expiresAt)), el('td', state, `state-${invite.state}`));
     const cell = el('td');
     if (invite.state === 'pending') {
       const revoke = el('button', '취소', 'quiet');
       revoke.type = 'button';
-      revoke.setAttribute('aria-label', `${invite.memo || '초대'} 코드 취소`);
+      revoke.setAttribute('aria-label', `${invite.memo || invite.target || '초대'} 코드 취소`);
       revoke.addEventListener('click', async () => {
         revoke.disabled = true;
         const result = await api(`/api/invites/${invite.id}`, 'DELETE');
@@ -234,9 +239,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     else if (status === 401) say('관리자 키가 맞지 않아요.');
   });
   $('logout').addEventListener('click', async () => {
-    await api('/api/session', 'DELETE');
-    $('issued').hidden = true;
-    showLogin();
+    const { status } = await api('/api/session', 'DELETE');
+    if (status === 200) showLogin();
+    else say('로그아웃하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
   });
   $('invite-form').addEventListener('submit', async event => {
     event.preventDefault();

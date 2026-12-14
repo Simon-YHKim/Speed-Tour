@@ -101,14 +101,20 @@ export function sendJson(status, body, headers = {}) {
 
 /**
  * Statements that delete a member and what points at it, for D1 batch. Used by the relay (a member
- * leaving) and the admin Worker (an admin deleting), so both remove the same rows.
+ * leaving) and the admin Worker (an admin deleting), so both remove the same rows. The member's usage
+ * goes; the codes it used stay as counted history without memo, device or member link.
+ * With `deviceHash`, every statement runs only while the member still holds that device, so a request
+ * from a phone that was replaced a moment ago changes nothing.
  */
-export function memberRemoval(db, id) {
+export function memberRemoval(db, id, deviceHash = null) {
+  const guard = deviceHash ? ' AND EXISTS (SELECT 1 FROM members WHERE id = ? AND device_hash = ?)' : '';
+  const step = (sql, ...args) => db.prepare(sql + guard).bind(...args, ...(deviceHash ? [id, deviceHash] : []));
   return [
-    db.prepare('DELETE FROM member_usage WHERE member_id = ?').bind(id),
-    db.prepare('DELETE FROM invites WHERE member_id = ? AND used_at IS NULL').bind(id),
-    db.prepare('UPDATE invites SET used_device = NULL WHERE used_by = ?').bind(id),
-    db.prepare('DELETE FROM members WHERE id = ?').bind(id),
+    step('DELETE FROM member_usage WHERE member_id = ?', id),
+    step('DELETE FROM invites WHERE member_id = ? AND used_at IS NULL', id),
+    step("UPDATE invites SET memo = '', used_by = NULL, used_device = NULL WHERE (used_by = ? OR member_id = ?)", id, id),
+    db.prepare('DELETE FROM members WHERE id = ?' + (deviceHash ? ' AND device_hash = ?' : ''))
+      .bind(...(deviceHash ? [id, deviceHash] : [id])),
   ];
 }
 

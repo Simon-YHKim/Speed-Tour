@@ -37,10 +37,16 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 INSERT OR IGNORE INTO settings (key, value) VALUES ('its_monthly_limit', 100), ('member_monthly_limit', 30);
 
 CREATE TABLE admin_sessions (token_hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
-CREATE TABLE admin_login_failures (window_start INTEGER PRIMARY KEY, count INTEGER NOT NULL);
+-- Sign-in attempts per 10-minute window and connecting address. The address is kept only inside a
+-- hash keyed with the admin key, and rows go once their window has passed.
+CREATE TABLE admin_login_failures (bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL);
+-- The log names no one: it points at a member or a code, and the admin page shows their current
+-- nickname or memo. Once a member is deleted the pointer leads nowhere.
 CREATE TABLE admin_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   at INTEGER NOT NULL,
   action TEXT NOT NULL,
-  target TEXT NOT NULL DEFAULT ''
+  member_id TEXT,
+  code_hash TEXT,
+  detail TEXT NOT NULL DEFAULT ''      -- limits or changed field names, never a nickname
 );

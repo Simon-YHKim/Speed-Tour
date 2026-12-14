@@ -81,8 +81,8 @@ async function call(endpoint: string, path: string, init: RequestInit) {
   }
 }
 
-async function authorized(method: 'GET' | 'PATCH' | 'DELETE', body?: object) {
-  const found = await memberCredential();
+async function authorized(method: 'GET' | 'PATCH' | 'DELETE', body?: object, known?: Awaited<ReturnType<typeof memberCredential>>) {
+  const found = known ?? await memberCredential();
   if (found === 'not_configured') throw new MemberError('not_configured');
   if (!found) throw new MemberError('not_member');
   const response = await call(found.endpoint, '/v1/me', {
@@ -110,12 +110,13 @@ export function joinMember(invite: string, nickname: string) {
 async function join(invite: string, nickname: string) {
   const endpoint = relayAddress();
   if (!endpoint) throw new MemberError('not_configured');
+  // Already a member (an earlier attempt joined but showing it failed): show the member, whatever was typed.
+  const existing = await readDevice(endpoint);
+  if (existing?.registered) return fetchMember();
   const code = invite.replace(/[\s-]/g, '');
   if (!/^[0-9A-Za-z]{16}$/.test(code)) throw new MemberError('invite_rejected');
   const name = normalizeNickname(nickname);
   if (name && !validNickname(name)) throw new MemberError('invalid_nickname');
-  const existing = await readDevice(endpoint);
-  if (existing?.registered) return fetchMember();
   const credential = existing?.credential ?? Array.from(await getRandomBytesAsync(32), byte =>
     byte.toString(16).padStart(2, '0')).join('');
   // Save before sending so a lost response can be retried by the same installation.
@@ -155,7 +156,8 @@ export async function leaveMember() {
   const found = await memberCredential();
   if (!found || found === 'not_configured') return;
   try {
-    await authorized('DELETE');
+    // The token read above is the one deleted on the server and then here, even if a later read fails.
+    await authorized('DELETE', undefined, found);
   } catch (error) {
     if (!(error instanceof MemberError && error.kind === 'not_member')) throw error;
   }

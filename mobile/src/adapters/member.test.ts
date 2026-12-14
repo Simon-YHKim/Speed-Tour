@@ -94,6 +94,29 @@ describe('membership', () => {
     expect(await memberStatus()).toBe('not_member');
   });
 
+  it('shows a joined device as a member whatever is typed, and leaves with the token it read first', async () => {
+    network.mockResolvedValueOnce(reply({ member: info })).mockResolvedValueOnce(reply({ member: info }))
+      .mockResolvedValueOnce(reply({ deleted: true }));
+    await joinMember(invite, '레인');
+    await expect(joinMember('', '')).resolves.toEqual(info);
+    expect(network.mock.calls[1][0]).toBe(address + '/v1/me');
+    // The store answers once and then fails: the server is still asked to delete this token.
+    const saved = stored;
+    jest.mocked(SecureStore.getItemAsync).mockImplementationOnce(async () => saved)
+      .mockImplementation(async () => { throw new Error('keystore busy'); });
+    await leaveMember();
+    expect(network.mock.calls[2][0]).toBe(address + '/v1/me');
+    expect(network.mock.calls[2][1]).toMatchObject({ method: 'DELETE', headers: { Authorization: 'Bearer ' + credential } });
+  });
+
+  it('refuses an answer that came from somewhere other than the relay', async () => {
+    network.mockResolvedValueOnce({ ...reply({ member: info }), url: 'https://elsewhere.example/v1/members' } as Response)
+      .mockResolvedValueOnce({ ...reply({ member: info }), redirected: true } as Response);
+    await expect(joinMember(invite, '레인')).rejects.toMatchObject({ kind: 'offline' });
+    await expect(joinMember(invite, '레인')).rejects.toMatchObject({ kind: 'offline' });
+    expect(await memberStatus()).toBe('not_member');
+  });
+
   it('skips the network when the build has no relay or the device has not joined', async () => {
     await expect(fetchMember()).rejects.toMatchObject({ kind: 'not_member' });
     await leaveMember();

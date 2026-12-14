@@ -117,6 +117,68 @@ test('members join once with an invite, retry a lost response, replace a device 
   assert.equal(calls, 1);
 });
 
+test('racing joins bind one device per code and one code per device, and roll back the loser', async t => {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  const relay = relayOn(db);
+  // Two phones send the same code at once: one joins, the other is refused.
+  const shared = await addInvite(db);
+  const statuses = await Promise.all([relay.join(shared, randomHex(32), '가'), relay.join(shared, randomHex(32), '나')])
+    .then(answers => answers.map(answer => answer.status).sort());
+  assert.deepEqual(statuses, [200, 401]);
+  // One phone sends two codes at once: both pass the first check, the second insert breaks the
+  // device's uniqueness, and its whole batch rolls back, so that code is still unused.
+  const phone = randomHex(32);
+  const [first, second] = [await addInvite(db), await addInvite(db)];
+  const answers = await Promise.all([relay.join(first, phone, '다'), relay.join(second, phone, '다')]);
+  assert.deepEqual(answers.map(answer => answer.status).sort(), [200, 409]);
+  const loser = answers[0].status === 409 ? first : second;
+  const unused = await db.prepare('SELECT used_at, used_by FROM invites WHERE code_hash = ?').bind(await sha256(normalizeInvite(loser))).first();
+  assert.deepEqual({ ...unused }, { used_at: null, used_by: null });
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM members').first()).n, 2);
+});
+
+test('a replaced phone, a departed member and a failing database change nothing and answer in JSON', async t => {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  const store = createSqlStore(db);
+  const relay = relayOn(db);
+  const oldPhone = randomHex(32);
+  await relay.join(await addInvite(db), oldPhone, '민수');
+  const member = await store.memberByDevice(await sha256(oldPhone));
+  const replacement = await addInvite(db, { memberId: member.id });
+  assert.equal((await relay.join(replacement, randomHex(32))).status, 200);
+  // A request from the old phone that was authorized just before the swap.
+  assert.equal(await store.rename(member.id, member.device_hash, '가로챔'), false);
+  assert.equal(await store.remove(member.id, member.device_hash), false);
+  const kept = await db.prepare('SELECT nickname FROM members WHERE id = ?').bind(member.id).first();
+  assert.equal(kept.nickname, '민수');
+  assert.equal(await store.spendMember(member.id, member.device_hash, '2026-12', 30), false);
+
+  // A member that left between authorizing and spending gets no usage row and no ITS call.
+  const leaver = randomHex(32);
+  await relay.join(await addInvite(db), leaver, '떠남');
+  const gone = await store.memberByDevice(await sha256(leaver));
+  assert.equal((await relay.leave(leaver)).status, 200);
+  assert.equal(await store.spendMember(gone.id, gone.device_hash, '2026-12', 30), false);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM member_usage WHERE member_id = ?').bind(gone.id).first()).n, 0);
+
+  // The relay-wide spend failing refunds the member; a rejected join is a JSON 502, not an uncaught error.
+  const phone = randomHex(32);
+  await relay.join(await addInvite(db), phone, '환불');
+  const broken = { ...store, spendIts: async () => { throw new Error('D1 down'); } };
+  let itsCalls = 0;
+  const flaky = client(createTrafficRelay({ store: broken, courses: trafficCourses(), queryIts: async () => { itsCalls += 1; return []; } }).handle);
+  assert.equal((await flaky.traffic('SS1', phone)).status, 502);
+  assert.equal(itsCalls, 0);
+  assert.equal((await (await relay.me(phone)).json()).member.used, 0);
+  const failingJoin = client(createTrafficRelay({ store: { ...store, join: async () => { throw new Error('D1 down'); } },
+    courses: trafficCourses(), queryIts: async () => [] }).handle);
+  const answer = await failingJoin.join(await addInvite(db), randomHex(32), '실패');
+  assert.equal(answer.status, 502);
+  assert.deepEqual(await answer.json(), { error: 'unavailable' });
+});
+
 test('rejects oversized and malformed requests', async t => {
   const db = openLocalDatabase(':memory:');
   t.after(() => db.close());

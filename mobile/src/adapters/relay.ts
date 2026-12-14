@@ -19,6 +19,9 @@ export async function relayRequest(endpoint: string, path: string, init: Request
   const timer = setTimeout(() => controller.abort(), 12_000);
   try {
     const response = await fetch(endpoint + path, { ...init, signal: controller.signal, redirect: 'error' });
+    // React Native's fetch on Android follows redirects whatever `redirect` says, so an answer that
+    // came from anywhere but the relay is refused here.
+    if (response.redirected || (response.url && !response.url.startsWith(endpoint + '/'))) throw new RelayError('offline');
     const payload = await response.json().catch(() => null);
     if (controller.signal.aborted) throw new RelayError('timeout');
     return { status: response.status, ok: response.ok, payload };

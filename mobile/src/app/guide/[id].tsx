@@ -47,26 +47,27 @@ export default function EntryGuide() {
   const distance = point && target ? haversineKm(point, target) : null;
   const bearing = point && target ? bearingDegrees(point, target) : null;
   const arrived = distance !== null && distance <= 0.150;
-  const status = !target ? '확인된 진입점이 없어요.' : !point ? message || '신호 대기' :
-    arrived ? '도착 후보 · 진입점을 확인하세요.' : '진입점까지의 직선 방향입니다.';
+  const pointName = circuit ? '출입구' : '진입점';
+  const status = !target ? `확인된 ${pointName}이 없어요.` : !point ? message || '신호 대기' :
+    arrived ? `도착 후보 · ${pointName} 확인이 필요해요.` : `${pointName}까지의 직선 방향입니다.`;
   return <NearbyPage section="APPROACH" footer={<>
     {circuit && <ActionButton label="서킷 살펴보기" onPress={() => router.push({ pathname: '/circuit/[id]', params: { id } })} />}
-    {arrived && course && !isBrowseOnly(course) && trip && <ActionButton label="와인딩 준비로"
+    {arrived && course && !isBrowseOnly(course) && trip && <ActionButton label="기록 준비"
       onPress={() => { if (isFreshFix(fix)) router.push({ pathname: '/winding/[id]/ready', params: trip.params }); }} />}
-    <ActionButton label="지도 다시 보기" variant="secondary" onPress={() => router.replace('/nearby')} />
+    <ActionButton label="지도 다시 보기" variant="secondary" onPress={() => router.navigate('/explore')} />
   </>}>
     {focus && <Awake />}
     <Text style={s.caption}>{circuit?.name ?? course?.name ?? '코스 미확인'}</Text>
-    <Text accessibilityRole="header" style={s.title}>진입점으로 이동</Text>
+    <Text accessibilityRole="header" style={s.title}>{pointName} 방향</Text>
     <View style={styles.instrument}>
       <Text style={s.caption}>{heading === null ? '북쪽 기준' : '기기 방향 기준'}</Text>
-      <Text accessible accessibilityLabel={bearing === null ? '방향 미확인' : `진입점은 ${compass8(bearing)}쪽`} maxFontSizeMultiplier={1}
+      <Text accessible accessibilityLabel={bearing === null ? '방향 미확인' : `${pointName} 방향은 ${compass8(bearing)}쪽`} maxFontSizeMultiplier={1}
         style={[styles.arrow, { transform: [{ rotate: `${(360 + (bearing ?? 0) - (heading ?? 0)) % 360}deg` }] }]}>
         {bearing === null ? '—' : '↑'}
       </Text>
       <Text style={s.name}>{distance === null ? '—' : formatDistance(distance)} · 직선거리</Text>
     </View>
-    <Row label="진입점" value={target?.label ?? '지점 미확인'} />
+    <Row label={pointName} value={target?.label ?? '지점 미확인'} />
     <Row label="좌표 출처" value={circuit?.credit ?? course?.credit ?? '자료 없음'} />
     <Text accessibilityLiveRegion="polite" style={s.note}>{status}</Text>
     <CatalogOption label="위치 사용" onPress={() => router.push('/permissions')} />

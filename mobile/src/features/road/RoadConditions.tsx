@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -27,6 +27,7 @@ export function RoadConditions({ courseId, point, children }: {
     <Fact label="제한속도(자료)" value={value} />
     {point && <WeatherBlock key={`${courseId}:${point.lat},${point.lon}`} lat={point.lat} lon={point.lon} />}
     {children}
+    <CatalogOption label="도로·날씨 자료 출처" onPress={() => router.push({ pathname: '/sources', params: { section: 'road' } })} />
   </View>;
 }
 
@@ -102,7 +103,7 @@ function weatherErrorDetail(error: WeatherError) {
 }
 
 const styles = StyleSheet.create({
-  weather: { gap: space.xs, paddingTop: space.sm },
+  weather: { gap: space.xs },
   license: { minHeight: minTarget, justifyContent: 'center' },
   credit: { ...s.caption, color: color.shared, textDecorationLine: 'underline' },
 });

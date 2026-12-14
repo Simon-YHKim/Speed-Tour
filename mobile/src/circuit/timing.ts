@@ -77,7 +77,7 @@ export class GateDetector {
   }
 }
 
-export type LapReason = 'VALID' | 'REFERENCE' | 'SIMULATED' | 'IN_LAP' | 'INVALID_LAYOUT' | 'PARTIAL' | 'INTERRUPTED';
+export type LapReason = 'VALID' | 'REFERENCE' | 'SIMULATED' | 'IN_LAP' | 'INVALID_LAYOUT' | 'PARTIAL' | 'INTERRUPTED' | 'GAP';
 export type Lap = { lapIndex: number; start: number; end: number; reason: LapReason };
 type Event = { t: number; op: string; progress?: number; forwardRatio?: number; durationMs?: number };
 
@@ -120,6 +120,8 @@ export class LapRecorder {
       if (op === 'progress' && forwardRatio !== undefined) this.progress = forwardRatio;
       if (op === 'continuityGap' && durationMs !== undefined && durationMs > 5000) this.interrupted = true;
       if (op === 'interrupt') this.close(t, 'INTERRUPTED');
+      if (op === 'offTrack') this.close(t, this.wrongLayout ? 'INVALID_LAYOUT' : 'INTERRUPTED');
+      if (op === 'signalGap') this.close(t, 'GAP');
       if (op === 'pitEnter' || op === 'stop') this.close(t, op === 'pitEnter' ? 'IN_LAP' : 'PARTIAL');
     }
   }

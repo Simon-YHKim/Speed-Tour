@@ -20,7 +20,10 @@ export function TrafficBlock({ courseId }: { courseId: string }) {
   const road = getCourseRoad(courseId);
   const [state, setState] = useState<State>({ status: 'idle' });
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
   if (!road) return null;
   const load = async () => {
     setState({ status: 'loading' });
@@ -33,11 +36,8 @@ export function TrafficBlock({ courseId }: { courseId: string }) {
     if (alive.current) setState(next);
   };
   return <View accessibilityLiveRegion="polite" style={styles.block}>
-    <Text style={s.accent}>교통</Text>
-    {state.status === 'idle' && <>
-      <CatalogOption label="교통 확인" onPress={() => void load()} />
-      <Text style={s.caption}>회원 기기에서 이 코스만 골라 조회해요. 내 위치는 보내지 않아요.</Text>
-    </>}
+    {state.status === 'idle' ? <CatalogOption label="교통 확인" onPress={() => void load()} />
+      : <Text style={s.accent}>실시간 교통 · 선택한 코스만 조회</Text>}
     {state.status === 'loading' && <Text style={s.caption}>교통 정보를 받는 중…</Text>}
     {state.status === 'ready' && (state.traffic
       ? <TrafficLine traffic={state.traffic} />
@@ -63,6 +63,7 @@ function TrafficFailure({ error, retry }: { error: unknown; retry: () => void })
   const kind = error instanceof TrafficError ? error.kind : 'offline';
   if (kind === 'not_registered') return <>
     <Text style={s.body}>설정 → 회원에서 초대 코드로 가입하면 교통을 볼 수 있어요.</Text>
+    <Text style={s.caption}>가입 없이도 탐색과 일지 기록을 계속할 수 있어요.</Text>
     <CatalogOption label="설정 열기" onPress={() => router.push('/settings')} />
     <CatalogOption label="교통 다시 확인" onPress={retry} />
   </>;
@@ -82,4 +83,4 @@ function TrafficFailure({ error, retry }: { error: unknown; retry: () => void })
   </>;
 }
 
-const styles = StyleSheet.create({ block: { gap: space.xs, paddingTop: space.sm } });
+const styles = StyleSheet.create({ block: { gap: space.xs } });

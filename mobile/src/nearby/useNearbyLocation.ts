@@ -35,6 +35,7 @@ export function useNearbyLocation(startIfGranted = false) {
       const permission = await (prompt ? Location.requestForegroundPermissionsAsync() : Location.getForegroundPermissionsAsync());
       if (!active()) return;
       if (!permission.granted) {
+        if (!prompt && permission.status === 'denied') setMessage('위치 권한이 꺼져 있어요. 지역 탐색은 계속할 수 있어요.');
         if (prompt) setMessage(permission.canAskAgain ? '위치 권한이 필요해요. 지역을 선택할 수 있어요.' : '위치 권한이 제한됐어요. 지역을 선택하거나 기기 설정에서 허용하세요.');
         return;
       }

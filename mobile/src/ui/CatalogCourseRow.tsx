@@ -1,8 +1,10 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { color, font, minTarget, space } from '@/theme';
+import { art } from '@/kit';
+import { color, font, minTarget, mosaic, space } from '@/theme';
 import { CatalogOption } from '@/ui/CatalogOption';
 import { SaveToggle } from '@/ui/SaveToggle';
 
@@ -42,12 +44,13 @@ export function CatalogCourseRow({
           accessibilityState={{ disabled: false }}
           onPress={() => router.push({ pathname: circuit ? '/circuit/[id]' : '/winding/[id]', params: { id } })}
           style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
-          {content}
+          <Image source={circuit ? art.pitStraight : mosaic.road} accessible={false} style={styles.preview} contentFit="cover" />
+          <View style={styles.summary}>{content}</View>
         </Pressable>
       )}
       {(canSetTrip || trip) && (
-        <CatalogOption label={trip ? '목적지 해제' : '목적지 지정'}
-          accessibilityLabel={`${name} ${trip ? '목적지 해제' : '목적지 지정'}`}
+        <CatalogOption label={trip ? '목적지 해제' : '이번 목적지로'}
+          accessibilityLabel={`${name} ${trip ? '목적지 해제' : '이번 목적지로'}`}
           disabled={disabled} onPress={() => onTrip(trip ? null : id)} />
       )}
       <SaveToggle courseName={name} saved={saved} disabled={disabled} onChange={(on) => onSave(id, on)} />
@@ -56,11 +59,13 @@ export function CatalogCourseRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, padding: space.sm,
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: space.sm, padding: space.sm,
     backgroundColor: color.panel, borderColor: color.line, borderWidth: StyleSheet.hairlineWidth },
   tripRow: { borderColor: color.shared },
-  main: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: minTarget, minHeight: minTarget,
-    justifyContent: 'center', gap: space.xs, paddingVertical: space.xs },
+  preview: { width: 76, height: 76 },
+  summary: { flex: 1, gap: space.xs },
+  main: { flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: minTarget, minHeight: minTarget,
+    justifyContent: 'center', gap: space.md, paddingVertical: space.xs },
   pressed: { opacity: 0.8 },
   name: { color: color.paper, fontSize: font.body, fontWeight: '700' },
   detail: { color: color.mutedText, fontSize: font.secondary },

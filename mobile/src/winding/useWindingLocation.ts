@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 // Match the freshness window used by G04. Recheck at the start tap as timers may be delayed.
-const FRESH_MS = 20_000;
+export const FRESH_MS = 20_000;
 export function isFreshFix(fix: Location.LocationObject | null, now = Date.now()) {
   if (!fix || fix.mocked) return false;
   const { latitude, longitude } = fix.coords;
@@ -13,8 +13,9 @@ export function isFreshFix(fix: Location.LocationObject | null, now = Date.now()
 }
 
 /** Listen only on the focused, foreground screen. A permission prompt needs an explicit W01 tap. */
-export function useWindingLocation() {
+export function useWindingLocation(onSample?: (fix: Location.LocationObject | null) => void) {
   const [fix, setFix] = useState<Location.LocationObject | null>(null);
+  const latestFix = useRef<Location.LocationObject | null>(null);
   const [message, setMessage] = useState('');
   const refresh = useRef<(() => Promise<void>) | null>(null);
   const requesting = useRef(false);
@@ -23,12 +24,17 @@ export function useWindingLocation() {
     let generation = 0;
     let watch: Location.LocationSubscription | undefined;
     let expiry: ReturnType<typeof setTimeout> | undefined;
+    const update = (sample: Location.LocationObject | null) => {
+      latestFix.current = sample;
+      onSample?.(sample);
+      setFix(sample);
+    };
     function stop() {
       generation++;
       watch?.remove();
       watch = undefined;
       clearTimeout(expiry);
-      setFix(null);
+      update(null);
     }
     async function observe() {
       stop();
@@ -38,14 +44,14 @@ export function useWindingLocation() {
       function receive(sample: Location.LocationObject) {
         if (!active() || sample.timestamp < latest) return;
         if (!isFreshFix(sample)) {
-          setFix(null);
+          update(null);
           return;
         }
         latest = sample.timestamp;
-        setFix(sample);
+        update(sample);
         setMessage('');
         clearTimeout(expiry);
-        expiry = setTimeout(() => { if (active()) setFix(null); }, sample.timestamp + FRESH_MS - Date.now());
+        expiry = setTimeout(() => { if (active()) update(null); }, sample.timestamp + FRESH_MS - Date.now());
       }
       try {
         const permission = await Location.getForegroundPermissionsAsync();
@@ -66,12 +72,12 @@ export function useWindingLocation() {
         if (cached) receive(cached);
         const subscription = await Location.watchPositionAsync({
           accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 0, mayShowUserSettingsDialog: false,
-        }, receive, () => { if (active()) setFix(null); });
+        }, receive, () => { if (active()) update(null); });
         if (active()) watch = subscription;
         else subscription.remove();
       } catch {
         if (active()) {
-          setFix(null);
+          update(null);
           setMessage('위치를 수신할 수 없어요.');
         }
       }
@@ -83,7 +89,7 @@ export function useWindingLocation() {
       else stop();
     });
     return () => { refresh.current = null; listener.remove(); stop(); };
-  }, []));
+  }, [onSample]));
 
   async function requestLocation() {
     if (requesting.current) return;
@@ -97,5 +103,5 @@ export function useWindingLocation() {
       requesting.current = false;
     }
   }
-  return { fix, message, requestLocation };
+  return { fix, message, requestLocation, latest: latestFix };
 }

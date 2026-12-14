@@ -60,7 +60,21 @@ it('preserves an interrupted lap on a long GPS gap, then closes an in-lap at pit
   const t = feed(run, [full.coords.at(-2)!, ...full.coords.slice(0, 30)]);
   const end = feed(run, [...full.coords.slice(30), full.coords[1]], t + 6000);
   feed(run, coords, end);
-  expect(run.recorder.laps.map(lap => lap.reason)).toEqual(['INTERRUPTED', 'IN_LAP']);
+  expect(run.recorder.laps.map(lap => lap.reason)).toEqual(['GAP', 'IN_LAP']);
+  expect(run.recorder.laps[0].end).toBe(t - 1000);
+});
+
+it('closes an open lap at the last fix on signal loss, even if reception returns immediately', () => {
+  const run = new TrackRun(full, true);
+  const t = feed(run, [full.coords.at(-2)!, ...full.coords.slice(0, 12)]);
+  expect(run.recorder.start).not.toBeNull();
+  run.signalGap();
+  expect(run.fix).toBeNull();
+  expect(run.recorder.laps[0]).toMatchObject({ reason: 'GAP', end: t - 1000 });
+  feed(run, full.coords.slice(12, 15), t);
+  expect(run.recorder.start).toBeNull();
+  expect(run.awaitingNewLap).toBe(true);
+  expect(run.recorder.laps).toHaveLength(1);
 });
 
 it('does not count fresh but off-track fixes as lap continuity', () => {

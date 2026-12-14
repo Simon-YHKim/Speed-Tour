@@ -15,7 +15,7 @@ jest.mock('@/storage/sessions', () => ({
   pauseSession: jest.fn(), resumeSession: jest.fn(), finishSession: jest.fn(), discardSession: jest.fn(),
 }));
 jest.mock('@/storage/tracePreference', () => ({ readTracePreference: async () => false }));
-jest.mock('@/profile/store', () => ({ bindSessionVehicle: jest.fn(), clearSessionVehicle: jest.fn() }));
+jest.mock('@/profile/store', () => ({ bindSessionVehicle: jest.fn(), clearSessionVehicle: jest.fn(), readSessionVehicle: jest.fn() }));
 
 const params = { cmd: 'manual', venueId: 'SS1', direction: 'AB' };
 const initial: store.RoadSession = {
@@ -43,6 +43,7 @@ beforeEach(() => {
   jest.mocked(gps.watchDrive).mockImplementation(async receive => { callback = receive; return { remove }; });
   jest.mocked(store.getActiveSession).mockResolvedValue(null);
   jest.mocked(profile.bindSessionVehicle).mockResolvedValue(undefined);
+  jest.mocked(profile.readSessionVehicle).mockResolvedValue({ id: 'original', name: '첫 차', kind: 'coupe' });
   jest.mocked(profile.clearSessionVehicle).mockResolvedValue(undefined);
   jest.mocked(store.startRoadSession).mockImplementation(async () => row);
   async function save(p: store.Checkpoint) {
@@ -84,6 +85,24 @@ it('only subscribes with one-drive consent and leaves a silent report after savi
   expect(stop).toHaveBeenCalledTimes(3);
 });
 
+it('rejects route-only starts and ignores expired or mismatched W04 commands', async () => {
+  const c = new DriveController();
+  expect(await c.enterFromRoute(params)).toBe('idle');
+  c.prepareStart(params, Date.now() + 1000);
+  expect(await c.enterFromRoute({ ...params, venueId: 'SS2' })).toBe('idle');
+  tick = 1000;
+  expect(await c.enterFromRoute(params)).toBe('idle');
+  expect(store.startRoadSession).not.toHaveBeenCalled();
+  c.prepareStart(params, Date.now() + 5000);
+  row.started_utc_ms = Date.now();
+  const enter = jest.spyOn(c, 'enter');
+  expect(await Promise.all([c.enterFromRoute(params), c.enterFromRoute(params)])).toEqual(['live', 'live']);
+  expect(enter).toHaveBeenCalledTimes(1);
+  await c.pause(); await c.finish();
+  expect(await c.enterFromRoute(params)).toBe('idle');
+  expect(store.startRoadSession).toHaveBeenCalledTimes(1);
+});
+
 it('does not start a sensor via an unrelated or replayed route command', async () => {
   const c = new DriveController();
   c.prepareTrial('other-id', 6);
@@ -100,6 +119,8 @@ it('keeps one session, watch and timer across duplicate entry and observer remou
   await c.enter(); await drain();
   expect(store.startRoadSession).toHaveBeenCalledTimes(1);
   expect(gps.watchDrive).toHaveBeenCalledTimes(1);
+  expect(profile.bindSessionVehicle).toHaveBeenCalledTimes(1);
+  expect(c.getSnapshot().vehicleName).toBe('첫 차');
   expect(jest.getTimerCount()).toBe(1);
   // Delayed callbacks carry observations 3000 ms apart, even though delivered together.
   tick = 4000; sample(0, 2); sample(3000, 2);
@@ -119,6 +140,24 @@ it('keeps one session, watch and timer across duplicate entry and observer remou
   await Promise.all([c.finish(), c.finish()]);
   expect(store.finishSession).toHaveBeenCalledTimes(1);
   expect(jest.getTimerCount()).toBe(0);
+});
+
+it('retries the exact first end command without extending rest or replacing its checkpoint', async () => {
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  tick = 4000;
+  await c.pause();
+  tick = 6000;
+  jest.mocked(store.finishSession).mockRejectedValueOnce(new Error('disk full'));
+  await expect(c.finish()).rejects.toThrow('disk full');
+  const first = jest.mocked(store.finishSession).mock.calls[0];
+  expect(first[1]).toBe(offset + 6000);
+  tick = 36000;
+  jest.advanceTimersByTime(30000); await drain();
+  expect(store.applyCheckpoint).not.toHaveBeenCalled();
+  await Promise.all([c.finish(), c.finish()]);
+  expect(store.finishSession).toHaveBeenCalledTimes(2);
+  expect(jest.mocked(store.finishSession).mock.calls[1]).toEqual(first);
 });
 
 it('removes a late native subscription before reacquiring, ignores old callbacks', async () => {
@@ -177,6 +216,7 @@ it.each(['resume', 'finish'])('restores confirmed totals before %s and never cou
   const c = new DriveController();
   await c.enter();
   expect(c.getSnapshot()).toMatchObject({ phase: 'recovery', gapMs: 39000, savedUtc: 101000 });
+  expect(profile.bindSessionVehicle).not.toHaveBeenCalled();
   expect(gps.watchDrive).not.toHaveBeenCalled();
   tick = 60000;
   if (choice === 'finish') {
@@ -257,6 +297,20 @@ it('skips a fix stamped a clock tolerance ahead without dropping the normal fixe
   tick = 2000; sample(2000, 2);
   tick = 3000; sample(3000, 2);
   expect(c.getSnapshot().metrics).toMatchObject({ speed: 7, totals: { elapsedMs: 3000 } });
+});
+
+it('separates stored trace epochs even when a bad GPS fix lasts less than the gap threshold', async () => {
+  row = { ...initial, trace_opted_in: 1 };
+  const c = new DriveController();
+  await c.enter(params); await drain();
+  tick = 1000; sample(1000, 2);
+  tick = 2000;
+  callback({ utcMs: offset + tick, speed: 2, lat: 0, lon: 0, accuracy: 200, source: 'device' });
+  tick = 3000; sample(3000, 2);
+  await c.pause();
+  const trace = jest.mocked(store.pauseSession).mock.lastCall?.[1];
+  expect(trace).toHaveLength(2);
+  expect(trace?.[1].epoch).not.toBe(trace?.[0].epoch);
 });
 
 it('stores trace only for fixes the recorder accepted', async () => {

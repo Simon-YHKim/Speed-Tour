@@ -8,8 +8,8 @@ import { type WindingCourse } from './catalog';
 
 function fit(course: WindingCourse, small: boolean) {
   const width = small ? 76 : 360;
-  const height = small ? 66 : 170;
-  const padding = small ? 7 : 24;
+  const height = small ? 66 : 116;
+  const padding = small ? 7 : 21;
   const points = small ? course.route : [...course.route, course.entry, course.exit].filter(p => p !== null);
   if (!points.length) return null;
   const origin = points[0];
@@ -35,11 +35,13 @@ function fit(course: WindingCourse, small: boolean) {
 }
 
 /** North-up plot. Only surveyed points can produce an endpoint marker. */
-export function CourseMap({ course, small = false }: { course: WindingCourse; small?: boolean }) {
+export function CourseMap({ course, small = false, compact = false }: {
+  course: WindingCourse; small?: boolean; compact?: boolean;
+}) {
   const plot = useMemo(() => fit(course, small), [course, small]);
   const hasLine = course.route.length >= 2;
   return (
-    <View style={[styles.map, small ? styles.thumb : styles.full]}
+    <View style={[styles.map, small ? styles.thumb : styles.full, compact && { height: 102 }]}
       accessible={!small} accessibilityRole="image" accessibilityLabel={`${course.name}, ${hasLine ? '전체 코스 선형, 북쪽이 위' : '경로 선 없음'}`}>
       {plot && <Svg width="100%" height="100%" viewBox={`0 0 ${plot.width} ${plot.height}`} accessible={false}>
         {!small && <>
@@ -70,7 +72,7 @@ function EndpointPin({ x, y, entry }: { x: number; y: number; entry: boolean }) 
 const styles = StyleSheet.create({
   map: { justifyContent: 'center', alignItems: 'center', backgroundColor: color.panel, borderColor: color.line, borderWidth: 1 },
   thumb: { width: 76, height: 66 },
-  full: { width: '100%', aspectRatio: 360 / 170, borderLeftColor: color.winding, borderLeftWidth: 3 },
+  full: { width: '100%', height: 116 },
   north: { position: 'absolute', right: space.sm, top: space.xs, color: color.mutedText, fontSize: 11 },
   missing: { position: 'absolute', color: color.mutedText, fontSize: font.secondary, textAlign: 'center' },
 });

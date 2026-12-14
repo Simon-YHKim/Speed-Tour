@@ -15,11 +15,11 @@ export function JournalNote({ id, note }: { id: string; note: string | null }) {
   const body = draft.trim() ? draft : '';
 
   return <View style={styles.editor}>
-    <Text style={s.name} accessibilityRole="header">메모</Text>
+    <Text style={s.caption} accessibilityRole="header">이날의 메모</Text>
     <TextInput accessibilityLabel="주행 메모, 선택 입력" multiline editable={!action.busy} value={draft}
-      placeholder="주행 소감을 남겨 보세요" placeholderTextColor={color.mutedText} style={styles.input}
+      placeholder="여정의 기억을 한 줄 남겨보세요." placeholderTextColor={color.mutedText} style={styles.input}
       onChangeText={value => { setDraft(value); setFeedback(''); }} />
-    <ActionButton label="메모 저장" variant="secondary" forward={false} disabled={action.busy || body === saved}
+    <ActionButton label="메모 저장" forward={false} disabled={action.busy || body === saved}
       onPress={() => void action.run(async () => {
         await writeSessionNote(id, body);
         setDraft(body);
@@ -35,7 +35,7 @@ export function JournalNote({ id, note }: { id: string; note: string | null }) {
 const styles = StyleSheet.create({
   editor: { gap: space.sm },
   input: {
-    minHeight: minTarget, minWidth: minTarget, padding: space.sm, borderWidth: 1, borderColor: color.line,
-    backgroundColor: color.panel, color: color.paper, fontSize: font.body, textAlignVertical: 'top',
+    minHeight: 113, minWidth: minTarget, padding: space.md, borderWidth: 1, borderColor: color.line,
+    backgroundColor: color.base, color: color.paper, fontSize: font.body, textAlignVertical: 'top',
   },
 });

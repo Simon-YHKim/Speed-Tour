@@ -8,5 +8,6 @@ const config = getDefaultConfig(__dirname);
 config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../_source')];
 // Kit files outside mobile/ (asset modules import react-native/asset-registry) resolve packages here.
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
+if (!config.resolver.assetExts.includes('db')) config.resolver.assetExts.push('db');
 
 module.exports = config;

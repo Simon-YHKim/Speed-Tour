@@ -18,6 +18,69 @@ def load(name):
     return json.loads((DATA / name).read_text(encoding="utf-8"))
 
 
+
+class ExtendedCatalog(unittest.TestCase):
+    def test_packaged_catalog_matches_reviewed_venues_drawings_and_eligible_layouts(self):
+        generated = ROOT / "mobile" / "src" / "data" / "generated"
+
+        def packaged(name, key):
+            return json.loads((generated / (name + ".json")).read_text(encoding="utf-8"))[key]
+
+        previews = load("archive-previews.json")
+        classification = load("classification.json")
+        archive = packaged("archive", "items")
+        self.assertCountEqual(
+            [(v["id"], v["name"], v["country"], tuple(v["tags"])) for v in previews["catalog"]],
+            [(v["id"], v["name"], v["country"], tuple(v["tags"])) for v in archive],
+        )
+        self.assertCountEqual(
+            [(v["id"], v["category"]) for v in classification["venues"]],
+            [(v["id"], v["category"]) for v in archive],
+        )
+        drawings = [(v["id"], d["key"], d["label"]) for v in archive for d in v["views"]]
+        self.assertCountEqual([(d["id"], d["key"], d["label"]) for d in previews["views"]], drawings)
+        self.assertTrue(all(d["path"].startswith("M") for v in archive for d in v["views"]))
+        drawing_ids = {(venue, key) for venue, key, _ in drawings}
+        self.assertEqual(561, len(drawing_ids))
+        catalog = load("mobile-catalog.json")
+        routes = {(r["venueId"], r["id"]) for r in catalog["courses"]}
+        self.assertEqual(155, len(routes))
+        self.assertEqual(len(routes), len(catalog["courses"]))
+        self.assertTrue(routes <= drawing_ids)
+        self.assertCountEqual(
+            [p["venueId"] for p in catalog["places"]], [v["id"] for v in archive if v["hasPoint"]]
+        )
+        self.assertCountEqual(
+            [(v["id"], v["category"]) for v in classification["venues"] if v["category"]],
+            [(v["id"], v["kind"]) for v in packaged("missions", "venues")],
+        )
+        winding = packaged("winding", "venues")
+        tracks = packaged("trackRoutes", "routes")
+        hud = [(v["id"], v["layoutId"]) for v in winding if v["journal"]]
+        hud += [(r["venueId"], r["id"]) for r in tracks]
+        self.assertTrue(set(hud) <= routes)
+        self.assertTrue(all(v["routeE6Delta"] for v in winding if v["journal"]))
+        self.assertTrue(all(r["coords"] for r in tracks))
+        self.assertCountEqual(
+            [(r["venueId"], r["id"]) for r in classification["layouts"] if r["hudCandidate"]], hud
+        )
+
+    def test_archive_preserves_shapes_and_separates_unverified_tracks(self):
+        archive, tracks = build_app_data.build_archive(KIT)
+        self.assertEqual(325, len(archive))
+        self.assertEqual(561, sum(len(item["views"]) for item in archive))
+        self.assertEqual(124, sum(not item["views"] for item in archive))
+        self.assertEqual(60, sum(item["category"] == "circuit" for item in archive))
+        self.assertEqual(7, len(tracks))
+        self.assertNotIn("KR-INJE::south", {t["id"] for t in tracks})
+        self.assertEqual({"KR-INJE::north", "KR-INJE::full"}, {t["id"] for t in tracks if t["gateId"]})
+        for item in archive:
+            self.assertFalse(item["live"])
+            for view in item["views"]:
+                self.assertTrue(view["path"].startswith("M"))
+                self.assertNotIn("coords", view)
+
+
 class BuildWindingData(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

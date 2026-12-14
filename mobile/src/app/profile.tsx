@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +10,7 @@ import { ConfirmDeletion } from '@/features/journal/ConfirmDeletion';
 import { JournalLoadError } from '@/features/journal/JournalPage';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import { formatDuration } from '@/format/duration';
+import { GarageBanner } from '@/profile/GarageBanner';
 import { driverStats } from '@/profile/stats';
 import {
   drivetrains, gearboxes, gearboxLabel, kindLabel, limits, newVehicleId, primaryVehicle, readProfile, readSessionVehicle,
@@ -17,7 +19,7 @@ import {
 import { listJournals } from '@/storage/journal';
 import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
-import { Screen, SectionTitle } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { formatDistance, isBrowseOnly, listCourses } from '@/winding/catalog';
 import { Choice, s } from '@/winding/WindingPage';
 
@@ -32,7 +34,6 @@ async function loadCard() {
   return { profile, stats: driverStats(journals, eligible), perVehicle };
 }
 
-/** G-series "DRIVER CARD": the kit's top-rail label made into a real card, after arcade racer IC cards and garage menus. */
 export default function DriverCardScreen() {
   const insets = useSafeAreaInsets();
   const { snapshot, reload } = useJournalQuery(loadCard);
@@ -47,10 +48,9 @@ export default function DriverCardScreen() {
     done?.();
   }, '저장하지 못했어요. 다시 시도해 주세요.');
 
-  return <Screen>
+  return <Screen title="드라이버 카드" onBack={() => router.canGoBack() ? router.back() : router.navigate('/records')}>
     <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: Math.max(space.lg, insets.bottom) }]}
       keyboardShouldPersistTaps="handled">
-      <SectionTitle>DRIVER CARD</SectionTitle>
       <View style={styles.content}>
         {snapshot.status === 'loading' && <Text style={s.body}>드라이버 카드를 여는 중…</Text>}
         {snapshot.status === 'error' && <JournalLoadError reload={reload} />}
@@ -58,9 +58,9 @@ export default function DriverCardScreen() {
           <DriverCard profile={profile} stats={data.stats} />
           <NicknameEditor key={profile.nickname} profile={profile} busy={action.busy}
             onSave={nickname => save(p => ({ ...p, nickname }), Keyboard.dismiss)} />
-          <Text accessibilityRole="header" style={s.title}>내 차고</Text>
-          {profile.vehicles.length === 0 && editing !== 'new' &&
-            <Text style={s.body}>차를 등록하면 일지를 시작할 때 주 차량이 그 일지에 함께 기록돼요.</Text>}
+          <Text accessibilityRole="header" style={s.title}>내 차량</Text>
+          <Text style={s.caption}>{profile.vehicles.length === 0 ?
+            '차량 없이도 일지를 남길 수 있어요.' : '주 차량을 바꾸면 다음 일지부터 적용돼요.'}</Text>
           {profile.vehicles.map(vehicle => editing === vehicle.id
             ? <VehicleForm key={vehicle.id} initial={vehicle} busy={action.busy} onCancel={() => setEditing(null)}
                 onSave={next => save(p => ({ ...p, vehicles: p.vehicles.map(v => v.id === next.id ? next : v) }),
@@ -80,10 +80,11 @@ export default function DriverCardScreen() {
                 onSave={vehicle => save(p => ({ ...p, vehicles: [...p.vehicles, vehicle],
                   primaryId: p.primaryId ?? vehicle.id }), () => setEditing(null))} />
             : profile.vehicles.length < limits.vehicles &&
-              <ActionButton label="차량 추가" variant="secondary" disabled={action.busy || editing !== null}
+              <ActionButton label="차량 추가" disabled={action.busy || editing !== null}
                 onPress={() => setEditing('new')} />}
           {!!action.error && <Text accessibilityRole="alert" style={s.caption}>{action.error}</Text>}
-          <Text style={s.caption}>드라이버 카드는 이 기기(와 기기 백업)에만 저장돼요. 속도 기록이나 순위는 싣지 않아요.</Text>
+          <Text style={s.caption}>이름과 차량은 이 기기와 기기 백업에만 저장돼요.</Text>
+          <ActionButton label="기록함" variant="secondary" onPress={() => router.navigate('/records')} />
         </>}
       </View>
     </ScrollView>
@@ -104,14 +105,7 @@ function DriverCard({ profile, stats }: { profile: Profile; stats: ReturnType<ty
   const summary = [`드라이버 카드, ${name}`, vehicle ? `주 차량 ${vehicle.name}, ${vehicleSpec(vehicle)}` : '등록한 차량 없음',
     ...facts.map(f => `${f.label} ${f.value}`)].join(', ');
   return <View style={styles.card} accessible accessibilityRole="summary" accessibilityLabel={summary}>
-    <View style={styles.cardHead}>
-      <View style={styles.cardName}>
-        <Text style={styles.eyebrow}>DRIVER</Text>
-        <Text style={styles.name} numberOfLines={1}>{name}</Text>
-        <Text style={s.caption}>{vehicle ? `${vehicle.name} · ${vehicleSpec(vehicle)}` : '등록한 차량 없음'}</Text>
-      </View>
-    </View>
-    {vehicle && <Image source={vehicleArt[vehicle.kind]} style={styles.cardArt} contentFit="contain" accessible={false} />}
+    <GarageBanner profile={profile} />
     <View style={styles.facts}>
       {facts.map(fact => <View key={fact.label} style={styles.fact}>
         <Text style={s.caption}>{fact.label}</Text>
@@ -200,15 +194,11 @@ function VehicleForm({ initial, busy, onSave, onCancel }: {
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: space.lg },
-  content: { marginHorizontal: space.lg, marginTop: space.lg, gap: space.md },
-  card: { gap: space.sm, padding: space.lg, backgroundColor: color.panel, borderWidth: 2, borderColor: color.shared },
-  cardHead: { flexDirection: 'row', gap: space.md },
-  cardName: { flex: 1, gap: space.xs },
-  eyebrow: { color: color.shared, fontFamily: font.display, fontSize: font.secondary, letterSpacing: 2 },
-  name: { color: color.paper, fontSize: font.title, fontWeight: '800' },
-  cardArt: { width: '100%', height: 150 },
+  content: { marginHorizontal: space.md, marginTop: space.lg, gap: space.lg },
+  card: { gap: space.sm },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  fact: { flexGrow: 1, minWidth: 120, gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: color.line },
+  fact: { flexGrow: 1, flexBasis: 130, gap: space.xs, padding: space.md, backgroundColor: color.panel,
+    borderWidth: 1, borderColor: color.line },
   factValue: { color: color.paper, fontSize: font.body, fontWeight: '700', fontVariant: ['tabular-nums'] },
   editor: { gap: space.sm },
   input: { minHeight: minTarget, padding: space.sm, borderWidth: 1, borderColor: color.line, backgroundColor: color.panel,

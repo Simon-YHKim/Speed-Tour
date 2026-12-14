@@ -12,7 +12,7 @@ import { CatalogOption } from '@/ui/CatalogOption';
 type State = { kind: 'loading' } | { kind: 'not_configured' } | { kind: 'guest' } | { kind: 'member'; info: MemberInfo | null };
 
 const input = { minHeight: minTarget, padding: space.sm, borderWidth: 1, borderColor: color.line,
-  backgroundColor: color.panel, color: color.paper, fontSize: font.body } as const;
+  backgroundColor: color.base, color: color.paper, fontSize: font.body } as const;
 
 const failure: Record<string, string> = {
   invite_rejected: '초대 코드를 확인해 주세요. 이미 쓴 코드, 만료되거나 취소된 코드는 쓸 수 없어요.',
@@ -83,12 +83,12 @@ export function MemberPanel({ busy }: { busy: boolean }) {
   if (state.kind === 'loading') body = <Text style={s.caption}>회원 상태 확인 중</Text>;
   else if (state.kind === 'not_configured') body = <Text style={s.caption}>{failure.not_configured}</Text>;
   else if (state.kind === 'guest') body = <>
-    <Text style={s.caption}>관리자에게 받은 초대 코드로 가입하면 브리핑에서 실시간 교통을 볼 수 있어요.
-      서버에는 닉네임, 이 기기의 무작위 식별값, 가입·마지막 접속 시각, 월 조회 수만 저장해요. 위치와 주행 기록은 보내지 않아요.</Text>
+    <Text style={s.caption}>교통을 조회할 때만 가입이 필요해요. 탐색과 일지 기록, 차량 등록은 가입 없이 사용할 수 있어요.</Text>
+    <Text style={s.caption}>초대 코드로 가입하면 서버에 교통 닉네임, 무작위 기기 식별값, 가입·마지막 접속 시각, 월 조회 수를 저장해요. 위치와 주행 기록은 보내지 않아요.</Text>
     <TextInput accessibilityLabel="초대 코드" value={invite} editable={!locked} autoCapitalize="characters" autoCorrect={false}
       placeholder="XXXX-XXXX-XXXX-XXXX" placeholderTextColor={color.mutedText} onChangeText={setInvite} style={input} />
     <TextInput accessibilityLabel="닉네임, 기기 교체 코드면 비워도 돼요" value={nickname} editable={!locked} maxLength={20}
-      placeholder="닉네임 (기기 교체 코드면 비워 두기)" placeholderTextColor={color.mutedText} onChangeText={setNickname} style={input} />
+      placeholder="교통 닉네임 (기기 교체 시 선택)" placeholderTextColor={color.mutedText} onChangeText={setNickname} style={input} />
     <CatalogOption label={working ? '가입 중' : '초대 코드로 가입'} disabledLabel={working ? '가입 중' : '초대 코드를 넣어 주세요'}
       disabled={locked || !invite.trim()} onPress={() => void run(async () => {
         const info = await joinMember(invite, nickname);
@@ -103,6 +103,8 @@ export function MemberPanel({ busy }: { busy: boolean }) {
       <Text style={s.name}>{info ? info.nickname : '회원'}</Text>
       {info && <Text style={s.caption}>{`가입 ${joinedOn(info.joinedAt)} · 이번 달 실시간 조회 ${info.used}/${info.monthlyLimit}회`}</Text>}
       {info?.status === 'suspended' && <Text accessibilityRole="alert" style={s.caption}>관리자가 이 계정의 실시간 교통 이용을 멈췄어요.</Text>}
+      {info && info.status !== 'suspended' && info.used >= info.monthlyLimit &&
+        <Text accessibilityRole="alert" style={s.caption}>이번 달 내 실시간 조회 한도를 다 썼어요.</Text>}
       <Text style={s.caption}>5분 안에 누군가 조회한 코스는 조회 수에 세지 않아요.</Text>
       {mode === 'rename' && <>
         <TextInput accessibilityLabel="새 닉네임" value={nickname} editable={!locked} maxLength={20}
@@ -118,6 +120,7 @@ export function MemberPanel({ busy }: { busy: boolean }) {
       </>}
       {mode === 'leave' && <>
         <Text accessibilityRole="alert" style={s.caption}>탈퇴하면 서버의 회원 정보와 조회 수를 지워요. 다시 쓰려면 새 초대 코드가 필요해요.</Text>
+        <Text style={s.caption}>이 기기의 드라이버 카드와 차량, 일지는 그대로 남아요.</Text>
         <View style={s.choices}>
           <CatalogOption label="탈퇴 확정" disabledLabel="탈퇴 중" disabled={locked} onPress={() => void run(async () => {
             await leaveMember();
@@ -137,6 +140,7 @@ export function MemberPanel({ busy }: { busy: boolean }) {
 
   return <View style={s.panel}>
     <Text accessibilityRole="header" style={s.name}>회원 · 실시간 교통</Text>
+    <Text style={s.caption}>교통 닉네임과 이 기기의 드라이버 이름은 따로 관리해요.</Text>
     {body}
     {!!notice && <Text accessibilityRole="alert" style={s.caption}>{notice}</Text>}
   </View>;

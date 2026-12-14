@@ -1,47 +1,24 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Polyline, Text as SvgText } from 'react-native-svg';
 
-import type { CourseRoad } from '@/data/road';
+import { getCourseRoad } from '@/data/road';
 import { reviewDrive, type DriveReview as Review, type ReviewSegment } from '@/domain/review';
 import { limitSteps, type LimitStep } from '@/domain/road/limits';
 import { duration } from '@/features/drive/useDrive';
 import { formatDuration } from '@/format/duration';
 import type { Coordinate } from '@/geo/nearby';
-import { readJournalTrace, type Journal } from '@/storage/journal';
+import type { JournalTraceSample } from '@/storage/journal';
 import { color, font, space } from '@/theme';
-import { ActionButton } from '@/ui/ActionButton';
 import { s } from '@/winding/WindingPage';
 
-import { useJournalQuery } from './useJournalQuery';
-
 /** Kit rule: public-road records have no laps or rankings, so this reviews one drive and compares it with nothing. */
-export function DriveReview({ journal, route, road = null }: {
-  journal: Journal; route: readonly Coordinate[]; road?: CourseRoad | null;
+export function DriveReview({ samples, route, venueId, reverse }: {
+  samples: readonly JournalTraceSample[]; route: readonly Coordinate[]; venueId: string | null; reverse: boolean;
 }) {
-  return <View style={styles.section}>
-    <Text accessibilityRole="header" style={s.name}>주행 리뷰</Text>
-    {journal.hasTrace
-      ? <StoredReview id={journal.session_id} route={route} road={road} reverse={journal.direction === 'BA'} />
-      : <Text style={s.caption}>{journal.hasStoredTrace
-        ? '저장 동의가 해제된 궤적이라 리뷰를 만들 수 없어요.'
-        : "구간별 시간과 속도는 '정밀 궤적 보관'을 켜고 달린 일지에서 볼 수 있어요."}</Text>}
-  </View>;
-}
-
-function StoredReview({ id, route, road, reverse }: {
-  id: string; route: readonly Coordinate[]; road: CourseRoad | null; reverse: boolean;
-}) {
-  const load = useCallback(() => readJournalTrace(id), [id]);
-  const { snapshot, reload } = useJournalQuery(load);
-  const samples = snapshot.status === 'ready' ? snapshot.data : null;
-  const review = useMemo(() => samples && reviewDrive(reverse ? [...route].reverse() : route, samples),
+  const road = getCourseRoad(venueId ?? undefined);
+  const review = useMemo(() => reviewDrive(reverse ? [...route].reverse() : route, samples),
     [samples, route, reverse]);
-  if (snapshot.status === 'loading') return <Text style={s.caption}>리뷰를 만드는 중…</Text>;
-  if (snapshot.status === 'error') return <>
-    <Text accessibilityRole="alert" style={s.caption}>저장된 궤적을 불러오지 못했어요.</Text>
-    <ActionButton label="리뷰 다시 만들기" variant="secondary" onPress={reload} />
-  </>;
   if (!review) return <Text style={s.caption}>코스 선이 없어 구간을 나눌 수 없어요.</Text>;
   if (review.avgKmh === null) return <Text style={s.caption}>코스 위에서 받은 좋은 위치 신호가 없어 리뷰를 만들 수 없어요.</Text>;
   return <>
@@ -144,7 +121,6 @@ function SegmentRow({ segment }: { segment: ReviewSegment }) {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space.sm },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   total: { ...s.panel, flexGrow: 1, minWidth: 140, padding: space.md },
   number: { color: color.paper, fontSize: font.title, fontWeight: '800', fontVariant: ['tabular-nums'] },

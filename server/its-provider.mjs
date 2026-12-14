@@ -51,7 +51,7 @@ export function parseItsTraffic(body, linkIds) {
 }
 
 /** Works on Node.js 24 and Cloudflare Workers: both have fetch and AbortController. */
-export function createItsProvider(apiKey, fetcher = fetch) {
+export function createItsProvider(apiKey, fetcher = fetch, timeout = UPSTREAM_TIMEOUT) {
   // A key piped into `wrangler secret put` can carry a trailing newline.
   const key = typeof apiKey === 'string' ? apiKey.trim() : '';
   if (!key) throw new Error('Set ITS_API_KEY');
@@ -59,18 +59,22 @@ export function createItsProvider(apiKey, fetcher = fetch) {
     const query = new URLSearchParams({ apiKey: key, type: 'all', getType: 'json' });
     for (const [name, value] of Object.entries(box)) query.set(name, String(value));
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT);
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
       let response;
       try {
         response = await fetcher(`https://openapi.its.go.kr:9443/trafficInfo?${query}`, {
-          signal: controller.signal, redirect: 'error', headers: { Accept: 'application/json' },
+          // 'manual' hands a redirect back as a 3xx, which fails below. workerd rejects 'error' unless the
+          // fetch_redirect_error flag is on (checked 2026-12-14 with compatibility date 2026-12-01).
+          signal: controller.signal, redirect: 'manual', headers: { Accept: 'application/json' },
         });
       } catch {
         throw new UpstreamError(controller.signal.aborted ? 'timeout' : 'upstream');
       }
-      if (response.status === 429) throw new UpstreamError('quota');
-      if (!response.ok) throw new UpstreamError('upstream');
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new UpstreamError(response.status === 429 ? 'quota' : 'upstream');
+      }
       let body;
       try {
         body = await response.json();

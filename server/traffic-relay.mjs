@@ -24,6 +24,7 @@ function sameDigest(value, expected) {
  * server/local-d1.mjs, which offers the same prepare → bind → first/run calls.
  */
 export function createSqlStore(db) {
+  if (typeof db?.prepare !== 'function') throw new Error('Bind the relay database as DB');
   const first = (sql, ...args) => db.prepare(sql).bind(...args).first();
   return {
     saveDevice: (codeHash, deviceHash) =>
@@ -81,7 +82,6 @@ export function createTrafficRelay({ store, pairingCode, courses, queryIts, mont
   if (!PAIRING_CODE.test(code)) throw new Error('Set ITS_DEVICE_PAIRING_CODE to 32 lowercase hex characters');
   if (!Number.isInteger(monthlyLimit) || monthlyLimit < 1 || monthlyLimit > 1000) throw new Error('Invalid ITS_MONTHLY_LIMIT');
 
-  const pairingHash = sha256(code);
 
   // No in-memory sharing of a request in flight: Workers do not let one request wait on another's I/O.
   // The 5-minute reuse lives in SQL, so it also holds across Worker instances and restarts.
@@ -92,7 +92,8 @@ export function createTrafficRelay({ store, pairingCode, courses, queryIts, mont
     const month = new Date(now + 9 * 3600_000).toISOString().slice(0, 7);
     if (!(await store.spend(month, monthlyLimit))) throw new UpstreamError('quota');
     const readings = await queryIts(course);
-    await store.saveCache(courseId, readings, clock() + FIVE_MINUTES);
+    // The call is already counted; a failed cache write must not throw the readings away.
+    await store.saveCache(courseId, readings, clock() + FIVE_MINUTES).catch(() => undefined);
     return readings;
   }
 
@@ -106,14 +107,15 @@ export function createTrafficRelay({ store, pairingCode, courses, queryIts, mont
         let input;
         try { input = JSON.parse(body); } catch { return send(400, { error: 'invalid_request' }); }
         const { code: offered, deviceToken } = input ?? {};
-        if (typeof offered !== 'string' || !PAIRING_CODE.test(offered) || !sameDigest(await sha256(offered), await pairingHash) ||
+        const pairingHash = await sha256(code);
+        if (typeof offered !== 'string' || !PAIRING_CODE.test(offered) || !sameDigest(await sha256(offered), pairingHash) ||
             typeof deviceToken !== 'string' || !DEVICE_CREDENTIAL.test(deviceToken)) {
           return send(401, { error: 'pairing_rejected' });
         }
         // Repeating the same pair after a lost response is safe. A second device cannot claim the code.
         const deviceHash = await sha256(deviceToken);
-        await store.saveDevice(await pairingHash, deviceHash);
-        return sameDigest(deviceHash, await store.pairedDevice(await pairingHash))
+        await store.saveDevice(pairingHash, deviceHash);
+        return sameDigest(deviceHash, await store.pairedDevice(pairingHash))
           ? send(200, { registered: true }) : send(409, { error: 'pairing_rejected' });
       }
 

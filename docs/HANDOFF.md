@@ -4,7 +4,31 @@
 
 **목적**은 근처 드라이브 코스와 서킷을 발견하고 개인 일지를 남길 수 있게 하는 것이다. Android 앱의 표시명은 스피드 투어다. 설계 원본은 `_source/RallyRoadbook_v2.1/`이다.
 
-## Latest — 2026-12-14 22:25 KST · Codex · /vibe
+## Latest — 2026-12-14 23:03 KST · Claude Code(Opus 5.5)
+
+**저장소 정리 — 0.2.1 알파(main `e96f81f`) 기준**
+
+- 브랜치는 `main` 하나만 남겼다. 머지된 원격 브랜치 8개를 지웠다. 각 브랜치 끝이 머지된 PR(#1–#3, #5–#9)의 head와 같은 것을 확인했다. 로컬 브랜치 20개는 모두 main에 포함돼 있어 `git branch -d`로 지웠다.
+- 작업 폴더는 둘이다.
+  - `E:\Speed Tour`: `main`, 알파 기준.
+  - `E:\st-wt\v011`: 빌드용 작업트리, main에서 분리한 HEAD.
+- 옛 작업트리 4개(`v011-mon`, `v011-ux`, `v012-ux`, `v013-road`)를 지웠다. 그 안의 `mobile/node_modules`는 `E:\Speed Tour`나 `v011`을 가리키는 정션이었다. 정션을 먼저 끊고 지웠으므로 대상 폴더는 그대로다.
+- `E:\Speed Tour\mobile`에서 한 일:
+  - `npm ci`로 패키지를 다시 설치했다.
+  - 남아 있던 12-08자 라우트 타입을 CI와 같은 방법(`npx expo customize tsconfig.json`)으로 다시 만들었다.
+  - 이후 `npm run verify`가 통과했다: jest 389, 파이썬 28, 중계 3, 합계 420.
+- ITS 키 상황:
+  - Simon의 키(개발용 월 100건, its.go.kr 마이페이지)는 v0.1.4의 설정 직접 입력으로만 쓸 수 있다.
+  - 0.2.1 알파는 중계 서버(`EXPO_PUBLIC_ITS_RELAY_URL`)가 있어야 하는데 아직 배포하지 않았다. 그래서 REQ-261208-06(폰에 키 입력)은 0.2.1에서는 해당 없다.
+  - 공공데이터포털 15040463은 LINK 유형이라 별도 키가 없다. ITS 키가 같은 키다.
+
+**다음 1개**: 22:25 블록과 같다. 실제 기기에서 위치 권한과 근접 알림을 확인한다.
+
+**막힌 것**
+- ITS 중계 서버를 어디에 띄울지(HTTPS, 영구 SQLite, 단일 프로세스) Simon의 결정을 기다린다.
+- GitHub Releases의 'Latest' 표시는 아직 v0.1.4다. 알파는 사전 릴리스로 올라가 있다.
+
+## 2026-12-14 22:25 KST · Codex · /vibe
 
 **알파 릴리즈 후보** — [v0.2.1-alpha.1](https://github.com/Simon-YHKim/Speed-Tour/releases/tag/v0.2.1-alpha.1)에는 검증한 Android 0.2.1(7) APK를 사용한다. 앱 내 버전은 0.2.1이고 GitHub에서는 사전 릴리즈로 구분한다. 양식과 배포 상태는 GitHub Releases에서 확인한다.
 

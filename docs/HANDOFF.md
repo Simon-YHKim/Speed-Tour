@@ -4,7 +4,28 @@
 
 **목적**은 근처 드라이브 코스와 서킷을 발견하고 개인 일지를 남길 수 있게 하는 것이다. Android 앱의 표시명은 스피드 투어다. 설계 원본은 `_source/RallyRoadbook_v2.1/`이다.
 
-## Latest — 2026-12-15 02:06 KST · Claude Code(Opus 5.5) · /vibe
+## Latest — 2026-12-15 02:13 KST · Claude Code(Opus 5.5) · /vibe
+
+- Simon이 원격 세 단계를 허락했다.
+  - `d1 migrations apply --remote`로 0001과 0002를 적용했다. 원격 표는 회원·초대·조회 수·설정·관리 표다. 옛 `devices`는 지웠다.
+  - 중계 `speed-tour-its`와 관리 `speed-tour-admin`을 workers.dev에 배포했다.
+  - 시크릿이 없어서 두 API는 503 `unavailable`로 답한다. 의도한 동작이다.
+  - 관리 화면 `/`는 CSP 헤더와 함께 200으로 뜬다.
+- PR [#12](https://github.com/Simon-YHKim/Speed-Tour/pull/12)를 열었고 CI `verify`가 통과했다. 마이그레이션, 스키마 변경, 파일 이름 변경이 있어 자동 머지하지 않는다.
+- 공개 저장소이므로 workers.dev 주소는 문서에 적지 않는다. 주소는 `npx wrangler@4.173.1 deployments list`나 Cloudflare 대시보드에서 본다.
+
+**다음 1개**: Simon이 REQ-261215-01을 한다.
+
+**요청**
+- REQ-261215-01 (Simon): 시크릿 2개를 넣는다.
+  - `server/`에서 ITS 키: `Get-Clipboard | npx --yes wrangler@4.173.1 secret put ITS_API_KEY`
+  - `admin/`에서 관리자 키: `docs/LOCAL_MAP_AND_ITS.md` 5번 명령
+  - 그다음 관리페이지에 로그인해 첫 초대 코드를 만든다.
+- REQ-261215-02 (Simon 결정): workers.dev 하위 도메인이 계정 메일 주소의 앞부분과 같다.
+  - 0.2.2 APK에 중계 주소가 들어가고, APK는 공개 릴리스로 배포된다.
+  - 빌드 전에 대시보드에서 하위 도메인을 바꿀지 정한다.
+
+## 2026-12-15 02:06 KST · Claude Code(Opus 5.5) · /vibe
 
 **회원 시스템과 별도 관리페이지 — 브랜치 `feat/its-workers`(작업 폴더 `E:\st-wt\v011`), 아직 원격에 올리지 않았다**
 

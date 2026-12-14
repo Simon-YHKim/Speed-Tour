@@ -4,6 +4,7 @@
   },
   "build": {
     "ios-simulator": {
+      "environment": "production",
       "ios": {
         "simulator": true
       }

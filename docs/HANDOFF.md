@@ -1,6 +1,15 @@
 # HANDOFF — 스피드 투어 (Speed Tour)
 
-## Latest — 2026-12-15 07:13 KST · iOS 시뮬레이터 빌드(EAS)
+## Latest — 2026-12-15 07:27 KST · iOS 빌드에 중계 주소 · 관리 화면 확인 대기
+
+- Simon 답변 3건(DECISIONS 26.12.15 07:19): 중계 주소는 EAS production 변수로, 관리 화면 확인은 Simon이 직접, iOS 화면 실행은 Mac 생길 때까지 보류.
+- EAS 프로젝트 production 환경에 `EXPO_PUBLIC_ITS_RELAY_URL`(sensitive) 저장. `ios-simulator` 프로필에 `"environment": "production"`. 재빌드 a5cecd56(커밋 fd39088) 성공 7분, 빌드 로그에 변수 로드 표시. 주소는 저장소에 넣지 않았다. 주소가 바뀌면 EAS 변수와 `mobile/.env`를 함께 바꾼다.
+- **진행 중** — 실서버에 시험 회원 2명(시험A·시험B)과 신고된 시험 글 `5890d1970cf4782e`(서울특별시)가 있다. Simon이 관리 화면 `#board`에서 숨기기→삭제를 하기로 했다.
+- **다음 1개** — Simon 확인 뒤 D1에서 `admin_events`(board_hide·board_delete)와 글·신고 0건을 확인하고, 시험 회원 2명을 탈퇴시키고 메모가 '관리 확인 시험'인 초대 코드를 지운다. 대기가 길어지면 시험 회원 탈퇴로 시험 글도 함께 지운다.
+- **막힌 것** — 관리 키(Simon). iOS 화면 실행(Mac).
+
+
+## 이전 기록 — 2026-12-15 07:13 KST · iOS 시뮬레이터 빌드(EAS)
 
 - PR #19 머지(`8bc41be`, 커밋 유지). 작업자 워크트리 `E:/st-wt/avatar`·`E:/st-wt/board-server`와 머지된 브랜치 3개를 로컬·원격에서 지웠다(avatar의 node_modules 연결을 먼저 끊었다).
 - EAS 프로젝트를 Simon의 Expo 계정에 만들고 `app.json`에는 `extra.eas.projectId`만 넣었다. `owner`(계정 이름)는 공개 저장소라 넣지 않았다 — EAS는 로그인한 계정을 쓴다. `eas init`이 `app.config.js` 계산값(monetization 등)을 `app.json`에 복사한 것은 되돌렸다.

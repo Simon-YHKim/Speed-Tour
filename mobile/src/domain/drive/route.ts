@@ -1,4 +1,6 @@
-import { haversineKm, nearestOnSegment, type Coordinate } from '@/geo/nearby';
+import { bearingDegrees, haversineKm, nearestOnSegment, type Coordinate } from '@/geo/nearby';
+
+export type Projection = { nearestM: number; alongM: number; bearing: number };
 
 /** Union of observed forward segments. Revisiting one part of a course after an
  * outage must never count as covering the missing part. */
@@ -33,13 +35,19 @@ export class DriveRoute {
     this.lengthM = this.cumulative[this.cumulative.length - 1];
   }
 
-  project(point: Coordinate) {
+  project(point: Coordinate, nearby?: Projection[]) {
     let nearestM = Infinity;
     let alongM = 0;
     for (let i = 1; i < this.points.length; i++) {
       const start = this.points[i - 1];
       const foot = nearestOnSegment(point, start, this.points[i]);
       const separation = haversineKm(point, foot) * 1000;
+      if (nearby && separation <= 30) {
+        const bearing = bearingDegrees(start, this.points[i]);
+        if (bearing !== null) nearby.push({
+          nearestM: separation, bearing, alongM: this.cumulative[i - 1] + haversineKm(start, foot) * 1000,
+        });
+      }
       if (separation < nearestM) {
         nearestM = separation;
         alongM = this.cumulative[i - 1] + haversineKm(start, foot) * 1000;

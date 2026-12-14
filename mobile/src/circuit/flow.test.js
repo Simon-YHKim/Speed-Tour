@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { act } from 'react';
+import { AppState } from 'react-native';
 import { createRoot } from 'test-renderer';
 
 import Briefing from '@/app/circuit/briefing';
@@ -96,4 +97,84 @@ it('persists separate preview preferences, falls back to text and suppresses cue
   expect(db.prepare("SELECT lead FROM codriver_preferences WHERE kind='road'").get().lead).toBe('early');
   expect(db.prepare("SELECT lead FROM codriver_preferences WHERE kind='circuit'").get().lead).toBe('late');
   expect(count()).toBe(0);
+});
+
+it('previews short Korean by default and stops the previous reading when comparing phrases', async () => {
+  const previous = AppState.currentState;
+  AppState.currentState = 'active';
+  try {
+    Speech.getAvailableVoicesAsync.mockResolvedValueOnce([{ language: 'ko-KR', identifier: 'local-ko' }]);
+    await render(<Codriver />);
+    expect(text('60미터. 오른쪽 크게, 이어서 왼쪽.')).toHaveLength(1);
+    expect(text('왼쪽 굽이')).toHaveLength(1);
+    expect(button('음성 미리듣기')).toBeUndefined();
+    await press('음성 + 화면');
+    await press('음성 미리듣기');
+    expect(Speech.speak).toHaveBeenCalledWith('육십 미터. 오른쪽 크게, 이어서 왼쪽.',
+      expect.objectContaining({ voice: 'local-ko' }));
+    const { onDone } = Speech.speak.mock.calls[0][1];
+    Speech.stop.mockClear();
+    await press('문장형');
+    expect(Speech.stop).toHaveBeenCalled();
+    await act(async () => onDone());
+    expect(text('미리듣기가 끝났어요.')).toHaveLength(0);
+    expect(text('약 60미터 앞, 오른쪽으로 크게 굽습니다. 이어서 왼쪽 굽이입니다.')).toHaveLength(1);
+    await press('짧게');
+    await press('GPS 끊김 체험');
+    expect(text('왼쪽 굽이')).toHaveLength(0);
+    await press('신호 복구 체험');
+    await press('다음 노트');
+    expect(text('60미터. 왼쪽 굽이.')).toHaveLength(1);
+    expect(Speech.speak).toHaveBeenCalledTimes(1);
+    expect(find).not.toHaveBeenCalled();
+    expect(count()).toBe(0);
+  } finally {
+    AppState.currentState = previous;
+  }
+});
+
+it('follows spoken turns, stops on request, and ignores callbacks from the old cue', async () => {
+  const previous = AppState.currentState;
+  AppState.currentState = 'active';
+  try {
+    Speech.getAvailableVoicesAsync.mockResolvedValueOnce([{ language: 'ko-KR', identifier: 'local-ko' }]);
+    await render(<Codriver />);
+    await press('음성 + 화면');
+    await press('리듬 듣기');
+    const [words, options] = Speech.speak.mock.calls[0];
+    expect(words).toBe('육십 미터, 오른쪽 크게, 이어서 왼쪽.');
+    expect(options.rate).toBeGreaterThan(1);
+    await act(async () => options.onBoundary({ charIndex: words.indexOf('오른쪽') }));
+    expect(text('첫 굽이')).toHaveLength(1);
+    await act(async () => options.onBoundary({ charIndex: words.indexOf('이어서') }));
+    expect(text('다음 굽이')).toHaveLength(1);
+    await press('듣기 중지');
+    await act(async () => { options.onDone(); options.onBoundary({ charIndex: 0 }); });
+    expect(text('미리듣기가 끝났어요.')).toHaveLength(0);
+    expect(text('다음 굽이')).toHaveLength(0);
+    expect(button('리듬 듣기')).toBeDefined();
+  } finally { AppState.currentState = previous; }
+});
+
+it('hides both turns for ear practice, reveals on demand, and restores text if speech fails', async () => {
+  const previous = AppState.currentState;
+  AppState.currentState = 'active';
+  try {
+    await render(<Codriver />);
+    expect(button('가리고 듣기')).toBeUndefined();
+    await press('음성 + 화면');
+    Speech.getAvailableVoicesAsync.mockResolvedValueOnce([{ language: 'ko-KR', identifier: 'local-ko' }]);
+    await press('가리고 듣기');
+    await act(async () => Speech.speak.mock.calls[0][1].onDone());
+    expect(text('큰 오른쪽 굽이')).toHaveLength(0);
+    expect(text('왼쪽 굽이')).toHaveLength(0);
+    expect(text('60미터. 오른쪽 크게, 이어서 왼쪽.')).toHaveLength(0);
+    await press('답 보기');
+    expect(text('왼쪽 굽이')).toHaveLength(1);
+    await press('가리고 듣기');
+    expect(text('한국어 음성을 사용할 수 없어 화면으로만 표시합니다.')).toHaveLength(1);
+    expect(text('왼쪽 굽이')).toHaveLength(1);
+    expect(count()).toBe(0);
+    expect(find).not.toHaveBeenCalled();
+  } finally { AppState.currentState = previous; }
 });

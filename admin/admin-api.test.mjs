@@ -100,7 +100,8 @@ test('signs in with the admin key into a strict session cookie, throttles guesse
 test('issues invites and device codes the relay accepts, manages members and limits, and keeps a log', async t => {
   const db = openLocalDatabase(':memory:');
   t.after(() => db.close());
-  const admin = adminOn(db);
+  let now = Date.now();
+  const admin = adminOn(db, () => now);
   const relay = relayOn(db);
   await admin.call('/api/session', 'POST', { key: adminKey });
 
@@ -140,6 +141,8 @@ test('issues invites and device codes the relay accepts, manages members and lim
 
   // A new phone for the same member. A second device code cancels the first, so only the newest works.
   const stale = await admin.call(`/api/members/${member.id}/device-code`, 'POST', { days: 7 });
+  // The newest-first assertion needs distinct created_at values even on a fast runner.
+  now += 1;
   const replacement = await admin.call(`/api/members/${member.id}/device-code`, 'POST', { days: 7 });
   assert.equal(replacement.status, 201);
   assert.equal((await relay.join(stale.data.code, randomHex(32))).status, 401);
@@ -163,7 +166,7 @@ test('issues invites and device codes the relay accepts, manages members and lim
   // An expired code cannot be cancelled: it stays expired.
   assert.equal((await admin.call('/api/invites', 'POST', { memo: '만료 예정', days: 1 })).status, 201);
   const expiredId = (await admin.call('/api/invites')).data.invites.find(invite => invite.memo === '만료 예정').id;
-  await db.prepare('UPDATE invites SET expires_at = ? WHERE code_hash = ?').bind(Date.now() - 1, expiredId).run();
+  await db.prepare('UPDATE invites SET expires_at = ? WHERE code_hash = ?').bind(now - 1, expiredId).run();
   assert.equal((await admin.call(`/api/invites/${expiredId}`, 'DELETE')).status, 409);
   assert.equal((await admin.call('/api/invites')).data.invites.find(invite => invite.id === expiredId).state, 'expired');
 

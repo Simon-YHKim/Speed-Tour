@@ -5,6 +5,8 @@ import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { passArt } from '@/art';
 import { passLight } from '@/domain/sun/copy';
+import { drive } from '@/features/drive/controller';
+import { getDatabase } from '@/storage/database';
 import { haversineKm } from '@/geo/nearby';
 import { getActiveSession } from '@/storage/sessions';
 import { readTracePreference, writeTracePreference } from '@/storage/tracePreference';
@@ -33,6 +35,7 @@ export default function WindingReady() {
 function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeof selectDirection> }) {
   const { fix, message } = useWindingLocation();
   const [trace, setTrace] = useState<boolean | null>(null);
+  const [trial, setTrial] = useState(false);
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const writing = useRef(false);
@@ -87,8 +90,12 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
         setOtherJournal(true);
         return;
       }
-      if (!isFreshFix(fix)) return;
+      const lead = trial && !active ? await getDatabase().then(db =>
+        db.getFirstAsync<{ lead: string }>("SELECT lead FROM codriver_preferences WHERE kind = 'road'"))
+        .catch(() => null) : null;
+      if (focus.current !== screen || !isForeground() || !isFreshFix(fix)) return;
       const cmd = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      if (trial && !active) drive.prepareTrial(cmd, lead?.lead === 'early' ? 9 : lead?.lead === 'late' ? 4 : 6);
       router.replace({ pathname: '/drive', params: { venueId: course.id, direction: trip.direction, cmd } });
       dispatched = true;
     } catch {
@@ -142,6 +149,16 @@ function Ready({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
       <Text style={s.caption}>켜면 이번 주행의 위치 기록을 이 기기에 저장해요(서버로 보내지 않아요). 일지에서 구간별 속도를 볼 수 있고, 일지마다 지울 수 있어요.</Text>
       {!!notice && <Text accessibilityRole="alert" style={s.caption}>{notice}</Text>}
     </View>
+    {trip.direction === 'AB' && course.route.length >= 3 && <View style={s.panel}>
+      <Pressable accessibilityRole="switch" accessibilityLabel="코드라이버 무음 검증"
+        accessibilityState={{ checked: trial, disabled: leaving }} disabled={leaving}
+        onPress={() => setTrial(!trial)} style={styles.trial}>
+        <Text style={s.name}>코드라이버 무음 검증</Text>
+        <Text style={s.accent}>{trial ? '켬' : '끔'}</Text>
+      </Pressable>
+      <Text style={s.caption}>새로 시작하는 일지 한 번만 적용해요. 소리 없이 GPS와 휴대폰 움직임을 비교해요.</Text>
+      {trial && <Text style={s.body}>정차 중 화면이 차 안쪽을 향하게 폰을 세워 고정해 주세요. 결과는 주행을 마친 뒤에만 볼 수 있고 앱을 종료하거나 새 일지를 시작하면 사라져요.</Text>}
+    </View>}
     <View style={s.row}>
       <ActionButton label="방향 수정" variant="secondary" onPress={() => router.navigate({ pathname: '/winding/[id]', params: trip.params })} />
       <ActionButton label="위치 사용" variant="secondary" onPress={() => router.push('/permissions')} />
@@ -154,6 +171,8 @@ function isForeground() {
 }
 
 const styles = StyleSheet.create({
+  trial: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+    columnGap: space.md, minHeight: minTarget },
   conflict: { flex: 1, gap: space.sm },
   hero: { minHeight: 160, justifyContent: 'flex-end', borderWidth: 1, borderColor: color.line, backgroundColor: color.panel },
   heroText: { padding: space.md, gap: space.xs, backgroundColor: color.ink + 'B8' },

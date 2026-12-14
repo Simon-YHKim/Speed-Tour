@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { getWindingCourse } from '@/data/winding';
 import { drive } from '@/features/drive/controller';
+import { TrialSummary } from '@/features/drive/TrialSummary';
 import { saveFailed, useDrive, useDriveAction } from '@/features/drive/useDrive';
 import { JournalNote } from '@/features/journal/JournalNote';
 import { JournalLoadError, JournalPage } from '@/features/journal/JournalPage';
@@ -45,6 +46,8 @@ export default function DriveResult() {
 }
 
 function SavedResult({ journal, note }: { journal: Journal; note: string | null }) {
+  const current = useDrive();
+  const report = current.phase === 'done' && current.row?.session_id === journal.session_id ? current.report : null;
   const direction = sessionDirection(journal.direction);
   const outcome = journal.outcome === 'arrival' ? '도착' : journal.outcome === 'early' ? '중간 종료' : '종료 지점 미확인';
   return <>
@@ -54,6 +57,7 @@ function SavedResult({ journal, note }: { journal: Journal; note: string | null 
     <Text accessibilityRole="header" style={s.title}>{journal.outcome === 'arrival' ? '드라이브 완료' : '드라이브 결과'}</Text>
     <Text style={s.accent}>{outcome}</Text>
     <JournalSummary row={journal} large />
+    {report && <TrialSummary report={report} />}
     <JournalNote key={journal.session_id} id={journal.session_id} note={note} />
   </>;
 }

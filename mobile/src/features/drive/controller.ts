@@ -1,4 +1,7 @@
 import * as gps from '@/adapters/location';
+import { watchMotion } from '@/adapters/motion';
+import { MotionWindow } from '@/codriver/motion';
+import { Rehearsal, type TrialReport } from '@/codriver/rehearsal';
 import { DriveRecorder, emptyTotals, goodPosition, type DriveSummary } from '@/domain/drive';
 import { DriveRoute } from '@/domain/drive/route';
 import { bindSessionVehicle, clearSessionVehicle } from '@/profile/store';
@@ -9,11 +12,13 @@ import { findCourse, isBrowseOnly, selectDirection, type WindingCourse } from '@
 export type Phase = 'idle' | 'live' | 'rest' | 'recovery' | 'done';
 type Command = { venueId?: string; cmd?: string; direction?: string };
 type ViewState = {
+  report: TrialReport | null;
   phase: Phase; row: store.RoadSession | null; course?: WindingCourse;
   metrics: ReturnType<DriveRecorder['snapshot']> | null;
   savedUtc: number | null; gapMs: number | null; notice: string; pausedAt: number | null;
 };
-const initial: ViewState = { phase: 'idle', row: null, metrics: null, savedUtc: null, gapMs: null, notice: '', pausedAt: null };
+const initial: ViewState = { phase: 'idle', row: null, metrics: null, savedUtc: null, gapMs: null,
+  notice: '', pausedAt: null, report: null };
 
 function summary(row: store.RoadSession, recovered: boolean): DriveSummary {
   return { totals: { ...emptyTotals(), elapsedMs: row.elapsed_ms, movingMs: row.moving_ms,
@@ -42,6 +47,22 @@ export class DriveController {
   private traces: store.TraceSample[] = [];
   private epochStart = 0;
   private lastObservationUtc: number | null = null;
+  private requested?: { cmd: string; seconds: 4 | 6 | 9 };
+  private trial?: Rehearsal;
+  private motion = new MotionWindow();
+  private motionSub?: { remove(): void };
+  private lastTrialTick?: number;
+
+  // Deliberately absent from the URL and the database. Only a fresh Ready-screen
+  // command can enable motion capture for the lifetime of this one journal.
+  prepareTrial(cmd: string, seconds: 4 | 6 | 9) {
+    this.requested = { cmd, seconds };
+  }
+  private resetTrial() {
+    this.trial?.reset();
+    this.motion.reset();
+    this.lastTrialTick = undefined;
+  }
 
   subscribe = (notify: () => void) => { this.listeners.add(notify); return () => { this.listeners.delete(notify); }; };
   getSnapshot = () => this.state;
@@ -55,6 +76,7 @@ export class DriveController {
     return op;
   }
   private newEpoch(tick: number) {
+    this.resetTrial();
     this.offset = Date.now() - gps.tickNow();
     this.epochStart = tick;
     this.epoch = `road/${this.offset}/${Math.random().toString(36).slice(2)}`;
@@ -75,6 +97,9 @@ export class DriveController {
   }
   private stopWatch() {
     this.generation++;
+    this.motionSub?.remove();
+    this.motionSub = undefined;
+    this.resetTrial();
     this.subscription?.remove();
     this.subscription = undefined;
   }
@@ -85,6 +110,7 @@ export class DriveController {
     const current = () => this.generation === run && this.state.phase === 'live';
     const lost = () => {
       if (!current()) return;
+      this.resetTrial();
       const tick = gps.tickNow();
       this.recorder?.disconnect(tick);
       this.refresh(tick);
@@ -110,7 +136,12 @@ export class DriveController {
         if (raw.utcMs === this.lastObservationUtc) return;
         this.lastObservationUtc = raw.utcMs;
         const fix = { ...raw, tick };
-        if (!this.recorder.observe(fix)) { this.refresh(now); return; }
+        if (!this.recorder.observe(fix)) { this.resetTrial(); this.refresh(now); return; }
+        if (this.trial) {
+          const motion = this.lastTrialTick === undefined ? null : this.motion.read(this.lastTrialTick, tick);
+          this.trial.observe(fix, now, motion, this.recorder.snapshot(tick).totals.elapsedMs);
+          this.lastTrialTick = tick;
+        }
         if (this.state.row?.trace_opted_in && goodPosition(fix)) {
           // Keep the in-memory retry buffer bounded during prolonged storage failure.
           if (this.traces.length >= 600) this.traces.shift();
@@ -118,8 +149,11 @@ export class DriveController {
         }
         this.refresh(now);
       }, lost);
-      if (current()) this.subscription = sub;
-      else sub.remove();
+      if (!current()) { sub.remove(); return; }
+      this.subscription = sub;
+      if (this.trial) this.motionSub = watchMotion(frame => {
+        if (current()) this.motion.push(frame, gps.tickNow());
+      });
     }).catch(lost);
   }
   private stopResources() {
@@ -157,7 +191,7 @@ export class DriveController {
       .finally(() => { this.writing = false; });
   }
 
-  private attach(row: store.RoadSession, recovered: boolean, tick: number) {
+  private attach(row: store.RoadSession, recovered: boolean, tick: number, seconds?: 4 | 6 | 9) {
     if (row.mode !== 'road') throw new Error('다른 주행 기록이 열려 있어요.');
     this.stopResources();
     const course = findCourse(row.venue_id);
@@ -168,6 +202,8 @@ export class DriveController {
     this.newEpoch(tick);
     this.recorder = new DriveRecorder(tick, summary(row, recovered), new DriveRoute(
       reverse ? [...points].reverse() : points, course ? selectDirection(course, row.direction).exit : null));
+    this.trial = !recovered && seconds && points.length >= 3 && !reverse
+      ? new Rehearsal(this.recorder.route, seconds) : undefined;
     const savedUtc = store.lastSavedUtc(row);
     this.publish({ ...initial, row, course, phase: recovered ? 'recovery' : 'live', savedUtc,
       gapMs: recovered && Date.now() >= savedUtc ? Date.now() - savedUtc : null, metrics: this.recorder.snapshot(tick) });
@@ -175,6 +211,8 @@ export class DriveController {
   }
   enter(input: Command = {}) {
     return this.queue(async () => {
+      const request = input.cmd && this.requested?.cmd === input.cmd ? this.requested : undefined;
+      if (input.cmd) this.requested = undefined;
       const owned = this.state.row?.status === 'active' ? this.state.row : null;
       const active = owned ?? await store.getActiveSession();
       const course = findCourse(input.venueId);
@@ -196,7 +234,7 @@ export class DriveController {
         // The driver card's main car goes with a new journal. Best effort: the journal never waits on it.
         if (saved.session_id === input.cmd) void bindSessionVehicle(saved.session_id).catch(() => undefined);
         if (saved.session_id !== owned?.session_id) {
-          this.attach(saved, saved.session_id !== input.cmd || saved.started_utc_ms !== startedUtcMs, tick);
+          this.attach(saved, saved.session_id !== input.cmd || saved.started_utc_ms !== startedUtcMs, tick, request?.seconds);
         }
       } else if (active) {
         if (!owned) this.attach(active, true, gps.tickNow());
@@ -245,7 +283,8 @@ export class DriveController {
       this.stopResources();
       this.traces = [];
       this.recorder = null;
-      this.publish({ phase: 'done', metrics: null });
+      this.publish({ phase: 'done', metrics: null, report: this.trial?.report() ?? null });
+      this.trial = undefined;
     }
     return saved;
   }
@@ -311,6 +350,8 @@ export class DriveController {
   }
   private clear() {
     this.stopResources();
+    this.trial = undefined;
+    this.requested = undefined;
     this.recorder = null;
     this.arrivedBeforePause = false;
     this.traces = [];

@@ -100,7 +100,7 @@ export default function Start() {
               <Text style={styles.preferenceLabel}>근접 알림 켜기</Text>
               <Text style={styles.preferenceValue}>{nearby ? '켜짐' : '꺼짐'}</Text>
             </Pressable>
-            {nearby && <Text style={styles.permissionNote}>근처 코스에 도착하면 알려드려요. 알림과 백그라운드 위치를 허용해 주세요.
+            {nearby && <Text style={styles.permissionNote}>코스 입구 근처를 지나면 알려드려요. 알림과 백그라운드 위치를 허용해 주세요.
               {Platform.OS === 'android' && Number(Platform.Version) >= 30 ? ' 기기 설정이 열리면 위치를 ‘항상 허용’으로 선택할 수 있어요.' : ''}
             </Text>}
           </View>}

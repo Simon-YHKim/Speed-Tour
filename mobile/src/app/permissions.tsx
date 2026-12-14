@@ -56,7 +56,7 @@ export default function Permissions() {
           accessibilityLabel={`알림에 코스 이름 보이기, ${!values ? '확인 중' : values.private_notification ? '꺼짐' : '켜짐'}`}
           onPress={() => { if (values) void act(() => writeDisplay('private_notification', !values.private_notification)); }} />
       </View>
-      <Text style={s.caption}>켜면 알림 제목에 코스 이름이 보여요. 끄면 ‘{app.expo.name}’로만 와요.</Text>
+      <Text style={s.caption}>켜면 코스 이름과 한 줄 소개가 보여요. 끄면 ‘{app.expo.name}’ 알림에 둘 다 표시하지 않아요.</Text>
     </View>
     <View style={s.panel}>
       <Text style={s.name}>③ 위치 정확도</Text>

@@ -4,7 +4,7 @@ import { AppState, Platform } from 'react-native';
 import app from '../../app.json';
 import { getAlertPlace } from '@/data/alerts';
 import { createResponseHandler, nearbyId, type NearbyData } from '@/domain/proximity/response';
-import { withSubject } from '@/format/particle';
+import { courseLine, nearbyTitle } from '@/domain/proximity/copy';
 import { claimOpen, finishRequest, muteVisit, suppressPendingRequests, type Receipt } from '@/storage/proximity';
 import { isQuietHour, readQuietHours } from '@/storage/quietHours';
 
@@ -68,10 +68,13 @@ export async function deliver(receipt: Receipt) {
         importance: AndroidImportance.LOW, sound: null, enableVibrate: false,
         lockscreenVisibility: AndroidNotificationVisibility.PRIVATE });
     }
+    const place = receipt.privateContent === false ? getAlertPlace(receipt.id) : undefined;
     await Notifications.scheduleNotificationAsync({ identifier: receipt.identifier,
-      content: { title: receipt.privateContent ? app.expo.name : `${withSubject(getAlertPlace(receipt.id)?.name ?? '코스')} 근처에 있어요`,
-        body: receipt.privateContent ? '앱에서 근처 코스를 확인하세요.' : '코스와 진입점을 확인하세요.',
-        data, sound: quiet ? false : 'nearby.wav' },
+      content: {
+        title: place ? nearbyTitle(place.name) : app.expo.name,
+        body: (place && courseLine(place.id)) ?? '근처에 드라이브 코스가 있어요.',
+        data, sound: quiet ? false : 'nearby.wav',
+      },
       trigger: android ? { channelId: quiet ? silentChannelId : channelId } : null });
   } catch (error) {
     await finishRequest(receipt.identifier, false);

@@ -12,7 +12,7 @@ import { dataVersion } from '@/data/generated/winding.json';
 import { selectRegions } from '@/domain/proximity/regions';
 import { getWindingCourse } from '@/data/winding';
 import { getDatabase } from '@/storage/database';
-import { claimOpen, isVenueMuted, muteVisit, readVisit, registry, setVenueMuted, venuePreferences } from '@/storage/proximity';
+import { claimOpen, isVenueMuted, muteVisit, readVisit, registry, setVenueMuted, venuePreferences, writeDisplay } from '@/storage/proximity';
 import { configureNearby, refreshRegistration, startNearbyLifecycle } from './geofence';
 import { currentBanner, listenForTaps, setBanner } from './notifications';
 import { readPermissions } from './proximityPermissions';
@@ -160,11 +160,23 @@ it('retains the last acknowledged radius on registration failure and ignores sta
   await event(true, { ...region, radius: 500 });
   expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
 });
+it('shows the course and a short description only when notification details are enabled', async () => {
+  await writeDisplay('private_notification', false);
+  await configureNearby(true, 1000);
+  await event(false);
+  await event(true);
+  expect(Notifications.scheduleNotificationAsync.mock.lastCall[0].content).toMatchObject({
+    title: '근처 코스 · 아키나산 · 하루나산',
+    body: '《이니셜 D》에 아키나로 나온 하루나산이에요.',
+  });
+});
+
 it('serializes simultaneous enters, masks content, and mutes only the current visit', async () => {
   await configureNearby(true, 1000); await event(false);
   await Promise.all([event(true), event(true)]);
   const request = Notifications.scheduleNotificationAsync.mock.lastCall[0];
   expect(request).toMatchObject({ identifier: 'near/JP01/1', content: { title: '스피드 투어',
+    body: '근처에 드라이브 코스가 있어요.',
     data: { v: 1, kind: 'nearby', venueId: id, visitId: 1 } } });
   await muteVisit(id, 1);
   expect(sqlite.prepare('SELECT state FROM notification_intent').get().state).toBe('suppressed');

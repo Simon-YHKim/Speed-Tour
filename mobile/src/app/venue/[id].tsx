@@ -6,6 +6,7 @@ import { closeVisitAlert } from '@/adapters/notifications';
 import { art } from '@/kit';
 import { getAlertPlace, getCircuitAccess } from '@/data/alerts';
 import { passArt } from '@/art';
+import { courseLine } from '@/domain/proximity/copy';
 import { passLight } from '@/domain/sun/copy';
 import { bearingDegrees, compass8, haversineKm } from '@/geo/nearby';
 import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
@@ -48,6 +49,7 @@ export default function VenueAlert() {
   const visit = verified?.visit;
   const circuit = !!getCircuitAccess(id);
   const target = course.alert;
+  const description = courseLine(course.id);
   const away = position ? haversineKm(position, target) : null;
   const bearing = position ? bearingDegrees(position, target) : null;
   const canMute = visit && visit.visit_seq > 0 && (visit.occupancy === 'inside' || visit.occupancy === 'exit_candidate');
@@ -72,6 +74,7 @@ export default function VenueAlert() {
         <Text accessibilityRole="header" style={s.title}>{course.name}</Text>
       </View>
     </View>
+    {!!description && <Text style={s.note}>{description}</Text>}
     <Text style={s.caption}>{away === null ? '현재 위치를 확인하지 못했어요.' : '최근 확인한 위치 기준입니다.'}</Text>
     <SunLine at={target} />
     <Row label="진입점" value={course.alert.label} />

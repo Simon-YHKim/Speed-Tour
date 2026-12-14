@@ -1,6 +1,15 @@
 # HANDOFF — 스피드 투어 (Speed Tour)
 
-## Latest — 2026-12-15 07:27 KST · iOS 빌드에 중계 주소 · 관리 화면 확인 대기
+## Latest — 2026-12-15 08:38 KST · 관리 화면 숨기기·삭제 실서버 확인
+
+- Simon이 밖에 있어 관리 키를 꺼낼 수 없었다. Simon 승인으로 D1에 10분짜리 임시 관리 세션을 넣고 관리 API로 확인한 뒤 로그아웃했다(DECISIONS 26.12.15 08:38). 관리 키는 쓰지도 바꾸지도 않았다.
+- 결과: 신고된 글 목록에 시험 글(신고 1) → 숨기기 200 → 회원 목록에서 안 보이고 상세는 404 → 숨긴 글 목록에 보임 → 삭제 200 → 전체 목록에서 사라짐 → 로그아웃 200. 시험 회원 2명 탈퇴, 초대 코드 삭제. 남은 시험 데이터 0건. 관리 기록에는 `board_hide`·`board_delete` 두 줄이 남는다(사람 이름 없음).
+- 관리 키는 Simon 비밀번호 관리자에 있는지 확인이 필요하다. 없으면 `docs/LOCAL_MAP_AND_ITS.md` 5단계 명령으로 Simon이 PC에서 새로 만든다.
+- **다음 1개** — Mac이 생기면 iOS 시뮬레이터 빌드 a5cecd56으로 첫 실행·하단 바·초상화·게시판 화면을 확인한다.
+- **막힌 것** — Mac 없음(iOS 화면 실행). 실기기 Android 확인은 아직 없다.
+
+
+## 이전 기록 — 2026-12-15 07:27 KST · iOS 빌드에 중계 주소 · 관리 화면 확인 대기
 
 - Simon 답변 3건(DECISIONS 26.12.15 07:19): 중계 주소는 EAS production 변수로, 관리 화면 확인은 Simon이 직접, iOS 화면 실행은 Mac 생길 때까지 보류.
 - EAS 프로젝트 production 환경에 `EXPO_PUBLIC_ITS_RELAY_URL`(sensitive) 저장. `ios-simulator` 프로필에 `"environment": "production"`. 재빌드 a5cecd56(커밋 fd39088) 성공 7분, 빌드 로그에 변수 로드 표시. 주소는 저장소에 넣지 않았다. 주소가 바뀌면 EAS 변수와 `mobile/.env`를 함께 바꾼다.

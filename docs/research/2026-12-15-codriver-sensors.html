@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한계령에서 GPS가 튀면 · 스피드 투어</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f4ee;--p:#fffefa;--ink:#1b2121;--sub:#515c5c;--a:#895509;--line:#d8d9cf;--road:#8a928f;--light:#f6ebd3}
+@media(prefers-color-scheme:dark){:root{--bg:#101414;--p:#191e1f;--ink:#f5f2e9;--sub:#b0b9b7;--a:#f5c566;--line:#374041;--road:#788483;--light:#30291e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.62 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+main{width:min(100% - 40px,1030px);margin:28px auto 52px}header,.split,.legend,footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}header{padding-bottom:14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--sub)}header b{font:bold italic 17px system-ui;letter-spacing:.065em;color:var(--ink)}header b i,em,.gold,a{color:var(--a)}em{font-style:normal}
+h1{font-size:clamp(26px,4vw,42px);line-height:1.27;letter-spacing:-.06em;margin:30px 0 12px}p{margin:6px 0 12px}h2{font-size:20px;line-height:1.4;margin:0 0 9px}small,footer,.legend{font-size:13px;color:var(--sub)}.hint{color:var(--sub);margin-bottom:22px}
+section{border:1px solid var(--line);background:var(--p);border-radius:17px;overflow:hidden}
+.lab{display:grid;grid-template-columns:1.14fr 1fr}
+.map,.tune,.explain{padding:22px 25px}.map{border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between}
+svg{display:block;width:100%;color:var(--ink);font-size:13px;font-weight:600}
+.legend{justify-content:center;gap:14px}.tag{font-size:12px;letter-spacing:.04em;font-weight:750;color:var(--a)}.tune{display:flex;flex-direction:column;justify-content:center;gap:12px}
+output{font:bold 23px system-ui;color:var(--a)}label{font-weight:650}input{width:100%;accent-color:var(--a);cursor:pointer;min-height:35px;margin:0}
+.buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}button{border:1px solid var(--line);background:var(--p);color:var(--ink);font:600 14px system-ui;cursor:pointer;border-radius:8px;padding:10px 6px;min-height:44px}button[aria-pressed=true],button:hover{border-color:var(--a);color:var(--a);background:var(--light)}:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.results{border-top:1px solid var(--line);margin-top:6px;padding-top:14px}.metric{font-size:clamp(30px,4vw,41px);font-weight:750;line-height:1.28;letter-spacing:-.05em}.results p{font-size:15px;margin-bottom:0}#proposal{border-left:3px solid var(--a);padding:11px 14px;background:var(--light);font-size:15px;min-height:71px}
+.explain{margin:16px 0}.steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}.steps p{font-size:15px;margin-bottom:0;color:var(--sub)}.steps b{font-size:16px;display:block;color:var(--ink);margin-bottom:5px}
+details{border-top:1px solid var(--line);padding:13px 3px;font-size:15px}summary{cursor:pointer;font-weight:650;font-size:16px;padding:5px 0}details p{margin-top:12px;max-width:85ch}footer{border-top:1px solid var(--line);padding:19px 0}
+a{text-underline-offset:3px}textarea{width:100%;background:var(--p);color:var(--ink);font:inherit}#msg{color:var(--a)}#copy{padding-inline:13px}
+@media(max-width:790px){main{width:min(100% - 26px,560px);margin-top:14px}.lab,.steps{grid-template-columns:1fr}.map{border-right:none;border-bottom:1px solid var(--line);padding-bottom:12px}.map,.tune,.explain{padding:15px}.steps{gap:9px}h1{margin-top:22px}.legend{gap:8px}.tune{gap:8px}.hint{font-size:15px;margin-bottom:14px}.results{padding-top:10px}svg{max-height:300px}header{font-size:12px}footer{justify-content:flex-start}}
+</style></head><body>
+<main>
+<header><b><i>ST</i>　SPEED TOUR</b><span>코드라이버　/　한계령 SS2　/　수정 전 모의 실험</span></header>
+<h1>위치는 <em>14.8m</em> 흔들렸는데,<br>코스는 <em>235.7m</em> 앞을 가리켰다</h1>
+<p class="hint">아래 지도는 수정 전 결과입니다. 수정 후 같은 281건을 다시 확인했습니다. 원래 구간 143건, 진행도 갱신 보류 138건, 반대편 오인 0건이었습니다. 전부 다음 정상 위치에서 복귀했습니다. 실차 주행은 아직 검증하지 않았습니다.</p>
+<section class="lab" aria-label="한계령 위치 오차 재현">
+<div class="map">
+<div class="split"><b>한계령 · 4.42km 부근</b><small>두 구간 간격 약 28.5m</small></div>
+<svg viewBox="0 0 380 305" role="img" aria-labelledby="mt md">
+<title id="mt">한계령의 서로 가까운 두 도로 구간</title><desc id="md">선은 코스, 삼각형은 모의 차량의 진행 방향, 금색 점은 입력한 위치, 고리는 앱이 선택한 구간입니다.</desc>
+<defs><pattern id="grid" width="37.75" height="37.75" patternUnits="userSpaceOnUse"><path d="M0 37.75V0H37.75" fill="none" stroke="var(--line)" stroke-width=".85"/></pattern></defs>
+<rect x="0" y="10" width="380" height="285" fill="url(#grid)"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M214.2,-12.6 L213.1,-9 L212,-5.4 L210.9,-1.8 L209.8,1.8 L208.7,5.4 L207.6,9.1 L206.5,12.7 L205.4,16.3 L204.3,19.9 L203.2,23.5 L202.1,27.1 L201.1,30.7 L200,34.4 L199.5,38.1 L199.5,41.8 L199.4,45.6 L199.3,49.4 L199.2,53.2 L199.2,56.9 L199.1,60.7 L199,64.5 L198.9,68.3 L198.8,72 L198.8,75.8 L198.7,79.6 L198.6,83.4 L198.5,87.1 L198.5,90.9 L198.2,94.6 L196.8,98.2 L195.5,101.7 L194.1,105.2 L191.3,107.7 L188.5,110.2 L185.6,112.6 L182.7,115.1 L179.9,117.5 L177,120 L173.5,121.5 L170.1,122.9 L166.6,124.4 L163.1,125.9 L159.6,127.4 L156.1,128.8 L152.7,130.3 L149.2,131.8 L145.7,133.3 L142.2,134.7 L138.8,136.2 L135.3,137.7 L131.8,139.1 L128.7,141.2 L126.1,143.9 L124.5,147 L124.7,150.8 L124.9,154.5 L125.1,158.3 L125.3,162.1 L125.5,165.8 L125.7,169.6 L125.9,173.4 L126.2,177.1 L126.4,180.9 L125.8,184.6 L125.2,188.4 L124.6,192.1 L124,195.8 L123.3,199.5 L122.7,203.2 L122.1,207 L121.5,210.7 L120.9,214.4 L120.2,218.2 L119.6,221.9 L119,225.6 L118.4,229.3 L117.7,233 L117.1,236.8 L116.5,240.5 L115.9,244.2 L115.6,248 L115.3,251.7 L115,255.5 L114.6,259.3 L114.3,263 L114,266.8 L113.7,270.5 L115.2,274 L117,277.1 L120.6,278.1 L124.3,279.1 L127.8,279.2 L130.8,276.9 L133.6,274.5 L134.8,271 L136,267.4 L137.3,263.8 L138.6,260.3 L139.8,256.7 L141.1,253.1 L142.3,249.6 L143.6,246 L144.8,242.4 L146.1,238.9 L147.3,235.3 L148.6,231.8 L149.8,228.2 L151.1,224.6 L152.3,221.1 L153.5,217.5 L154.8,214 L156.1,210.4 L157.3,206.8 L158.5,203.3 L159.8,199.7 L161.1,196.1 L162.3,192.6 L163.6,189 L164.8,185.5 L166.8,182.5 L169.8,180.1 L172.8,177.8 L175.8,175.5 L178.7,173.2 L181.7,170.9 L184.7,168.5 L187.7,166.2 L190.7,163.9 L193.6,161.6 L196.6,159.3 L199.6,157 L202.6,154.7 L205.6,152.3 L208.5,150 L211.5,147.7 L214.5,145.4 L217.5,143.1 L220.5,140.7 L223.4,138.4 L226.4,136.1 L229.4,133.8 L232.4,131.5 L235.4,129.2 L238.4,126.9 L241.3,124.5 L243.9,121.8 L246.6,119.1 L249.3,116.4 L251.9,113.8 L254.6,111.1 L257.3,108.4 L259.9,105.7 L262.6,103.1 L265.3,100.4 L267.9,97.7 L269.2,94.3 L270.3,90.6 L271.5,87 L272.6,83.4 L273.7,79.8 L274.8,76.2 L275.9,72.6 L276.6,68.9 L277.1,65.2 L277.7,61.4 L278.3,57.7" stroke="var(--road)" stroke-width="8"/>
+<path d="M214.2,-12.6 L213.1,-9 L212,-5.4 L210.9,-1.8 L209.8,1.8 L208.7,5.4 L207.6,9.1 L206.5,12.7 L205.4,16.3 L204.3,19.9 L203.2,23.5 L202.1,27.1 L201.1,30.7 L200,34.4 L199.5,38.1 L199.5,41.8 L199.4,45.6 L199.3,49.4 L199.2,53.2 L199.2,56.9 L199.1,60.7 L199,64.5 L198.9,68.3 L198.8,72 L198.8,75.8 L198.7,79.6 L198.6,83.4 L198.5,87.1 L198.5,90.9 L198.2,94.6 L196.8,98.2 L195.5,101.7 L194.1,105.2 L191.3,107.7 L188.5,110.2 L185.6,112.6 L182.7,115.1 L179.9,117.5 L177,120 L173.5,121.5 L170.1,122.9 L166.6,124.4 L163.1,125.9 L159.6,127.4 L156.1,128.8 L152.7,130.3 L149.2,131.8 L145.7,133.3 L142.2,134.7 L138.8,136.2 L135.3,137.7 L131.8,139.1 L128.7,141.2 L126.1,143.9 L124.5,147 L124.7,150.8 L124.9,154.5 L125.1,158.3 L125.3,162.1 L125.5,165.8 L125.7,169.6 L125.9,173.4 L126.2,177.1 L126.4,180.9 L125.8,184.6 L125.2,188.4 L124.6,192.1 L124,195.8 L123.3,199.5 L122.7,203.2 L122.1,207 L121.5,210.7 L120.9,214.4 L120.2,218.2 L119.6,221.9 L119,225.6 L118.4,229.3 L117.7,233 L117.1,236.8 L116.5,240.5 L115.9,244.2 L115.6,248 L115.3,251.7 L115,255.5 L114.6,259.3 L114.3,263 L114,266.8 L113.7,270.5 L115.2,274 L117,277.1 L120.6,278.1 L124.3,279.1 L127.8,279.2 L130.8,276.9 L133.6,274.5 L134.8,271 L136,267.4 L137.3,263.8 L138.6,260.3 L139.8,256.7 L141.1,253.1 L142.3,249.6 L143.6,246 L144.8,242.4 L146.1,238.9 L147.3,235.3 L148.6,231.8 L149.8,228.2 L151.1,224.6 L152.3,221.1 L153.5,217.5 L154.8,214 L156.1,210.4 L157.3,206.8 L158.5,203.3 L159.8,199.7 L161.1,196.1 L162.3,192.6 L163.6,189 L164.8,185.5 L166.8,182.5 L169.8,180.1 L172.8,177.8 L175.8,175.5 L178.7,173.2 L181.7,170.9 L184.7,168.5 L187.7,166.2 L190.7,163.9 L193.6,161.6 L196.6,159.3 L199.6,157 L202.6,154.7 L205.6,152.3 L208.5,150 L211.5,147.7 L214.5,145.4 L217.5,143.1 L220.5,140.7 L223.4,138.4 L226.4,136.1 L229.4,133.8 L232.4,131.5 L235.4,129.2 L238.4,126.9 L241.3,124.5 L243.9,121.8 L246.6,119.1 L249.3,116.4 L251.9,113.8 L254.6,111.1 L257.3,108.4 L259.9,105.7 L262.6,103.1 L265.3,100.4 L267.9,97.7 L269.2,94.3 L270.3,90.6 L271.5,87 L272.6,83.4 L273.7,79.8 L274.8,76.2 L275.9,72.6 L276.6,68.9 L277.1,65.2 L277.7,61.4 L278.3,57.7" stroke="var(--p)" stroke-width="1.3" stroke-dasharray="5 6"/>
+<path d="M138 131l-6 8 10 1M244 115l9 -2 -2 9" stroke="var(--ink)" stroke-width="3"/>
+<path d="M177 120L203.4 154" stroke="var(--a)" stroke-dasharray="3 3" stroke-width="1.7"/>
+<path d="M20 96H123L166 116M216 157L247 176H360" stroke="var(--sub)" stroke-width="1.1"/>
+<path d="M23 258v5h75.5v-5M348 56V31l-4 7m4-7 4 7" stroke="var(--sub)" stroke-width="1.6"/>
+</g>
+<g fill="var(--ink)"><text x="20" y="70">A　모의 위치</text><text x="20" y="88">4,423.6m　↙</text>
+<text x="249" y="196">B　다음 구간</text><text x="249" y="215">4,659.3m　↗</text>
+<text x="343" y="26" font-size="11">N</text><text x="22" y="282" font-size="11">50 m</text>
+<path d="M-7-6L10 0 -7 6 -4 0Z" transform="translate(177 120) rotate(148)" stroke="var(--p)" stroke-width="1.4"/>
+</g>
+<circle id="ring" r="12" fill="none" stroke="var(--a)" stroke-width="3"/>
+<circle id="point" r="5.6" stroke="var(--p)" stroke-width="1.8" fill="var(--a)"/>
+</svg>
+<div class="legend"><span>◀ 모의 차량</span><span><b class="gold">●</b> GPS 입력</span><span><b class="gold">◯</b> 앱이 선택한 위치</span></div>
+</div>
+<div class="tune">
+<div class="split"><label for="bias">B 쪽으로 옮긴 거리</label><output for="bias" id="delta"></output></div>
+<input type="range" min="0" max="280" value="148" step="1" id="bias" aria-describedby="how">
+<div class="buttons"><button data-val="0">오차 없음</button><button data-val="142">14.2m</button><button data-val="143">14.3m</button></div>
+<small id="how">14.2m와 14.3m를 번갈아 눌러 보세요. 이 경계는 여기서 선택한 지점과 오차 방향에만 해당합니다.</small>
+<div class="results" aria-live="polite"><div class="split"><b id="match"></b><small>코스 진행 오차</small></div>
+<div class="metric" id="error"></div><p id="reason"></p></div>
+<div id="proposal"></div>
+</div>
+</section>
+<section class="explain">
+<h2>코드라이버가 말하기 전 확인할 세 가지</h2>
+<div class="steps">
+<p><b><em>01</em>　여기까지 올 수 있었나</b>마지막으로 확인한 위치와 경과 시간, 속도로 갈 수 있는 구간을 추립니다. 가까운 길이 여럿이면 한 곳을 억지로 고르지 않습니다.</p>
+<p><b><em>02</em>　실제로 차가 돌았나</b>폰이 고정된 상태에서 직전 진행 방향과 자이로의 회전량을 합쳐 코스와 대조합니다. 감속은 도착 예상 시간을 조정하는 데만 씁니다.</p>
+<p><b><em>03</em>　말을 끝낼 여유가 있나</b>거리가 충분해도 음성이 길면 첫 굽이만 읽습니다. 신호를 잃거나 위치가 모호하면 음성을 멈추고 지난 안내를 버립니다.</p>
+</div>
+</section>
+<details><summary>신호가 끊기거나 폰이 움직이면</summary>
+<p><b>신호가 약할 때</b> 위치가 유효한 동안 여러 후보를 유지하고 실제 이동과 회전 방향이 맞는지 확인합니다. 두 경로가 모두 가능하면 새 안내를 보류합니다.</p>
+<p><b>터널에서 신호가 사라질 때</b> 추정치는 복귀할 때 비교할 후보로만 둡니다. 재생 중인 음성과 대기 중인 안내를 취소합니다. 계기판은 ‘—’와 ‘신호 대기’를 표시하고 주행 기록에 추정값을 쓰지 않습니다.</p>
+<p><b>복귀하거나 정차할 때</b> 정차 중에는 새 음성을 시작하지 않습니다. 신호가 돌아오면 동일한 진행 방향의 유효 위치 두 점으로 다시 확인합니다. 이미 예고할 시점을 놓친 코너는 읽지 않고 다음 유효한 안내부터 시작합니다.</p>
+<p><b>폰을 거치대에서 뺄 때</b> 폰과 차량의 방향 관계가 달라지면 센서 보조를 중단합니다. 다시 고정됐는지 확인하고 방향을 재설정합니다. 센서가 없는 경우에도 위치와 진행 이력은 확인합니다.</p>
+</details>
+<details><summary>음성 타이밍도 함께 바꿔야 하는 이유</summary>
+<p>‘육십 미터, 오른쪽 크게, 이어서 왼쪽.’ 앞서 만든 연습 음성의 길이는 3.82초입니다. 60m를 시속 60km로 일정하게 가면 3.60초가 걸립니다. 이 가정에서는 재생 지연을 빼고도 말이 0.22초 늦게 끝납니다.</p>
+<p>‘60m’는 고정된 안내 기준이 아닙니다. 설계서의 기본 예고 시간은 6초로, 시속 60km라면 100m가 됩니다. 실제로는 기기별 발화 길이와 오디오 출력 지연을 확인하고, 감속 후에도 같은 코너를 두 번 읽지 않도록 합니다. 이 예시는 Windows 연습 음성에 근거한 계산입니다.</p>
+</details>
+<details><summary>무엇을 검증했고 무엇이 남았나</summary>
+<p><b>재현한 것</b> 앱에 포함된 한계령 SS2 경로를 따라 1초마다 10m 전진하는 위치를 구성했습니다. 인덱스 97의 점에서 106~107번 사이 구간의 최근접점 쪽으로 마지막 위치만 0~28m 옮겼습니다. 매번 직전 세 점을 유지하고 보고 정확도는 15m, 속도는 10m/s로 설정했습니다. 두 곳의 방향은 각 지점 앞뒤 10m를 잇는 방위로 계산했습니다.</p>
+<p>앱의 DriveRecorder.observe와 snapshot, DriveRoute.project를 그대로 실행했습니다. 슬라이더는 281개 결과에서 같은 값이 연속된 부분을 묶어 보여 줍니다. 지도의 코스 선은 2.5m 간격으로 단순화했습니다. 이 사례는 특정 방향으로 오차를 준 모의 실험으로 실제 GPS 오류 빈도를 나타내지 않습니다.</p>
+<p><b>현재 구현</b> 완주율 계산에서는 큰 점프를 제외해도 진행도 값은 바뀔 수 있습니다. 현재 한국어 음성은 미리듣기 전용이고 현장 승인 노트는 0건입니다. 여기서는 실제 음성 오류나 센서 보정 성능을 측정하지 않았습니다.</p>
+<p><b>검증 제안</b> 안내를 끈 채 같은 주행 자료를 최근접 구간 선택, 이동 이력 추가, 관성센서 추가의 세 방식으로 재생합니다. 독립적으로 확인한 통과 지점을 기준으로 잘못 선택한 굽이, 늦거나 중복된 안내, 누락, 신호 복귀 시간을 비교합니다. 터널, 정체, 잇단 헤어핀, 거치대 이탈을 따로 확인합니다.</p>
+</details>
+<details><summary>센서의 한계와 참고 자료</summary>
+<p>자이로는 폰이 회전하는 빠르기를 측정합니다. 선형 가속도에도 보정해야 할 오차가 있어 속도와 거리 추정은 시간이 지날수록 부정확해질 수 있습니다. <a href="https://developer.android.com/develop/sensors-and-location/sensors/sensors_motion">Android 모션 센서 문서</a> · <a href="https://www.mdpi.com/2072-4292/15/2/398">스마트폰 관성센서와 도로망을 결합한 위치 추정 연구</a></p>
+<p>휴대폰에서 관찰하는 감속만으로 브레이크 페달을 밟았는지 확정할 수 없습니다. <a href="https://research.google/pubs/smartphone-based-hard-braking-events-detection-at-scale-for-road-safety-services/">Google Research의 급제동 추정 연구</a>에서는 휴대폰과 차량 센서 기록을 함께 사용해 모델을 학습했습니다.</p>
+<p>앱의 주행 기록 모듈은 mobile/src/domain/drive에 있습니다. 신호 단절과 복귀 시 안내 기준은 키트 v2.1의 engineering/codriver.md를 따랐습니다.</p>
+</details>
+<footer><span>경로 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL 1.0<br>2026.12.15 02:32:24 KST　·　실주행 안내에 사용할 수 없습니다.</span>
+<span id="msg" role="status"></span><button id="copy">결과를 Markdown으로 복사</button></footer>
+<textarea hidden readonly id="manual" rows="5" aria-label="직접 복사할 실험 결과"></textarea>
+</main>
+<script>
+const el=id=>document.getElementById(id), slider=el('bias');
+const trials=[{from:0,p:[0,0,0,238.23]},{from:143,p:[17.5,22.52,235.7,52.15]}];
+let result='';
+function draw(){
+ const step=Number(slider.value), m=(step/10).toFixed(1);
+ const jump=step>=trials[1].from;
+ const [x,y,err,course]=trials[Number(jump)].p;
+ const frac=step/10/28.5167672;
+ const set=(id,x,y)=>{el(id).setAttribute('cx',177+x*1.51);el(id).setAttribute('cy',120+y*1.51)};
+ set('ring',x,y);set('point',17.5*frac,22.52*frac);
+ el('delta').textContent=m+'m';slider.setAttribute('aria-valuetext',m+'미터');
+ el('match').textContent=jump?'B 선택 · 반대편':'A 선택 · 원래 구간';
+ el('error').textContent=(jump?'+':'')+err.toFixed(1)+'m';
+ el('reason').textContent=jump?'1초 동안 10m 이동했는데 진행도는 245.7m 늘었습니다. 두 구간의 진행 방향은 약 174° 차이 납니다.':'1초 동안 10m 이동했고 진행도도 10m 늘었습니다. 모의 위치와 같은 구간입니다.';
+ el('proposal').textContent=jump?'제안　새 안내 보류. 이동량이 맞지 않으므로 B의 굽이는 읽지 않습니다.':'제안　A를 후보로 유지합니다. 실제 안내는 방향과 신호, 승인된 노트를 모두 확인해야 합니다.';
+ document.querySelectorAll('[data-val]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.val===step)));
+ result='### 한계령 SS2 위치 오차 모의 실험\n- GPS 입력 오차 '+m+'m\n- '+el('match').textContent+' / 코스 진행 오차 '+el('error').textContent+'\n- '+el('reason').textContent+'\n- '+el('proposal').textContent+'\n- 앱의 진행도 계산만 검증. 센서 및 실주행 미검증.';
+ el('msg').textContent='';el('manual').hidden=true;
+}
+slider.addEventListener('input',draw);
+document.querySelectorAll('[data-val]').forEach(b=>b.onclick=()=>{slider.value=b.dataset.val;draw()});
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(result);el('msg').textContent='복사했습니다.'}catch{const t=el('manual');t.value=result;t.hidden=false;t.focus();t.select();el('msg').textContent='선택된 결과를 복사하세요.'}};
+draw();
+</script></body></html>

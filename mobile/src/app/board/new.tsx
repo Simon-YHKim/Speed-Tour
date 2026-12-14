@@ -17,7 +17,7 @@ import { hasActiveSession } from '@/storage/proximity';
 import { listJournals, readJournalTrace, type Journal } from '@/storage/journal';
 import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
-import { Screen, SectionTitle } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { formatDistance } from '@/winding/catalog';
 import { Choice, s } from '@/winding/WindingPage';
 
@@ -69,8 +69,7 @@ export default function NewCourseScreen() {
   const meters = routeMeters(points);
 
   if (driving) {
-    return <Screen><View style={s.content}>
-      <SectionTitle>NEW COURSE</SectionTitle>
+    return <Screen title="코스 올리기" onBack={() => router.back()}><View style={s.content}>
       <Text accessibilityRole="alert" style={s.body}>주행 기록 중에는 코스를 만들 수 없어요. 기록을 마치고 차를 세운 뒤에 열어 주세요.</Text>
       <ActionButton label="돌아가기" variant="secondary" forward={false} onPress={() => router.back()} />
     </View></Screen>;
@@ -141,10 +140,9 @@ export default function NewCourseScreen() {
     }
   }
 
-  return <Screen>
+  return <Screen title="코스 올리기" onBack={() => router.canGoBack() ? router.back() : router.navigate('/board')}>
     <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag"
       contentContainerStyle={{ paddingBottom: Math.max(space.lg, insets.bottom) }}>
-      <SectionTitle>NEW COURSE</SectionTitle>
       <View style={s.content}>
         <Text style={s.body}>지도를 끌어 옮기고, 코스를 따라 탭해서 점을 찍어요. 두 손가락으로 벌리면 확대돼요.</Text>
         <CourseCanvas points={points} center={center} spanKm={span} onAdd={add}

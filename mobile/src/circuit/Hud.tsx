@@ -8,6 +8,7 @@ import { speedKmh } from '@/domain/drive';
 import { duration, useDriveAction } from '@/features/drive/useDrive';
 import { driveDateTime } from '@/features/journal/JournalSummary';
 import { ActionButton } from '@/ui/ActionButton';
+import { useHideBottomBar } from '@/ui/barRoutes';
 import { Fact, s } from '@/winding/WindingPage';
 import { CircuitPage } from './CircuitPage';
 import type { TrackRun } from './run';
@@ -65,6 +66,7 @@ function Pit({ session, resume, done }: { session: CircuitSession; resume: () =>
 }
 
 export function CircuitHud({ session, done }: { session: CircuitSession; done: () => void }) {
+  useHideBottomBar();
   const [, redraw] = useReducer(n => n + 1, 0);
   const { run } = session;
   useFocusEffect(useCallback(() => {

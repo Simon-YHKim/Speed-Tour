@@ -10,7 +10,7 @@ import { readHiddenAuthors, readLastCity, saveLastCity } from '@/board/local';
 import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
 import { color, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
-import { Screen, SectionTitle } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { formatDistance } from '@/winding/catalog';
 import { s } from '@/winding/WindingPage';
 
@@ -69,9 +69,8 @@ export default function BoardScreen() {
   const posts = page?.city === city ? page.posts.filter(post => post.mine || !hidden.includes(post.authorKey)) : [];
   const hiddenCount = page?.city === city ? page.posts.length - posts.length : 0;
 
-  return <Screen>
+  return <Screen title="코스 게시판" onBack={() => router.canGoBack() ? router.back() : router.navigate('/explore')}>
     <ScrollView contentContainerStyle={{ paddingBottom: Math.max(space.lg, insets.bottom) }}>
-      <SectionTitle>COURSE BOARD</SectionTitle>
       <View style={s.content}>
         <Text style={s.body}>회원이 직접 찍어 올린 코스예요. 시·군마다 따로 모아요.</Text>
         <View style={s.panel}>

@@ -14,7 +14,7 @@ import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import type { Coordinate } from '@/geo/nearby';
 import { space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
-import { Screen, SectionTitle } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { formatDistance } from '@/winding/catalog';
 import { Choice, s } from '@/winding/WindingPage';
 
@@ -36,9 +36,8 @@ export default function BoardPostScreen() {
   const result = snapshot.status === 'ready' ? snapshot.data : null;
   const insets = useSafeAreaInsets();
 
-  return <Screen>
+  return <Screen title="코스" onBack={() => router.canGoBack() ? router.back() : router.navigate('/board')}>
     <ScrollView contentContainerStyle={{ paddingBottom: Math.max(space.lg, insets.bottom) }}>
-      <SectionTitle>COURSE BOARD</SectionTitle>
       <View style={s.content}>
         {snapshot.status === 'loading' && <Text style={s.caption}>불러오는 중…</Text>}
         {result?.error && <View style={s.panel}>

@@ -18,7 +18,10 @@
 - [ ] 관리 키로 관리 화면에서 게시판 글 숨기기·삭제를 실제로 한 번 해 본다(키 없는 요청이 막히는 것만 확인했다).
 - [ ] 관리 화면 게시판 목록에 100건 넘는 페이지를 넣는다(지금은 신고 많은 순 100건까지).
 - [ ] 실기기에서 '현재 위치 추가'가 정차 판정(0.8 m/s 이하, 20초 안의 위치)에 너무 자주 막히지 않는지 본다.
-- [ ] iOS는 설정만 맞췄다(번들 ID 임시값, 사진 권한 문구, 키보드 여백). Mac·EAS가 없어 빌드와 실행은 검증하지 못했다.
+- [x] iOS 네이티브 빌드: EAS iOS 시뮬레이터 빌드 성공(12월 15일, 프로필 `ios-simulator`, 8분).
+- [ ] iOS 화면 실행 확인: 시뮬레이터 빌드는 Mac(또는 Mac이 있는 사람)에서 열어 봐야 한다. 실기기 iPhone은 Apple 개발자 계정이 있어야 한다.
+- [ ] App Store/TestFlight 전에 정할 것: 번들 ID(지금 `com.speedtour.rallyroadbook`), `ios.infoPlist.ITSAppUsesNonExemptEncryption` 신고값.
+- [ ] EAS 업로드가 469 MB다. `.easignore`를 쓰려면 `.gitignore` 규칙을 모두 옮긴 뒤 빌드에 필요 없는 키트·문서를 뺀다.
 
 ## Season Mosaic · 2026년 12월 15일
 

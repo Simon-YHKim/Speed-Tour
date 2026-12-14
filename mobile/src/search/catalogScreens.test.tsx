@@ -79,15 +79,17 @@ it('preserves an archive-only query without reporting an empty search', async ()
 
 it('reflects an unsaved destination and subsequent bookmark edits across both screens', async () => {
   await act(async () => root.render(<><Search /><Saved /></>));
-  await press(`${name} 목적지 지정`);
+  await press(`${name} 이번 목적지로`);
   expect(buttons(`${name}, 알림 가능한 진입점 있음, 이번 목적지`)).toHaveLength(1);
   expect(buttons(`${name} 저장`).map((button) => button.props.accessibilityState.checked)).toEqual([false, false]);
-  await press('목적지 길안내');
+  expect(setSaved).not.toHaveBeenCalled();
+  await press('진입점 방향');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/guide/[id]', params: { id: 'JP01' } });
   await press(`${name} 저장`, 1);
   expect(buttons(`${name} 저장`).map((button) => button.props.accessibilityState.checked)).toEqual([true, true]);
+  expect(trip).toBe('JP01');
   await press(`${name} 목적지 해제`, 1);
-  expect(buttons('목적지 길안내')).toHaveLength(0);
+  expect(buttons('진입점 방향')).toHaveLength(0);
   await press(`${name}, 알림 가능한 진입점 있음`);
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]', params: { id: 'JP01' } });
   expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
@@ -99,7 +101,7 @@ it('keeps search navigation available when storage fails and exposes a read retr
   await act(async () => root.render(<Search />));
   expect(buttons(`${name} 저장`)[0].props.accessibilityState.disabled).toBe(true);
   await press('지도에서 보기');
-  expect(router.navigate).toHaveBeenCalledWith('/nearby');
+  expect(router.navigate).toHaveBeenCalledWith('/explore');
   await press('다시 불러오기');
   expect(buttons(`${name} 저장`)[0].props.accessibilityState.disabled).toBe(false);
   jest.mocked(setSaved).mockRejectedValueOnce(new Error('disk full'));

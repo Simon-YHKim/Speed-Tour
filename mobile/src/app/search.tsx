@@ -13,7 +13,7 @@ import { ActionButton } from '@/ui/ActionButton';
 import { CatalogCourseRow } from '@/ui/CatalogCourseRow';
 import { CatalogOption } from '@/ui/CatalogOption';
 import { SavedFeedback } from '@/ui/SavedFeedback';
-import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
+import { Screen, SectionTitle, Title } from '@/ui/Screen';
 
 export default function Search() {
   const insets = useSafeAreaInsets();
@@ -26,8 +26,9 @@ export default function Search() {
   const archiveQuery = query.trim();
   const archiveCount = useMemo(() => archiveQuery ? filterCatalog('all', archiveQuery).length : catalog.length, [archiveQuery]);
   const archiveMatch = !!archiveQuery && archiveCount > 0;
+  const [showAllCircuits, setShowAllCircuits] = useState(false);
   const circuits = useMemo(() => {
-    if (!query.trim()) return [];
+    if (!query.trim() && !hasFilters(filters)) return [];
     return filterCatalog('circuit', query).filter(venue =>
       (!filters.sources.length || (filters.sources.includes('kr') && venue.country === '한국') ||
         (filters.sources.includes('id') && venue.tags.includes('id'))) &&
@@ -37,16 +38,15 @@ export default function Search() {
   const waitingForSaved = filters.savedOnly && saved.status !== 'ready';
 
   return (
-    <Screen>
+    <Screen title="검색" onBack={() => router.canGoBack() ? router.back() : router.navigate('/explore')}>
       <FlatList
         data={waitingForSaved ? [] : result.courses}
         keyExtractor={({ id }) => id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         ListHeaderComponent={<>
-          <SectionTitle>FIND COURSE</SectionTitle>
-          <Eyebrow>{`와인딩 ${windingCourses.length}곳 · 서킷 ${catalogTotals.circuit}곳`}</Eyebrow>
-          <Title>코스 찾기</Title>
+          <SectionTitle>FIND A PLACE</SectionTitle>
+          <Title>지도 장소 찾기</Title>
           <View style={styles.header}>
             <TextInput
               value={query}
@@ -59,8 +59,10 @@ export default function Search() {
               returnKeyType="search"
               style={styles.input}
             />
+            <Text style={styles.caption}>전체 자료에는 검색어만 적용돼요.</Text>
             <CatalogOption label={archiveQuery ? `전체 아카이브에서 검색 · ${archiveCount}개` : `전체 아카이브 · ${catalog.length}개 항목`}
               onPress={() => router.push({ pathname: '/archive', params: { query: archiveQuery } })} />
+            <Text style={styles.groupLabel}>{`와인딩 ${windingCourses.length}곳 · 서킷 ${catalogTotals.circuit}곳 · 반경 제한 없음`}</Text>
             <View style={styles.options}>
               <CatalogOption label={expanded ? '필터 접기' : filtered ? '필터 열기 · 적용 중' : '필터 열기'}
                 expanded={expanded} onPress={() => setExpanded(!expanded)} />
@@ -71,7 +73,7 @@ export default function Search() {
                 <Text style={styles.groupLabel}>분류</Text>
                 <View style={styles.options}>
                   <Text style={styles.category} accessibilityLabel="현재 분류, 와인딩">와인딩</Text>
-                  <CatalogOption label="서킷" onPress={() => router.push({ pathname: '/archive', params: { filter: 'circuit', query: archiveQuery } })} />
+                  <CatalogOption label="전체 자료 · 서킷" onPress={() => router.push({ pathname: '/archive', params: { filter: 'circuit', query: archiveQuery } })} />
                 </View>
                 <Text style={styles.groupLabel}>출처</Text>
                 <View style={styles.options}>
@@ -79,8 +81,8 @@ export default function Search() {
                     onPress={() => dispatch({ type: 'source', source: 'kr' })} />
                   <CatalogOption label="이니셜 D" selected={filters.sources.includes('id')}
                     onPress={() => dispatch({ type: 'source', source: 'id' })} />
-                  <CatalogOption label="그란 투리스모" onPress={() => router.push({ pathname: '/archive', params: { filter: 'gt', query: archiveQuery } })} />
-                  <CatalogOption label="F1" onPress={() => router.push({ pathname: '/archive', params: { filter: 'f1', query: archiveQuery } })} />
+                  <CatalogOption label="전체 자료 · 그란 투리스모" onPress={() => router.push({ pathname: '/archive', params: { filter: 'gt', query: archiveQuery } })} />
+                  <CatalogOption label="전체 자료 · F1" onPress={() => router.push({ pathname: '/archive', params: { filter: 'f1', query: archiveQuery } })} />
                 </View>
                 <Text style={styles.groupLabel}>이용 조건</Text>
                 <View style={styles.options}>
@@ -93,12 +95,12 @@ export default function Search() {
             )}
             {!waitingForSaved && circuits.length > 0 && <>
               <Text style={styles.groupLabel}>서킷 · {circuits.length}곳</Text>
-              {circuits.slice(0, 5).map(venue => <CatalogCourseRow circuit key={venue.id} id={venue.id} name={venue.name}
+              {circuits.slice(0, showAllCircuits ? circuits.length : 5).map(venue => <CatalogCourseRow circuit key={venue.id} id={venue.id} name={venue.name}
                 detail={venue.country + (getCircuitAccess(venue.id) ? ' · 출입구 확인' : ' · 시설 정보')}
                 saved={saved.savedIds.has(venue.id)} trip={saved.tripId === venue.id} canSetTrip={!!getCircuitAccess(venue.id)}
                 disabled={!saved.canEdit} onSave={saved.save} onTrip={saved.chooseTrip} />)}
-              {circuits.length > 5 && <CatalogOption label="서킷 결과 모두 보기" onPress={() =>
-                router.push({ pathname: '/archive', params: { filter: 'circuit', query: archiveQuery } })} />}
+              {circuits.length > 5 && <CatalogOption label={showAllCircuits ? '서킷 접기' : '서킷 결과 모두 보기'} expanded={showAllCircuits}
+                onPress={() => setShowAllCircuits(!showAllCircuits)} />}
             </>}
             {!waitingForSaved && result.status === 'results' && (
               <Text accessibilityLiveRegion="polite" style={styles.caption}>{`와인딩 · ${result.courses.length}곳`}</Text>
@@ -125,7 +127,7 @@ export default function Search() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm }]}>
         <SavedFeedback error={saved.error} writeError={saved.writeError} onRetry={saved.retry} />
         <View style={styles.actions}>
-          <ActionButton label="지도에서 보기" onPress={() => router.navigate('/nearby')} />
+          <ActionButton label="지도에서 보기" onPress={() => router.navigate('/explore')} />
         </View>
       </View>
     </Screen>

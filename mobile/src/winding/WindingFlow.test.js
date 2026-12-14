@@ -9,6 +9,7 @@ import List from '@/app/winding';
 import Direction from '@/app/winding/[id]';
 import Briefing from '@/app/winding/[id]/briefing';
 import Ready from '@/app/winding/[id]/ready';
+import { drive } from '@/features/drive/controller';
 import { refreshRegistration } from '@/adapters/geofence';
 import { expireBanner } from '@/adapters/notifications';
 import { getDatabase } from '@/storage/database';
@@ -58,6 +59,20 @@ afterEach(async () => {
   await act(async () => root.unmount());
   AppState.currentState = initialAppState;
   jest.restoreAllMocks();
+});
+
+it('arms sensor review only for the new command after opt-in and reads the road lead setting', async () => {
+  const arm = jest.spyOn(drive, 'prepareTrial').mockImplementation(() => {});
+  Location.getLastKnownPositionAsync.mockResolvedValue(sample());
+  db.getFirstAsync.mockImplementation(async sql => sql.includes('codriver_preferences') ? { lead: 'early' }
+    : sql.includes('trace_enabled') ? { trace_enabled: 0 } : null);
+  await render(<Ready />);
+  expect(controls('코드라이버 무음 검증', 'switch')[0].props.accessibilityState.checked).toBe(false);
+  await click('코드라이버 무음 검증', 'switch');
+  expect(arm).not.toHaveBeenCalled();
+  await click('일지 시작');
+  expect(arm).toHaveBeenCalledWith(router.replace.mock.calls[0][0].params.cmd, 9);
+  expect(db.runAsync).not.toHaveBeenCalled();
 });
 
 it('opens the full list without location and only asks for foreground permission on a tap', async () => {

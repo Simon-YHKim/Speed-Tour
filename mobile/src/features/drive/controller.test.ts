@@ -1,8 +1,11 @@
 import * as gps from '@/adapters/location';
+import { watchMotion } from '@/adapters/motion';
 import * as profile from '@/profile/store';
 import * as store from '@/storage/sessions';
 import * as catalog from '@/winding/catalog';
 import { DriveController } from './controller';
+
+jest.mock('@/adapters/motion', () => ({ watchMotion: jest.fn() }));
 
 jest.mock('@/adapters/location', () => ({
   tickNow: jest.fn(), foreground: jest.fn(), gpsStatus: jest.fn(), watchDrive: jest.fn(), onForegroundChange: jest.fn(),
@@ -57,6 +60,38 @@ afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 function sample(observed: number, speed: number | null) {
   callback({ utcMs: offset + observed, speed, lat: 0, lon: 0, accuracy: 4, source: 'device' });
 }
+
+it('only subscribes with one-drive consent and leaves a silent report after saving', async () => {
+  const stop = jest.fn();
+  jest.mocked(watchMotion).mockReturnValue({ remove: stop });
+  const c = new DriveController();
+  c.prepareTrial(params.cmd, 6);
+  await c.enter(params); await drain();
+  expect(watchMotion).toHaveBeenCalledTimes(1);
+  expect(c.getSnapshot().report).toBeNull();
+  sample(0, 0);
+  lifecycle(false);
+  expect(stop).toHaveBeenCalledTimes(1);
+  lifecycle(true); await drain();
+  expect(watchMotion).toHaveBeenCalledTimes(2);
+  await c.pause();
+  expect(stop).toHaveBeenCalledTimes(2);
+  await c.resume(); await drain();
+  expect(watchMotion).toHaveBeenCalledTimes(3);
+  await c.pause();
+  await c.finish();
+  expect(c.getSnapshot().report).toMatchObject({ held: 1, events: [] });
+  expect(stop).toHaveBeenCalledTimes(3);
+});
+
+it('does not start a sensor via an unrelated or replayed route command', async () => {
+  const c = new DriveController();
+  c.prepareTrial('other-id', 6);
+  await c.enter(params); await drain();
+  expect(watchMotion).not.toHaveBeenCalled();
+  await c.pause(); await c.finish();
+  expect(c.getSnapshot().report).toBeNull();
+});
 
 it('keeps one session, watch and timer across duplicate entry and observer remounts', async () => {
   const c = new DriveController();

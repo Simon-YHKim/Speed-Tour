@@ -5,6 +5,7 @@ import { createRoot } from 'test-renderer';
 
 import Records from '@/app/(tabs)/records';
 import Result from '@/app/drive/result/[sessionId]';
+import { TrialSummary } from '@/features/drive/TrialSummary';
 import JournalDetail from '@/app/journal/[sessionId]';
 import { getCourseRoad } from '@/data/road';
 import { haversineKm } from '@/geo/nearby';
@@ -48,6 +49,16 @@ const unknownTimeNote = () => root.container.queryAll(node =>
 const button = label => all(label).find(node => node.props.onClick);
 const tap = async label => act(async () => button(label).props.onClick());
 const screen = async element => act(async () => root.render(element));
+
+it('shows the proposed wording and an explicit empty state in the trial summary', async () => {
+  const report = { sensorPairs: 4, pairs: 7, held: 2,
+    events: [{ at: 200, remaining: 60, elapsedMs: 15000, side: '오른쪽', usedMotion: true, braking: true, status: '예고' }] };
+  await screen(<TrialSummary report={report} />);
+  expect(root.container.queryAll(n => n.children.includes('코드라이버 무음 검증')).length).toBeGreaterThan(0);
+  expect(root.container.queryAll(n => n.children.includes('60미터, 오른쪽 굽이.')).length).toBeGreaterThan(0);
+  await screen(<TrialSummary report={{ ...report, events: [] }} />);
+  expect(root.container.queryAll(n => n.children.includes('예고 시점을 통과한 굽이가 없어요.')).length).toBeGreaterThan(0);
+});
 
 beforeEach(() => {
   jest.clearAllMocks();

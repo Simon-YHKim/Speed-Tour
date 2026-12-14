@@ -49,7 +49,7 @@ export default function DriveHud() {
 
   const reverse = row.direction === 'BA';
   const signal = m.signal === 'demo' ? '모의 위치 · 신호 대기' : m.signal === 'offRoute' ? '경로 이탈' :
-    m.speed === null ? '신호 대기' : 'GPS 수신';
+    m.speed === null ? '신호 대기' : m.signal === 'waiting' ? '위치 확인 중' : 'GPS 수신';
   const remaining = m.matched && m.progress !== null && course?.km != null ? course.km * (1 - m.progress) : null;
   const speedPanel = <View style={[s.panel, compact && { paddingVertical: space.xs }]}>
     <Text style={s.caption}>GPS 속도 · 참고 기록</Text>

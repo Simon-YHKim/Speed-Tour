@@ -16,16 +16,17 @@ export function addInterval(totals: Totals, state: Activity, from: number, to: n
 }
 
 export type Fix = Coordinate & {
-  utcMs: number; tick: number; accuracy: number | null; speed: number | null; source: 'device' | 'demo';
+  utcMs: number; tick: number; accuracy: number | null; speed: number | null; heading?: number; source: 'device' | 'demo';
 };
 export type Observation = Omit<Fix, 'tick'>;
 type LocationSample = {
   timestamp: number; mocked?: boolean;
-  coords: { latitude: number; longitude: number; accuracy: number | null; speed: number | null };
+  coords: { latitude: number; longitude: number; accuracy: number | null; speed: number | null; heading?: number | null };
 };
 export function normalizeLocation(sample: LocationSample): Observation {
-  const { latitude: lat, longitude: lon, accuracy, speed } = sample.coords;
-  return { lat, lon, accuracy, speed, utcMs: Math.round(sample.timestamp), source: sample.mocked ? 'demo' : 'device' };
+  const { latitude: lat, longitude: lon, accuracy, speed, heading } = sample.coords;
+  return { lat, lon, accuracy, speed, utcMs: Math.round(sample.timestamp), source: sample.mocked ? 'demo' : 'device',
+    ...(heading != null && heading >= 0 && heading < 360 ? { heading } : {}) };
 }
 export type DriveSummary = { totals: Totals; distanceM: number; complete: boolean };
 export type Signal = 'waiting' | 'device' | 'offRoute' | 'demo';
@@ -46,6 +47,7 @@ export class DriveRecorder {
   private activity: Activity = 'unknown';
   private candidate: { state: Activity; since: number } | null = null;
   private progress: number | null = null;
+  private progressFix: Fix | null = null;
   private matched: number | null = null;
   private readonly coverage = new ForwardCoverage();
   private nearExit = 0;
@@ -64,6 +66,7 @@ export class DriveRecorder {
     this.candidate = null;
     this.activity = 'unknown';
     this.matched = null;
+    this.progressFix = null;
     this.nearExit = 0;
     this.signal = 'waiting';
   }
@@ -120,7 +123,14 @@ export class DriveRecorder {
 
     const stepM = adjacent ? haversineKm(previous, fix) * 1000 : 0;
     this.summary = { ...this.summary, totals, distanceM: this.summary.distanceM + stepM };
-    const along = good ? this.route.match(fix) : null;
+    const projection = good ? this.route.match(fix) : null;
+    // A nearby opposite leg can be hundreds of metres ahead along the route.
+    // Compare against the last accepted fix, not the previous (possibly rejected) projection.
+    const anchor = this.progressFix;
+    const jump = adjacent && projection !== null && this.progress !== null && anchor !== null &&
+      fix.tick - anchor.tick <= maxGapMs && fix.utcMs - anchor.utcMs <= maxGapMs &&
+      Math.abs(projection - this.progress) * this.route.lengthM > haversineKm(anchor, fix) * 1000 + 30;
+    const along = jump ? null : projection;
     if (!adjacent) this.nearExit = 0;
     const advance = adjacent && this.matched !== null && along !== null ? along - this.matched : 0;
     // Ignore projection jumps at switchbacks and never credit the distance across a gap.
@@ -131,9 +141,10 @@ export class DriveRecorder {
       advance * this.route.lengthM >= -exitJitterM && this.route.exit && haversineKm(fix, this.route.exit) <= 0.030;
     this.nearExit = atExit ? this.nearExit + 1 : 0;
     if (this.nearExit >= 2) this.arrived = true;
-    if (along !== null) this.progress = along;
+    if (along !== null) { this.progress = along; this.progressFix = fix; }
+    else if (!jump) this.progressFix = null;
     this.matched = along;
-    this.signal = fix.source === 'demo' ? 'demo' : !good || speed === null ? 'waiting' :
+    this.signal = fix.source === 'demo' ? 'demo' : !good || speed === null || jump ? 'waiting' :
       along === null && this.route.lengthM > 0 ? 'offRoute' : 'device';
     if (good) this.lastFixUtcMs = fix.utcMs;
     this.previous = fix;

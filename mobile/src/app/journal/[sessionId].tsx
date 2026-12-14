@@ -5,10 +5,11 @@ import { Text } from 'react-native';
 import { AdSlot } from '@/ads/AdSlot';
 import { getCourseRoad } from '@/data/road';
 import { ConfirmDeletion } from '@/features/journal/ConfirmDeletion';
+import { DriveTicket } from '@/features/journal/DriveTicket';
 import { DriveReview } from '@/features/journal/DriveReview';
 import { JournalNote } from '@/features/journal/JournalNote';
 import { JournalLoadError, JournalPage } from '@/features/journal/JournalPage';
-import { driveDateTime, JournalFact, JournalSummary, sessionDirection } from '@/features/journal/JournalSummary';
+import { JournalSummary } from '@/features/journal/JournalSummary';
 import { JournalTrace } from '@/features/journal/JournalTrace';
 import { JournalVehicle } from '@/features/journal/JournalVehicle';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
@@ -33,7 +34,6 @@ export default function JournalDetail() {
   const { snapshot, reload } = useJournalQuery(load);
   const data = snapshot.status === 'ready' ? snapshot.data : null;
   const course = findCourse(data?.journal.venue_id);
-  const direction = sessionDirection(data?.journal.direction ?? null);
 
   return <JournalPage section="DRIVE JOURNAL" footer={<>
     <ActionButton label="기록함" variant="winding" onPress={() => router.navigate('/records')} />
@@ -47,15 +47,11 @@ export default function JournalDetail() {
     {snapshot.status === 'error' && <JournalLoadError reload={reload} />}
     {snapshot.status === 'ready' && !data && <Text style={s.body}>저장된 일지를 찾을 수 없어요.</Text>}
     {data && <>
-      <Text style={s.caption}>{data.journal.courseName}</Text>
-      <Text accessibilityRole="header" style={s.title}>드라이브 일지</Text>
-      <JournalFact label="일시" value={driveDateTime(data.journal.started_utc_ms)} />
-      <JournalFact label="방향" value={direction.visual} spoken={direction.spoken} />
-      {data.journal.outcome === 'early' && <Text style={s.accent}>중간 종료</Text>}
-      <JournalVehicle id={sessionId} vehicle={data.vehicle} garage={data.garage} refresh={reload} />
+      <DriveTicket row={data.journal} vehicle={data.vehicle} />
       <JournalSummary row={data.journal} />
-      <DriveReview journal={data.journal} route={course?.route ?? emptyRoute} road={getCourseRoad(course?.id)} />
       <JournalNote id={sessionId} note={data.note} />
+      <JournalVehicle id={sessionId} vehicle={data.vehicle} garage={data.garage} refresh={reload} />
+      <DriveReview journal={data.journal} route={course?.route ?? emptyRoute} road={getCourseRoad(course?.id)} />
       <JournalTrace journal={data.journal} route={course?.route ?? emptyRoute} refresh={reload} />
       <ConfirmDeletion target="기록" message="시간과 거리, 메모, 정밀 궤적을 기기에서 함께 지웁니다."
         remove={async () => {

@@ -1,4 +1,4 @@
-import { getWindingCourse } from '@/data/winding';
+import { getAlertPlace } from '@/data/alerts';
 
 import { getDatabase, StorageError } from './database';
 
@@ -50,7 +50,7 @@ export async function getTripVenue() {
 }
 
 export async function setTripVenue(id: string | null) {
-  if (id !== null && !getWindingCourse(id)?.entry) {
+  if (id !== null && !getAlertPlace(id)?.entry) {
     throw new StorageError('진입점이 확인된 코스만 목적지로 지정할 수 있어요.');
   }
   const db = await getDatabase();

@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { getWindingCourse } from '@/data/winding';
+import { getAlertPlace } from '@/data/alerts';
 import { currentAnchor, type Radius, type Region } from '@/domain/proximity/regions';
 import { nearbyId } from '@/domain/proximity/response';
 import { newVisit, transition, type Visit, type Delivery, type Observation } from '@/domain/proximity/visit';
@@ -108,7 +108,7 @@ export type Receipt = { id: string; seq: number; identifier: string; privateCont
 export async function observeRegion(region: Pick<Region,'id'|'revision'|'radius'>, event: Observation,
   delivery: Delivery, native: boolean): Promise<Receipt | null> {
   const now = Date.now();
-  const course = getWindingCourse(region.id);
+  const course = getAlertPlace(region.id);
   if (!course || !currentAnchor(course.alert, now)) return null;
   return transaction(async tx => {
     const gate = await tx.getFirstAsync<{ muted: number; private_notification: number; registered: number; granted_revision: string | null }>(`

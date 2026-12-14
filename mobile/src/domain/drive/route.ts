@@ -33,7 +33,7 @@ export class DriveRoute {
     this.lengthM = this.cumulative[this.cumulative.length - 1];
   }
 
-  match(point: Coordinate) {
+  project(point: Coordinate) {
     let nearestM = Infinity;
     let alongM = 0;
     for (let i = 1; i < this.points.length; i++) {
@@ -45,6 +45,11 @@ export class DriveRoute {
         alongM = this.cumulative[i - 1] + haversineKm(start, foot) * 1000;
       }
     }
+    return { nearestM, alongM };
+  }
+
+  match(point: Coordinate) {
+    const { nearestM, alongM } = this.project(point);
     // Two 15 m accuracy radii permit a small mismatch with the catalog line.
     return this.lengthM > 0 && nearestM <= 30 ? Math.min(1, alongM / this.lengthM) : null;
   }

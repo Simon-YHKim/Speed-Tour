@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Fragment, useCallback, useState } from 'react';
 import { Switch, Text, TextInput, View } from 'react-native';
 import { configureNearby, refreshRegistration } from '@/adapters/geofence';
-import { readTrafficKey, writeTrafficKey } from '@/adapters/traffic';
+import { registerTrafficDevice, trafficDeviceStatus, TrafficError } from '@/adapters/traffic';
 import { permissionSummary } from '@/adapters/proximityPermissions';
 import type { Radius } from '@/domain/proximity/regions';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
@@ -95,36 +95,49 @@ function RoadWeatherSetting({ busy, act }: { busy: boolean; act: (work: () => Pr
     </View>
     <Text style={s.caption}>켜면 와인딩 브리핑을 열 때 코스 진입점 좌표로 날씨를 받아요. 내 위치는 보내지 않아요.</Text>
     {failed && <Text accessibilityRole="alert" style={s.caption}>날씨 자동 확인 설정을 읽을 수 없어요.</Text>}
-    <TrafficKeySetting busy={busy} act={act} />
+    <TrafficDeviceSetting busy={busy} />
   </View>;
 }
 
-/** The user's own ITS open-API key. Kept in SecureStore, never shown back in full. */
-function TrafficKeySetting({ busy, act }: { busy: boolean; act: (work: () => Promise<void>) => Promise<void> }) {
-  const [saved, setSaved] = useState<boolean | null>(null);
+function TrafficDeviceSetting({ busy }: { busy: boolean }) {
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof trafficDeviceStatus>> | null>(null);
   const [draft, setDraft] = useState('');
+  const [working, setWorking] = useState(false);
+  const [notice, setNotice] = useState('');
   useFocusEffect(useCallback(() => {
     let active = true;
-    readTrafficKey().then(key => { if (active) setSaved(!!key); }).catch(() => { if (active) setSaved(false); });
+    trafficDeviceStatus().then(value => { if (active) setStatus(value); });
     return () => { active = false; };
   }, []));
-  const save = (key: string) => void act(async () => {
-    await writeTrafficKey(key);
-    setSaved(!!key.trim());
-    setDraft('');
-  });
+  async function register() {
+    setWorking(true);
+    setNotice('');
+    try {
+      await registerTrafficDevice(draft);
+      setStatus('registered');
+      setDraft('');
+    } catch (error) {
+      setNotice(error instanceof TrafficError && error.kind === 'pairing_rejected'
+        ? '등록 코드를 확인해 주세요. 다른 기기에 사용한 코드는 다시 쓸 수 없어요.'
+        : '기기를 등록하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.');
+    } finally {
+      setWorking(false);
+    }
+  }
   return <View style={{ gap: space.sm, paddingTop: space.sm }}>
-    <Text style={s.name}>국가교통정보센터 인증키</Text>
-    <Text style={s.caption}>{saved === null ? '확인 중' : saved ? '저장됨 · 브리핑에서 교통 확인을 쓸 수 있어요' : '없음'}</Text>
-    <TextInput accessibilityLabel="국가교통정보센터 인증키" value={draft} editable={!busy} secureTextEntry
-      autoCapitalize="none" autoCorrect={false} placeholder="오픈 API 인증키" placeholderTextColor={color.mutedText}
-      onChangeText={setDraft} style={{ minHeight: minTarget, padding: space.sm, borderWidth: 1, borderColor: color.line,
-        backgroundColor: color.panel, color: color.paper, fontSize: font.body }} />
-    <View style={s.row}>
-      <CatalogOption label="인증키 저장" disabled={busy || !draft.trim()} onPress={() => save(draft)} />
-      {saved && <CatalogOption label="인증키 지우기" disabled={busy} onPress={() => save('')} />}
-    </View>
-    <Text style={s.caption}>교통량은 국가교통정보센터 오픈 API 인증키가 있어야 볼 수 있어요. 키는 이 기기의 보안 저장소에 암호화해 두고, 다른 폰으로 옮기면 다시 넣어야 해요. 교통 확인을 누를 때만 코스 범위와 함께 보내요.</Text>
+    <Text style={s.name}>실시간 교통 · 기기 등록</Text>
+    <Text style={s.caption}>{status === null ? '등록 상태 확인 중' : status === 'registered'
+      ? '등록됨 · 브리핑에서 교통 확인을 쓸 수 있어요' : status === 'not_configured'
+        ? '이 빌드에는 교통 중계 서버가 설정되지 않았어요.' : '관리자가 발급한 기기 등록 코드를 한 번 입력하세요.'}</Text>
+    {status === 'not_registered' && <>
+      <TextInput accessibilityLabel="기기 등록 코드" value={draft} editable={!busy && !working} secureTextEntry
+        autoCapitalize="none" autoCorrect={false} placeholder="등록 코드" placeholderTextColor={color.mutedText}
+        onChangeText={setDraft} style={{ minHeight: minTarget, padding: space.sm, borderWidth: 1, borderColor: color.line,
+          backgroundColor: color.panel, color: color.paper, fontSize: font.body }} />
+      <CatalogOption label={working ? '등록 중' : '이 기기 등록'} disabled={busy || working || !draft.trim()}
+        onPress={() => void register()} />
+    </>}
+    {!!notice && <Text accessibilityRole="alert" style={s.caption}>{notice}</Text>}
   </View>;
 }
 
@@ -142,6 +155,7 @@ export default function Settings() {
   </>}>
     <Text style={s.caption}>내 설정</Text>
     <Text accessibilityRole="header" style={s.title}>알림과 주행 설정</Text>
+    <CatalogOption label="코드라이버 설정·미리듣기" onPress={() => router.push('/codriver')} />
     <CatalogOption label="드라이버 카드 · 내 차량" onPress={() => router.push('/profile')} />
     <View style={s.panel}>
       <Text style={s.name}>근처 코스 알림</Text>

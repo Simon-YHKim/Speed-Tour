@@ -21,12 +21,12 @@ export function permissionSummary(p: PermissionState) {
   if (!p.fg.granted) return '앱 사용 중 위치 필요';
   if (!p.precise) return '대략적 위치 · 정밀 위치 필요';
   if (!p.notification.granted) return '알림 권한 필요';
-  if (p.blocked) return '근처 고갯길 알림 채널 차단됨';
+  if (p.blocked) return '근처 코스 알림 채널 차단됨';
   if (!p.bg.granted) return '항상 위치 허용 필요';
   return '정밀 위치 · 항상 허용 · 알림 허용';
 }
 
-// Called only from the explicit second-step button, after the Android settings explanation is visible.
+// Requires explicit opt-in with the background location explanation already visible.
 export async function requestNearbyPermissions() {
   const state = await readPermissions();
   if (!state.precise || !state.services) return;

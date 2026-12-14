@@ -5,6 +5,7 @@ _source/*.zip
 .env
 .env.*
 !.env.example
+/server/.local/
 
 # OS·에디터
 Thumbs.db

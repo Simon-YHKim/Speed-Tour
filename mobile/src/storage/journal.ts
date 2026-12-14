@@ -12,7 +12,7 @@ type JournalRow = Omit<RoadSession, 'status'> & {
   has_trace: 0 | 1;
 };
 export type Journal = Omit<JournalRow, 'has_trace'> & {
-  courseName: string; hasTrace: boolean; hasStoredTrace: boolean;
+  visitOrdinal?: number; courseName: string; hasTrace: boolean; hasStoredTrace: boolean;
 };
 export type JournalTraceSample = Coordinate & { clock_epoch_id: string; tick_ms: number; accuracy_m: number | null };
 
@@ -41,7 +41,15 @@ export async function listJournals() {
 export async function getJournal(id: string) {
   const db = await getDatabase();
   const row = await db.getFirstAsync<JournalRow>(select + ' AND s.session_id = ?', id);
-  return row && toJournal(row);
+  if (!row) return null;
+  const journal = toJournal(row);
+  if (!row.venue_id) return journal;
+  const count = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM sessions s WHERE ${terminalRoad} AND s.venue_id = ?
+       AND (s.started_utc_ms < ? OR (s.started_utc_ms = ? AND s.session_id <= ?))`,
+    row.venue_id, row.started_utc_ms, row.started_utc_ms, row.session_id,
+  );
+  return { ...journal, visitOrdinal: count?.n };
 }
 
 export async function readSessionNote(id: string) {

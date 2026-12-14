@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { AppState, Platform } from 'react-native';
 import { dataVersion } from '@/data/generated/winding.json';
-import { windingCourses } from '@/data/winding';
+import { alertPlaces } from '@/data/alerts';
 import { identifier, movedRegistrationDistance, sameRegions, selectRegions, type Radius, type Region } from '@/domain/proximity/regions';
 import type { Occupancy } from '@/domain/proximity/visit';
 import { haversineKm, type Coordinate } from '@/geo/nearby';
@@ -103,7 +103,7 @@ async function selectCandidates(center: Coordinate | null, radius: Radius) {
   const [trip, saved, rules] = await Promise.all([getTripVenue(), listSaved(), store.venuePreferences()]);
   const savedIds = new Set(saved.map(v => v.venue_id));
   const favorites = [...rules.ranked.filter(id => savedIds.has(id)), ...savedIds];
-  return selectRegions(windingCourses, trip, favorites, rules.muted, center, radius, dataVersion, Date.now());
+  return selectRegions(alertPlaces, trip, favorites, rules.muted, center, radius, dataVersion, Date.now());
 }
 
 async function stopRegions() {
@@ -184,7 +184,7 @@ async function reconcile(sample?: Location.LocationObject) {
   if (canLocate) await startWatch();
   if (cleanupError) throw cleanupError;
   const lastRegistration = replace ? Date.now() : prior.find(r => r.granted_revision)?.updated_utc_ms;
-  const area = windingCourses.find(course => course.id === native[0]?.id)?.region;
+  const area = alertPlaces.find(course => course.id === native[0]?.id)?.region;
   report(!p.near_enabled ? '꺼짐' : !canRegister && perms ? '앱을 닫으면 알림 꺼짐 · ' + permissionSummary(perms)
     : native.length ? `알림 대상 ${native.length}곳 · ${area ?? ''}\n마지막 등록 ${new Date(lastRegistration ?? Date.now()).toLocaleString('ko-KR')}`
     : '위치 또는 목적지 대기');

@@ -1,135 +1,122 @@
+import { getRandomBytesAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
-import type { Coordinate } from '@/geo/nearby';
 import type { LinkSpeed } from '@/domain/road/traffic';
 
-/**
- * Live link speeds from the 국가교통정보센터 (ITS) open API, asked for the course's bounding box only.
- * The API key is the user's own: it is typed into Settings and kept encrypted in SecureStore. The app keeps
- * Android's full backup (journals included), so SecureStore's plugin backup rules are off; an entry restored
- * on another phone cannot be decrypted and reads as no key. It is never bundled, logged or put in an error.
- */
-const endpoint = 'https://openapi.its.go.kr:9443/trafficInfo';
-const keyName = 'road.itsKey';
-const timeoutMs = 10_000;
-/** The feed refreshes about every 5 minutes; a development key allows 100 calls a month, an operating key 1,000. */
-const reuseMs = 5 * 60_000;
-const padDeg = 0.002;
+const storageKey = 'road.trafficDevice.v1';
+const credentialFormat = /^[a-f0-9]{64}$/;
+const pairingFormat = /^[a-f0-9]{32}$/;
+const storageOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 
-export type TrafficErrorKind = 'no_key' | 'offline' | 'timeout' | 'quota' | 'rejected' | 'bad_response';
+type Device = { endpoint: string; credential: string; registered: boolean };
+export type TrafficErrorKind = 'not_configured' | 'not_registered' | 'pairing_rejected' | 'offline' |
+  'timeout' | 'quota' | 'upstream' | 'bad_response';
+
 export class TrafficError extends Error {
-  constructor(readonly kind: TrafficErrorKind, readonly code?: string) {
-    super(`traffic ${kind}${code ? ` ${code}` : ''}`);
+  constructor(readonly kind: TrafficErrorKind) {
+    super(`traffic ${kind}`);
   }
 }
 
-export async function readTrafficKey() {
+function relayAddress() {
+  const address = process.env.EXPO_PUBLIC_ITS_RELAY_URL?.trim().replace(/\/+$/, '') ?? '';
+  if (/^https:\/\/[a-z0-9.-]+(?::\d{1,5})?$/i.test(address)) return address;
+  if (__DEV__ && /^http:\/\/(?:127\.0\.0\.1|localhost|10\.0\.2\.2):\d{1,5}$/.test(address)) return address;
+  return null;
+}
+
+async function readDevice(endpoint: string): Promise<Device | null> {
   try {
-    return (await SecureStore.getItemAsync(keyName)) || null;
+    const raw = await SecureStore.getItemAsync(storageKey, storageOptions);
+    const device = raw ? JSON.parse(raw) : null;
+    return device?.endpoint === endpoint && typeof device.registered === 'boolean' &&
+      typeof device.credential === 'string' && credentialFormat.test(device.credential) ? device : null;
   } catch {
-    // Restored from another phone's backup: the keystore key is gone, so ask for the key again.
-    await SecureStore.deleteItemAsync(keyName).catch(() => undefined);
+    // A restored Android backup cannot decrypt the old device credential.
     return null;
   }
 }
 
-export async function writeTrafficKey(key: string) {
-  const clean = key.trim();
-  if (!clean) await SecureStore.deleteItemAsync(keyName);
-  else await SecureStore.setItemAsync(keyName, clean);
-  recent.clear();
+async function saveDevice(device: Device) {
+  await SecureStore.setItemAsync(storageKey, JSON.stringify(device), storageOptions);
 }
 
-export function courseBox(route: readonly Coordinate[]) {
-  const lats = route.map(p => p.lat), lons = route.map(p => p.lon);
-  const round = (value: number) => Math.round(value * 1e6) / 1e6;
-  return {
-    minX: round(Math.min(...lons) - padDeg), maxX: round(Math.max(...lons) + padDeg),
-    minY: round(Math.min(...lats) - padDeg), maxY: round(Math.max(...lats) + padDeg),
-  };
+export async function trafficDeviceStatus() {
+  const endpoint = relayAddress();
+  if (!endpoint) return 'not_configured';
+  return (await readDevice(endpoint))?.registered ? 'registered' : 'not_registered';
 }
 
-const recent = new Map<string, { at: number; speeds: LinkSpeed[] }>();
-/** A second tap while a request is out joins it instead of spending another call of the monthly quota. */
-const inFlight = new Map<string, Promise<LinkSpeed[]>>();
-
-export async function fetchLinkSpeeds(route: readonly Coordinate[], now = Date.now()): Promise<LinkSpeed[]> {
-  if (route.length < 2) return [];
-  const key = await readTrafficKey();
-  if (!key) throw new TrafficError('no_key');
-  const box = courseBox(route);
-  const cacheKey = `${box.minX},${box.minY},${box.maxX},${box.maxY}`;
-  const cached = recent.get(cacheKey);
-  if (cached && now - cached.at < reuseMs) return cached.speeds;
-  const pending = inFlight.get(cacheKey);
-  if (pending) return pending;
-  const request = requestLinkSpeeds(key, box)
-    .then(speeds => { recent.set(cacheKey, { at: now, speeds }); return speeds; })
-    .finally(() => inFlight.delete(cacheKey));
-  inFlight.set(cacheKey, request);
-  return request;
-}
-
-async function requestLinkSpeeds(key: string, box: ReturnType<typeof courseBox>): Promise<LinkSpeed[]> {
-  const query = new URLSearchParams({
-    apiKey: key, type: 'all', getType: 'json',
-    minX: String(box.minX), maxX: String(box.maxX), minY: String(box.minY), maxY: String(box.maxY),
-  });
+async function request(endpoint: string, path: string, init: RequestInit) {
   const controller = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
-  let response: Response;
+  const timer = setTimeout(() => controller.abort(), 12_000);
   try {
-    response = await fetch(`${endpoint}?${query}`, { headers: { Accept: 'application/json' }, signal: controller.signal });
-  } catch {
-    throw new TrafficError(timedOut ? 'timeout' : 'offline');
+    const response = await fetch(endpoint + path, { ...init, signal: controller.signal, redirect: 'error' });
+    const payload = await response.json().catch(() => null);
+    if (controller.signal.aborted) throw new TrafficError('timeout');
+    return { status: response.status, ok: response.ok, payload };
+  } catch (error) {
+    if (error instanceof TrafficError) throw error;
+    throw new TrafficError(controller.signal.aborted ? 'timeout' : 'offline');
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) throw new TrafficError('rejected', String(response.status));
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch {
-    throw new TrafficError('bad_response');
-  }
-  return parseLinkSpeeds(body);
 }
 
-/**
- * The documented fields are resultCode, resultMsg, linkId, speed (km/h) and createdDate. The JSON wrapper
- * around the list is not documented, so the list is found wherever objects carrying a linkId sit.
- */
-export function parseLinkSpeeds(body: unknown): LinkSpeed[] {
-  const items: Record<string, unknown>[] = [];
-  let resultCode: string | null = null;
-  const walk = (value: unknown, depth: number) => {
-    if (depth > 6 || value === null || typeof value !== 'object') return;
-    if (Array.isArray(value)) { value.forEach(v => walk(v, depth + 1)); return; }
-    const record = value as Record<string, unknown>;
-    if (resultCode === null && record.resultCode != null) resultCode = String(record.resultCode);
-    if (record.linkId != null) { items.push(record); return; }
-    Object.values(record).forEach(v => walk(v, depth + 1));
-  };
-  walk(body, 0);
-  if (items.length === 0 && resultCode !== null && !/^0+$/.test(resultCode)) {
-    throw new TrafficError(resultCode === '4001' ? 'quota' : 'rejected', resultCode);
-  }
-  // Neither readings nor a result code: not the traffic feed (a gateway page, say), so do not report "no traffic".
-  if (items.length === 0 && resultCode === null) throw new TrafficError('bad_response');
-  return items.flatMap(item => {
-    // Number(null) and Number('') are 0, which would read as a standstill.
-    const raw = item.speed;
-    const speed = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-    if (!Number.isFinite(speed) || speed < 0) return [];
-    return [{
-      linkId: String(item.linkId).trim(), speedKmh: speed,
-      createdAt: item.createdDate == null ? null : String(item.createdDate),
-    }];
+let registrationInFlight: Promise<void> | null = null;
+
+export function registerTrafficDevice(value: string) {
+  if (registrationInFlight) return registrationInFlight;
+  registrationInFlight = pair(value).finally(() => { registrationInFlight = null; });
+  return registrationInFlight;
+}
+
+async function pair(value: string) {
+  const endpoint = relayAddress();
+  if (!endpoint) throw new TrafficError('not_configured');
+  const code = value.trim().toLowerCase();
+  if (!pairingFormat.test(code)) throw new TrafficError('pairing_rejected');
+  const existing = await readDevice(endpoint);
+  if (existing?.registered) return;
+  const credential = existing?.credential ?? Array.from(await getRandomBytesAsync(32), byte =>
+    byte.toString(16).padStart(2, '0')).join('');
+  // Save before sending so a lost response can be retried by the same installation.
+  const device = { endpoint, credential, registered: false };
+  await saveDevice(device);
+  const response = await request(endpoint, '/v1/device/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, deviceToken: credential }),
   });
+  if ([400, 401, 409].includes(response.status)) throw new TrafficError('pairing_rejected');
+  if (!response.ok) throw new TrafficError('upstream');
+  if (response.payload?.registered !== true) throw new TrafficError('bad_response');
+  await saveDevice({ ...device, registered: true });
 }
 
-/** Test hook: forget reused readings. */
-export function clearTrafficCache() {
-  recent.clear();
+export async function fetchLinkSpeeds(courseId: string): Promise<LinkSpeed[]> {
+  const endpoint = relayAddress();
+  if (!endpoint) throw new TrafficError('not_configured');
+  const device = await readDevice(endpoint);
+  if (!device?.registered) throw new TrafficError('not_registered');
+  const { ok, status, payload } = await request(endpoint, '/v1/traffic/' + encodeURIComponent(courseId), {
+    headers: { Authorization: 'Bearer ' + device.credential },
+  });
+  if (status === 401) {
+    if ((await readDevice(endpoint))?.credential === device.credential) {
+      await SecureStore.deleteItemAsync(storageKey, storageOptions).catch(() => undefined);
+    }
+    throw new TrafficError('not_registered');
+  }
+  if (status === 429) throw new TrafficError('quota');
+  if (status === 504) throw new TrafficError('timeout');
+  if (!ok) throw new TrafficError(payload?.error === 'bad_response' ? 'bad_response' : 'upstream');
+  if (!Array.isArray(payload?.readings) || !payload.readings.every(isLinkSpeed)) throw new TrafficError('bad_response');
+  return payload.readings;
+}
+
+function isLinkSpeed(value: unknown): value is LinkSpeed {
+  if (value === null || typeof value !== 'object') return false;
+  const { linkId, speedKmh, createdAt } = value as Partial<LinkSpeed>;
+  return typeof linkId === 'string' && /^\d{10}$/.test(linkId) && typeof speedKmh === 'number' &&
+    Number.isFinite(speedKmh) && speedKmh >= 0 && (createdAt === null || typeof createdAt === 'string');
 }

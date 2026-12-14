@@ -1,4 +1,6 @@
-# DESIGN — RallyRoadbook
+# DESIGN — 스피드 투어 (Speed Tour)
+
+앱에는 한글 이름 **스피드 투어**, 영문 표기 **SPEED TOUR**와 금색·아이보리 ST 심벌을 쓴다. 앱 전용 심벌은 `mobile/assets/brand/`에 있다. 원본 키트의 이름과 저작자 표기는 유지한다.
 
 디자인 원본은 사용자가 제공한 키트 `_source/RallyRoadbook_v2.1/`다(DECISIONS 26.12.07 21:47). 이 파일은 그 키트를 가리키는 포인터와 simon-design-first 진단 기록이다. 색·간격·서체 값은 여기에 옮겨 적지 않는다. 앱은 `design/tokens.json`을 직접 읽는다(`mobile/src/theme.ts`).
 

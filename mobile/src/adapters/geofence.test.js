@@ -164,7 +164,7 @@ it('serializes simultaneous enters, masks content, and mutes only the current vi
   await configureNearby(true, 1000); await event(false);
   await Promise.all([event(true), event(true)]);
   const request = Notifications.scheduleNotificationAsync.mock.lastCall[0];
-  expect(request).toMatchObject({ identifier: 'near/JP01/1', content: { title: '랠리 로드북',
+  expect(request).toMatchObject({ identifier: 'near/JP01/1', content: { title: '스피드 투어',
     data: { v: 1, kind: 'nearby', venueId: id, visitId: 1 } } });
   await muteVisit(id, 1);
   expect(sqlite.prepare('SELECT state FROM notification_intent').get().state).toBe('suppressed');

@@ -3,6 +3,8 @@ import { useMemo, useReducer, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getCircuitAccess } from '@/data/alerts';
+import { catalog, catalogTotals, filterCatalog, trackFor } from '@/archive/catalog';
 import { windingCourses } from '@/data/winding';
 import { filterCourses, hasFilters, initialSearch, searchReducer, sourceLabels } from '@/search/winding';
 import { useSaved } from '@/storage/useSaved';
@@ -21,6 +23,17 @@ export default function Search() {
   const { filters, query } = search;
   const result = useMemo(() => filterCourses(windingCourses, search, saved.savedIds), [search, saved.savedIds]);
   const filtered = hasFilters(filters);
+  const archiveQuery = query.trim();
+  const archiveCount = useMemo(() => archiveQuery ? filterCatalog('all', archiveQuery).length : catalog.length, [archiveQuery]);
+  const archiveMatch = !!archiveQuery && archiveCount > 0;
+  const circuits = useMemo(() => {
+    if (!query.trim()) return [];
+    return filterCatalog('circuit', query).filter(venue =>
+      (!filters.sources.length || (filters.sources.includes('kr') && venue.country === '한국') ||
+        (filters.sources.includes('id') && venue.tags.includes('id'))) &&
+      (!filters.gpsOnly || venue.views.some(view => !!trackFor(venue.id, view.key))) &&
+      (!filters.savedOnly || saved.savedIds.has(venue.id)));
+  }, [query, filters, saved.savedIds]);
   const waitingForSaved = filters.savedOnly && saved.status !== 'ready';
 
   return (
@@ -32,7 +45,7 @@ export default function Search() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={<>
           <SectionTitle>FIND COURSE</SectionTitle>
-          <Eyebrow>{`전체 카탈로그 · ${windingCourses.length}곳`}</Eyebrow>
+          <Eyebrow>{`와인딩 ${windingCourses.length}곳 · 서킷 ${catalogTotals.circuit}곳`}</Eyebrow>
           <Title>코스 찾기</Title>
           <View style={styles.header}>
             <TextInput
@@ -46,6 +59,8 @@ export default function Search() {
               returnKeyType="search"
               style={styles.input}
             />
+            <CatalogOption label={archiveQuery ? `전체 아카이브에서 검색 · ${archiveCount}개` : `전체 아카이브 · ${catalog.length}개 항목`}
+              onPress={() => router.push({ pathname: '/archive', params: { query: archiveQuery } })} />
             <View style={styles.options}>
               <CatalogOption label={expanded ? '필터 접기' : filtered ? '필터 열기 · 적용 중' : '필터 열기'}
                 expanded={expanded} onPress={() => setExpanded(!expanded)} />
@@ -56,7 +71,7 @@ export default function Search() {
                 <Text style={styles.groupLabel}>분류</Text>
                 <View style={styles.options}>
                   <Text style={styles.category} accessibilityLabel="현재 분류, 와인딩">와인딩</Text>
-                  <CatalogOption label="서킷" disabled disabledLabel="서킷 · 다음 업데이트" />
+                  <CatalogOption label="서킷" onPress={() => router.push({ pathname: '/archive', params: { filter: 'circuit', query: archiveQuery } })} />
                 </View>
                 <Text style={styles.groupLabel}>출처</Text>
                 <View style={styles.options}>
@@ -64,8 +79,8 @@ export default function Search() {
                     onPress={() => dispatch({ type: 'source', source: 'kr' })} />
                   <CatalogOption label="이니셜 D" selected={filters.sources.includes('id')}
                     onPress={() => dispatch({ type: 'source', source: 'id' })} />
-                  <CatalogOption label="그란 투리스모" disabled disabledLabel="그란 투리스모 · 미지원" />
-                  <CatalogOption label="F1" disabled disabledLabel="F1 · 미지원" />
+                  <CatalogOption label="그란 투리스모" onPress={() => router.push({ pathname: '/archive', params: { filter: 'gt', query: archiveQuery } })} />
+                  <CatalogOption label="F1" onPress={() => router.push({ pathname: '/archive', params: { filter: 'f1', query: archiveQuery } })} />
                 </View>
                 <Text style={styles.groupLabel}>이용 조건</Text>
                 <View style={styles.options}>
@@ -76,12 +91,21 @@ export default function Search() {
                 </View>
               </View>
             )}
+            {!waitingForSaved && circuits.length > 0 && <>
+              <Text style={styles.groupLabel}>서킷 · {circuits.length}곳</Text>
+              {circuits.slice(0, 5).map(venue => <CatalogCourseRow circuit key={venue.id} id={venue.id} name={venue.name}
+                detail={venue.country + (getCircuitAccess(venue.id) ? ' · 출입구 확인' : ' · 시설 정보')}
+                saved={saved.savedIds.has(venue.id)} trip={saved.tripId === venue.id} canSetTrip={!!getCircuitAccess(venue.id)}
+                disabled={!saved.canEdit} onSave={saved.save} onTrip={saved.chooseTrip} />)}
+              {circuits.length > 5 && <CatalogOption label="서킷 결과 모두 보기" onPress={() =>
+                router.push({ pathname: '/archive', params: { filter: 'circuit', query: archiveQuery } })} />}
+            </>}
             {!waitingForSaved && result.status === 'results' && (
-              <Text accessibilityLiveRegion="polite" style={styles.caption}>{`검색 결과 ${result.courses.length}곳`}</Text>
+              <Text accessibilityLiveRegion="polite" style={styles.caption}>{`와인딩 · ${result.courses.length}곳`}</Text>
             )}
           </View>
         </>}
-        ListEmptyComponent={waitingForSaved ? undefined : (
+        ListEmptyComponent={waitingForSaved || circuits.length > 0 || (!filtered && archiveMatch) ? undefined : (
           <Text accessibilityLiveRegion="polite" style={[styles.caption, styles.row]}>
             {result.status === 'no-filter-matches' ? '선택한 조건에 맞는 코스가 없어요.' : '검색 결과가 없어요.'}
           </Text>

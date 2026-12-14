@@ -7,6 +7,7 @@ import { useNearbyLocation } from './useNearbyLocation';
 
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
+  getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   hasServicesEnabledAsync: jest.fn(),
   watchPositionAsync: jest.fn(),
@@ -17,8 +18,8 @@ jest.mock('expo-router', () => ({
 
 let root;
 let state;
-function Probe() {
-  const location = useNearbyLocation();
+function Probe({ auto = false }) {
+  const location = useNearbyLocation(auto);
   useLayoutEffect(() => { state = location; }, [location]);
   return null;
 }
@@ -42,6 +43,18 @@ it('requests permission only on demand and keeps a denied location empty', async
   expect(state.lastReceived).toBeNull();
   expect(state.message).toContain('권한이 제한');
   expect(Location.watchPositionAsync).not.toHaveBeenCalled();
+});
+
+it('starts the home watch with an existing grant and does not ask for a permission dialog', async () => {
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
+  Location.hasServicesEnabledAsync.mockResolvedValue(true);
+  const remove = jest.fn();
+  Location.watchPositionAsync.mockResolvedValue({ remove });
+  await act(async () => root.render(<Probe key="home" auto />));
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  expect(Location.watchPositionAsync).toHaveBeenCalledTimes(1);
+  await act(async () => root.render(<Probe key="away" />));
+  expect(remove).toHaveBeenCalledTimes(1);
 });
 
 it('does not start a watch if a manual center was chosen during the permission dialog', async () => {

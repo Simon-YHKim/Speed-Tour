@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { gpsStatus, onForegroundChange } from '@/adapters/location';
+import { getActiveSession } from '@/storage/sessions';
 import { drive } from '@/features/drive/controller';
 import { duration, followResume, saveFailed, useDrive, useDriveAction } from '@/features/drive/useDrive';
 import { color } from '@/theme';
@@ -20,7 +21,13 @@ export default function Recovery() {
   const [checked, setChecked] = useState(false);
   useEffect(() => {
     let active = true;
-    drive.enter().then(async phase => {
+    getActiveSession().then(async session => {
+      if (!active) return;
+      if (session?.mode === 'circuit') {
+        router.replace('/circuit/records');
+        return;
+      }
+      const phase = await drive.enter();
       if (active && phase === 'live') router.replace('/drive');
       if (active) { setLoadError(''); setChecked(true); }
     }).catch(() => { if (active) setLoadError('저장된 일지를 읽을 수 없어요.'); });

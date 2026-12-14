@@ -67,6 +67,16 @@ async function press(label: string, index = 0) {
   await act(async () => button.props.onClick());
 }
 
+it('preserves an archive-only query without reporting an empty search', async () => {
+  await act(async () => root.render(<Search />));
+  expect(buttons('전체 아카이브 · 325개 항목')).toHaveLength(1);
+  const input = root.container.queryAll(node => node.props.accessibilityLabel === '코스명, 지역, 설명 검색' && !!node.props.onChangeText)[0];
+  await act(async () => input.props.onChangeText(' 알자스 '));
+  expect(root.container.queryAll(node => node.children.includes('검색 결과가 없어요.'))).toHaveLength(0);
+  await press('전체 아카이브에서 검색 · 1개');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/archive', params: { query: '알자스' } });
+});
+
 it('reflects an unsaved destination and subsequent bookmark edits across both screens', async () => {
   await act(async () => root.render(<><Search /><Saved /></>));
   await press(`${name} 목적지 지정`);

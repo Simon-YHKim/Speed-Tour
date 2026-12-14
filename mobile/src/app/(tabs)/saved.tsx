@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
-import { getWindingCourse, type WindingCourse } from '@/data/winding';
+import { savedPlace } from '@/data/alerts';
+import { getWindingCourse } from '@/data/winding';
 import { haversineKm } from '@/geo/nearby';
 import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
 import { useSaved } from '@/storage/useSaved';
@@ -13,7 +14,7 @@ import { CatalogOption } from '@/ui/CatalogOption';
 import { SavedFeedback } from '@/ui/SavedFeedback';
 import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
 
-function entryStatus(course?: WindingCourse) {
+function entryStatus(course: ReturnType<typeof savedPlace>) {
   if (!course) return '현재 카탈로그에 없는 코스';
   if (!course.entry) return '알림 가능한 진입점 없음';
   return course.alert ? '알림 가능한 진입점 있음' : '진입점 있음 · 알림 미지원';
@@ -24,10 +25,10 @@ export default function Saved() {
   const lastPosition = useLastKnownPosition();
   const [distanceSort, setDistanceSort] = useState(false);
   const sortPosition = distanceSort ? lastPosition : null;
-  const trip = saved.tripId === null ? undefined : getWindingCourse(saved.tripId);
+  const trip = saved.tripId === null ? undefined : savedPlace(saved.tripId);
   const rows = useMemo(() => {
     const items = saved.rows.filter(({ venue_id }) => venue_id !== saved.tripId).map(({ venue_id: id }) => {
-      const course = getWindingCourse(id);
+      const course = savedPlace(id);
       const distance = sortPosition && course?.entry ? haversineKm(sortPosition, course.entry) : null;
       return { id, course, distance };
     });
@@ -35,11 +36,11 @@ export default function Saved() {
   }, [saved.rows, saved.tripId, sortPosition]);
 
   const empty = saved.status === 'ready' && saved.rows.length === 0;
-  function courseRow(id: string, course: WindingCourse | undefined, distance: number | null) {
+  function courseRow(id: string, course: ReturnType<typeof savedPlace>, distance: number | null) {
     const status = entryStatus(course);
     const detail = distance === null ? status : `${status} · ${distance.toFixed(1)} km`;
     return (
-      <CatalogCourseRow id={id} name={course?.name ?? id} detail={detail} unavailable={!course}
+      <CatalogCourseRow id={id} circuit={!getWindingCourse(id)} name={course?.name ?? id} detail={detail} unavailable={!course}
         saved={saved.savedIds.has(id)} trip={saved.tripId === id} canSetTrip={!!course?.entry}
         disabled={!saved.canEdit} onSave={saved.save} onTrip={saved.chooseTrip} />
     );

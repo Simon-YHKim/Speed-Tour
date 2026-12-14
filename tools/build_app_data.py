@@ -1,8 +1,9 @@
 """Generate the bundled winding catalog and SQLite migrations from the read-only design kit.
 
-Usage (from the repo root):  python tools/build_app_data.py
-Writes winding.json, migrations.json and road.json under mobile/src/data/generated/.
+Usage: python tools/build_app_data.py [--basemap-source ne_10m_roads.geojson]
+Writes the app catalogs and, with an input file, the offline basemap.
 """
+import argparse
 import datetime
 import hashlib
 import json
@@ -109,6 +110,116 @@ def build_migrations(kit, generated_at):
     }
 
 
+def build_missions(kit, winding):
+    data = Path(kit) / "data"
+    classification, catalog, anchors = (json.loads((data / n).read_bytes()) for n in SOURCES)
+    places = {p["venueId"]: p for p in catalog["places"]}
+    gates = {a["venueId"]: a for a in anchors["anchors"] if a["kind"] == "circuit"}
+    entries = {w["id"]: w["entry"] for w in winding["venues"]}
+    missions = []
+    for venue in classification["venues"]:
+        kind = venue["category"]
+        if kind not in ("winding", "circuit") or not venue["hasPhysicalPoint"]:
+            continue
+        venue_id = venue["id"]
+        place = places[venue_id]
+        entry = entries.get(venue_id)
+        if gate := gates.get(venue_id):
+            entry = {"label": gate["label"], "lat": gate["latitude"], "lon": gate["longitude"]}
+        lon, lat = place["anchor"]
+        missions.append({
+            "id": venue_id, "kind": kind, "name": venue["name"], "country": place["country"],
+            "region": place["region"], "summary": place["summary"], "source": place["src"],
+            "point": {"lat": entry["lat"], "lon": entry["lon"]} if entry else {"lat": lat, "lon": lon},
+            "entryLabel": entry["label"] if entry else None,
+            "browseOnly": kind == "circuit" or not entry or venue["eligibility"] != "hud_candidate",
+        })
+    return {"venues": sorted(missions, key=lambda venue: venue["id"])}
+
+
+BASEMAP_SHA = "66a0c7b438e92fd124822cc5921cfa11042f48c294ade5e0f03f2c6640fd0248"
+BASEMAP_GRID = 2
+
+
+def build_archive(kit):
+    """Drawing coordinates stay in the preview layer. GPS routes require a per-layout grant."""
+    def load(name):
+        return json.loads((kit / "data" / name).read_bytes())
+
+    preview = load("archive-previews.json")
+    catalog = load("mobile-catalog.json")
+    places = {p["venueId"]: p for p in catalog["places"]}
+    classes = load("classification.json")
+    venues = {v["id"]: v for v in classes["venues"]}
+    notes = {v["id"]: v for v in load("codriver-catalog.json")["venues"]}
+    drawings = {}
+    for view in preview["views"]:
+        points = view["p"]
+        if not points:
+            raise ValueError(f"empty drawing: {view['key']}")
+        xs, ys = zip(*points)
+        frame = [min(xs) - 45, min(ys) - 45, max(xs) - min(xs) + 90, max(ys) - min(ys) + 90]
+        drawings[view["key"]] = {
+            **{key: view.get(key) for key in ("key", "label", "type", "note", "credit", "license", "src", "dir")},
+            "path": "M" + " ".join(f"{x:g},{y:g}" for x, y in points) + ("Z" if view["c"] else ""),
+            "frame": " ".join(f"{n:g}" for n in frame),
+        }
+    archive = []
+    for item in preview["catalog"]:
+        key = item["id"]
+        venue = venues[key]
+        place = places.get(key, {})
+        archive.append({
+            "id": key, "name": item["name"], "country": item["country"], "tags": venue["sourceTags"],
+            "category": venue["category"], "hasPoint": venue["hasPhysicalPoint"],
+            "summary": place.get("summary") or "", "source": place.get("src") or "",
+            "views": [drawings[k] for k in venue["archiveViewKeys"]],
+            "live": notes[key]["liveGuidanceApproved"],
+        })
+    tracks = []
+    courses = {c["id"]: c for c in catalog["courses"]}
+    for layout in classes["layouts"]:
+        if layout["category"] != "circuit" or not layout["hudCandidate"]:
+            continue
+        course = courses[layout["id"]]
+        tracks.append({
+            "id": course["id"], "venueId": course["venueId"], "direction": course["direction"],
+            "km": course["km"], "gateId": layout["gateId"], "coords": course["coords"],
+        })
+    return archive, tracks
+
+
+def build_basemap(path):
+    raw = Path(path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != BASEMAP_SHA:
+        raise ValueError("Use the pinned Natural Earth v5.1.2 roads GeoJSON")
+    lines, cells = [], {}
+    for feature in json.loads(raw)["features"]:
+        if feature["properties"]["featurecla"] != "Road":
+            continue
+        geometry = feature["geometry"]
+        paths = geometry["coordinates"] if geometry["type"] == "MultiLineString" else [geometry["coordinates"]]
+        for coordinates in paths:
+            points = []
+            for lon, lat, *_ in coordinates:
+                coordinate = (round(lon * 1000), round(lat * 1000))
+                if not points or coordinate != points[-1]:
+                    points.append(coordinate)
+            if len(points) < 2:
+                continue
+            width = BASEMAP_GRID * 1000
+            xs, ys = zip(*points)
+            x0, x1 = min(xs) // width, max(xs) // width
+            y0, y1 = min(ys) // width, max(ys) // width
+            index = len(lines)
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    cells.setdefault(f"{x},{y}", []).append(index)
+            deltas = [(points[0][0], points[0][1])] + [(x - u, y - v) for (u, v), (x, y) in zip(points, points[1:])]
+            lines.append(" ".join(str(v) for pair in deltas for v in pair))
+    return {"source": "Natural Earth 1:10m roads, release v5.1.2", "grid": BASEMAP_GRID, "lines": lines, "cells": cells}
+
+
 ROAD = ROOT / "data" / "road" / "course-links.json"
 
 
@@ -134,13 +245,26 @@ def build_road(path, generated_at):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--basemap-source", type=Path)
+    args = parser.parse_args()
     kst = datetime.timezone(datetime.timedelta(hours=9))
     generated_at = datetime.datetime.now(kst).strftime("%y%m%d %H:%M")
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, data in (("winding.json", build(KIT, generated_at)),
-                       ("migrations.json", build_migrations(KIT, generated_at)),
-                       ("road.json", build_road(ROAD, generated_at))):
+    winding = build(KIT, generated_at)
+    archive, tracks = build_archive(KIT)
+    files = {"archive.json": {"items": archive}, "trackRoutes.json": {"routes": tracks},
+             "winding.json": winding, "migrations.json": build_migrations(KIT, generated_at),
+             "road.json": build_road(ROAD, generated_at), "missions.json": build_missions(KIT, winding)}
+    if args.basemap_source:
+        files["basemap.json"] = build_basemap(args.basemap_source)
+    for name, data in files.items():
         path = OUT / name
+        if path.exists():
+            previous = json.loads(path.read_bytes())
+            previous.pop("_generated", None)
+            if previous == {key: value for key, value in data.items() if key != "_generated"}:
+                continue
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"{path.relative_to(ROOT)}: {path.stat().st_size} bytes")
     return 0

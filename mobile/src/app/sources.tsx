@@ -8,6 +8,7 @@ import { AdSlot } from '@/ads/AdSlot';
 import { sourceLabel, summarizeCatalog } from '@/data/catalog';
 import winding from '@/data/generated/winding.json';
 import { roadDataset } from '@/data/road';
+import { catalog, catalogTotals } from '@/archive/catalog';
 import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
@@ -29,17 +30,18 @@ export default function Sources() {
         <Title>오프라인 자료·앱 정보</Title>
 
         <View style={styles.block}>
-          <Row label="앱 버전" value={app.expo.version} />
+          <Row label={app.expo.name} value={app.expo.version} />
           <Row label="카탈로그 판본" value={winding.dataVersion} />
-          <Row label="수록 범위" value={`와인딩 ${summary.total}곳`} />
-          <Row label="현장 기록 가능" value={`${summary.hudCandidates}곳`} />
-          <Row label="자료만 보기" value={`${summary.browseOnly}곳`} />
+          <Row label="지도 탐색" value={`와인딩 ${summary.total}곳 · 서킷 ${catalogTotals.circuit}곳`} />
+          <Row label="아카이브" value={`${catalog.length}개 항목 · 도면 ${catalogTotals.drawings}개`} />
+          <Row label="와인딩 일지 후보" value={`${summary.hudCandidates}곳`} />
+          <Row label="와인딩 열람 전용" value={`${summary.browseOnly}곳`} />
+          <Row label="서킷 HUD" value={`${catalogTotals.trackVenues}곳 · 레이아웃 ${catalogTotals.trackLayouts}개`} />
           <Row label="출처 구분" value={sources} />
         </View>
 
         <Text style={styles.note}>
-          코스 선과 진입·진출 지점이 모두 앱에 들어 있어서 인터넷 연결 없이도 검색·지도·브리핑·기록을 쓸 수 있어요. 지도
-          타일과 외부 지도 서비스는 쓰지 않아요.
+          도로 배경과 코스 자료가 앱에 들어 있어서 인터넷 연결 없이도 검색·지도·브리핑·기록을 쓸 수 있어요.
         </Text>
         <Text style={styles.note}>
           지도에서 잰 길이는 공식 거리와 다를 수 있어요. 자료의 선형은 실시간 통행 허가를 뜻하지 않아요. 현장 통제·일방통행
@@ -47,6 +49,16 @@ export default function Sources() {
         </Text>
 
         <Fold title="지도·지리 자료 출처">
+          <View style={styles.item}>
+            <Text style={styles.itemTitle}>© OpenStreetMap contributors</Text>
+            <Text selectable style={styles.url}>https://www.openstreetmap.org/copyright</Text>
+            <Text selectable style={styles.url}>인제 피트 레인 · ODbL 1.0 · https://www.openstreetmap.org/way/677355827/history/5</Text>
+            <Text style={styles.body}>한국 지도의 도로·지명·물·녹지 · Geofabrik 2026-12-09 스냅샷 · ODbL 1.0</Text>
+          </View>
+          <View style={styles.item}>
+            <Text style={styles.itemTitle}>Natural Earth 1:10m Roads</Text>
+            <Text style={styles.body}>한국 상세 지도 범위 밖에서 표시하는 주요 도로 · v5.1.2 · 퍼블릭 도메인</Text>
+          </View>
           {winding.licenses.map((license) => (
             <View key={license.name} style={styles.item}>
               <Text style={styles.itemTitle}>{license.name}</Text>
@@ -76,7 +88,7 @@ export default function Sources() {
           </View>}
           <View style={styles.item}>
             <Text style={styles.itemTitle}>국가교통정보센터 실시간 교통소통정보</Text>
-            <Text style={styles.body}>도로 상황의 교통 (설정에 넣은 인증키로 조회)</Text>
+            <Text style={styles.body}>도로 상황의 교통 (등록된 기기에서 중계 서버로 조회)</Text>
             <Text style={styles.body}>공공데이터포털 이용허락범위 제한 없음</Text>
           </View>
         </Fold>
@@ -110,14 +122,14 @@ export default function Sources() {
         <Fold title="서체·그림·아이콘">
           <View style={styles.item}>
             <Text style={styles.itemTitle}>Roadbook Relay Oblique</Text>
-            <Text style={styles.body}>RallyRoadbook 시간·속도 표시용으로 새로 그린 독자 서체. 한글은 기기 기본 서체를 써요.</Text>
+            <Text style={styles.body}>시간·속도 표시용으로 새로 그린 독자 서체. 한글은 기기 기본 서체를 써요.</Text>
           </View>
           <View style={styles.item}>
             <Text style={styles.itemTitle}>코스 선택 배경 일러스트 3장</Text>
             <Text style={styles.body}>디자인 키트용으로 새로 만든 분위기 일러스트예요. 실제 방향과 위치는 지리 자료를 따라요.</Text>
           </View>
           <View style={styles.item}>
-            <Text style={styles.itemTitle}>RallyRoadbook 디자인 키트 v2.1</Text>
+            <Text style={styles.itemTitle}>원본 디자인 키트 · RallyRoadbook v2.1</Text>
             <Text style={styles.body}>아이콘·핀·버튼·색 토큰.</Text>
           </View>
         </Fold>

@@ -1,6 +1,15 @@
 # HANDOFF — 스피드 투어 (Speed Tour)
 
-## Latest — 2026-12-15 06:59 KST · 게시판 원격 적용 · PR #19 머지
+## Latest — 2026-12-15 07:13 KST · iOS 시뮬레이터 빌드(EAS)
+
+- PR #19 머지(`8bc41be`, 커밋 유지). 작업자 워크트리 `E:/st-wt/avatar`·`E:/st-wt/board-server`와 머지된 브랜치 3개를 로컬·원격에서 지웠다(avatar의 node_modules 연결을 먼저 끊었다).
+- EAS 프로젝트를 Simon의 Expo 계정에 만들고 `app.json`에는 `extra.eas.projectId`만 넣었다. `owner`(계정 이름)는 공개 저장소라 넣지 않았다 — EAS는 로그인한 계정을 쓴다. `eas init`이 `app.config.js` 계산값(monetization 등)을 `app.json`에 복사한 것은 되돌렸다.
+- `mobile/eas.json`에 `ios-simulator` 프로필. 빌드 ed03fd1a(커밋 9567dd9) 성공, 8분, 시뮬레이터용 산출물 있음. `.env`는 `.gitignore`라 올라가지 않아 이 빌드에는 중계 주소가 없다.
+- **다음 1개** — Mac이 있는 곳에서 시뮬레이터 산출물로 첫 실행·하단 바·초상화·게시판 화면을 확인한다.
+- **막힌 것** — Mac 없음. 실기기 iPhone은 Apple 개발자 계정 필요. App Store 전에 번들 ID와 암호화 신고값을 Simon이 정해야 한다.
+
+
+## 이전 기록 — 2026-12-15 06:59 KST · 게시판 원격 적용 · PR #19 머지
 
 - Simon 승인 4건(DECISIONS 26.12.15 06:56): 원격 적용, 2nd-B 아바타 공개, PR #19 머지, EAS iOS 시뮬레이터 빌드.
 - 원격 D1 `speed-tour-its`에 0003 적용(표 `board_posts`·`board_reports`와 인덱스 3개). 이어서 Worker 배포: 중계 `speed-tour-its` 0044603a(직전 08ca1001), 관리 `speed-tour-admin` 3baa3ddf(직전 d0ec318f). 되돌릴 때는 `npx wrangler rollback <직전 버전> --name <Worker>`; 0003 표는 추가만 했으므로 남겨도 된다.

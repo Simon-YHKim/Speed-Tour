@@ -1,89 +1,148 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { createItsProvider, parseItsTraffic, trafficCourses, UpstreamError } from './its-provider.mjs';
 import { openLocalDatabase } from './local-d1.mjs';
+import { newInviteCode, normalizeInvite, normalizeNickname, sha256 } from './shared.mjs';
 import { createSqlStore, createTrafficRelay } from './traffic-relay.mjs';
 import worker from './worker.mjs';
 
 const randomHex = bytes => randomBytes(bytes).toString('hex');
 const origin = 'https://relay.test';
+const DAY = 86_400_000;
+
+async function addInvite(db, { memberId = null, now = Date.now(), days = 7 } = {}) {
+  const code = newInviteCode();
+  await db.prepare('INSERT INTO invites (code_hash, member_id, memo, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(await sha256(normalizeInvite(code)), memberId, 'test', now, now + days * DAY).run();
+  return code;
+}
 
 function client(handle) {
+  const send = (path, method, token, body) => handle(new Request(origin + path, {
+    method, headers: token ? { Authorization: 'Bearer ' + token } : {}, body: body === undefined ? undefined : JSON.stringify(body),
+  }));
   return {
-    pair: (code, deviceToken) => handle(new Request(origin + '/v1/device/register', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, deviceToken }),
-    })),
-    traffic: (id, deviceToken) => handle(new Request(origin + '/v1/traffic/' + id, {
-      headers: deviceToken ? { Authorization: 'Bearer ' + deviceToken } : {},
-    })),
+    join: (invite, deviceToken, nickname) => send('/v1/members', 'POST', null, { invite, deviceToken, nickname }),
+    me: token => send('/v1/me', 'GET', token),
+    rename: (token, nickname) => send('/v1/me', 'PATCH', token, { nickname }),
+    leave: token => send('/v1/me', 'DELETE', token),
+    traffic: (id, token) => send('/v1/traffic/' + id, 'GET', token),
   };
 }
 
 function relayOn(db, options) {
-  return client(createTrafficRelay({ store: createSqlStore(db), courses: trafficCourses(), ...options }).handle);
+  return client(createTrafficRelay({ store: createSqlStore(db), courses: trafficCourses(), queryIts: async () => [], ...options }).handle);
 }
 
-test('only one device can pair, a lost registration response can be retried, and coordinates are refused', async t => {
+test('migrations apply over the untracked first schema already on the remote database', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'speed-tour-migrate-'));
+  const file = join(directory, 'relay.sqlite');
+  const raw = new DatabaseSync(file);
+  raw.exec(readFileSync(new URL('./migrations/0001_relay.sql', import.meta.url), 'utf8'));
+  raw.exec("INSERT INTO quotas (month, calls) VALUES ('2026-12', 4)");
+  raw.close();
+  const db = openLocalDatabase(file);
+  t.after(() => {
+    db.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  assert.equal(await db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'devices'").first().then(row => row.n), 0);
+  assert.equal((await db.prepare("SELECT calls FROM quotas WHERE month = '2026-12'").first()).calls, 4);
+  assert.deepEqual((await db.prepare('SELECT key, value FROM settings ORDER BY key').all()).results.map(row => ({ ...row })),
+    [{ key: 'its_monthly_limit', value: 100 }, { key: 'member_monthly_limit', value: 30 }]);
+});
+
+test('members join once with an invite, retry a lost response, replace a device and leave', async t => {
   const db = openLocalDatabase(':memory:');
   t.after(() => db.close());
-  const code = randomHex(16), owner = randomHex(32), other = randomHex(32);
+  const owner = randomHex(32), other = randomHex(32);
   let calls = 0;
   const courses = trafficCourses();
-  const { pair, traffic } = client(createTrafficRelay({ store: createSqlStore(db), pairingCode: code, courses, queryIts: async course => {
+  const relay = relayOn(db, { queryIts: async course => {
     assert.deepEqual(course, courses.get('SS1'));
     calls++;
     return [];
-  } }).handle);
-  assert.equal((await traffic('SS1', owner)).status, 401);
-  assert.equal((await pair(randomHex(16), owner)).status, 401);
-  assert.equal((await pair(code, owner)).status, 200);
-  assert.equal((await pair(code, owner)).status, 200);
-  assert.equal((await pair(code, other)).status, 409);
-  assert.equal((await traffic('SS1', other)).status, 401);
-  assert.equal((await traffic('ZZ1', owner)).status, 404);
-  assert.equal((await traffic('SS1?lat=38', owner)).status, 404);
-  assert.equal((await traffic('SS1', owner)).status, 200);
+  } });
+  const code = await addInvite(db);
+  assert.equal((await relay.traffic('SS1', owner)).status, 401);
+  assert.equal((await relay.join(newInviteCode(), owner, '레인')).status, 401);
+  assert.equal((await relay.join('nope', owner, '레인')).status, 401);
+  assert.equal((await relay.join(code, 'x'.repeat(64), '레인')).status, 400);
+  assert.deepEqual(await (await relay.join(code, owner)).json(), { error: 'invalid_nickname' });
+  assert.equal((await relay.join(code, owner, '레\u202e인')).status, 400);
+
+  const joined = await relay.join(code, owner, '  레인  ');
+  assert.equal(joined.status, 200);
+  assert.deepEqual({ ...(await joined.json()).member, joinedAt: 0 },
+    { nickname: '레인', status: 'active', joinedAt: 0, month: (await (await relay.me(owner)).json()).member.month, used: 0, monthlyLimit: 30 });
+  // A lost response: the same device sends the same code again, typed differently.
+  assert.equal((await relay.join(code.toLowerCase().replace(/-/g, ' ').replace(/0/g, 'o'), owner)).status, 200);
+  assert.equal((await relay.join(code, other, '남')).status, 401);
+  assert.equal((await relay.rename(owner, '\u0007')).status, 400);
+  assert.equal((await (await relay.rename(owner, '새 이름')).json()).member.nickname, '새 이름');
+  assert.equal((await relay.traffic('ZZ1', owner)).status, 404);
+  assert.equal((await relay.traffic('SS1?lat=38', owner)).status, 404);
+  assert.equal((await relay.traffic('SS1', owner)).status, 200);
   assert.equal(calls, 1);
-  // A new pairing code cannot add a second device while one is active.
-  const code2 = randomHex(16);
-  const next = relayOn(db, { pairingCode: code2, queryIts: async () => [] });
-  assert.equal((await next.pair(code2, other)).status, 409);
-  db.exec('UPDATE devices SET active = 0');
-  assert.equal((await traffic('SS1', owner)).status, 401);
-  assert.equal((await pair(code, owner)).status, 409);
-  // After the old device is revoked, the new code registers the new device.
-  assert.equal((await next.pair(code2, other)).status, 200);
-  assert.equal((await next.traffic('SS1', other)).status, 200);
-  assert.equal((await next.traffic('SS1', owner)).status, 401);
+
+  // A new phone: the admin issues a device code for the member; the old device stops working.
+  const { id } = await db.prepare('SELECT id FROM members').first();
+  const replacement = await addInvite(db, { memberId: id });
+  assert.equal((await relay.join(replacement, other)).status, 200);
+  assert.equal((await relay.join(replacement, other)).status, 200);
+  assert.equal((await relay.join(replacement, owner)).status, 401);
+  assert.equal((await relay.me(owner)).status, 401);
+  assert.equal((await (await relay.me(other)).json()).member.nickname, '새 이름');
+  // A device that already belongs to a member cannot take another invite.
+  assert.deepEqual(await (await relay.join(await addInvite(db), other, '둘')).json(), { error: 'device_in_use' });
+  assert.equal((await relay.join(await addInvite(db, { days: -1 }), randomHex(32), '만료')).status, 401);
+  const revoked = await addInvite(db);
+  await db.prepare('UPDATE invites SET revoked_at = 1').bind().run();
+  assert.equal((await relay.join(revoked, randomHex(32), '취소')).status, 401);
+
+  await db.prepare("UPDATE members SET status = 'suspended'").bind().run();
+  assert.deepEqual(await (await relay.traffic('SS1', other)).json(), { error: 'suspended' });
+  assert.equal((await (await relay.me(other)).json()).member.status, 'suspended');
+
+  assert.deepEqual(await (await relay.leave(other)).json(), { deleted: true });
+  assert.equal((await relay.me(other)).status, 401);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM members').first()).n, 0);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM invites WHERE used_device IS NOT NULL').first()).n, 0);
   assert.equal(calls, 1);
 });
 
-test('rejects oversized and malformed registrations', async t => {
+test('rejects oversized and malformed requests', async t => {
   const db = openLocalDatabase(':memory:');
   t.after(() => db.close());
-  const { handle } = createTrafficRelay({ store: createSqlStore(db), pairingCode: randomHex(16), courses: trafficCourses(),
-    queryIts: async () => [] });
-  const post = body => handle(new Request(origin + '/v1/device/register', { method: 'POST', body }));
+  const { handle } = createTrafficRelay({ store: createSqlStore(db), courses: trafficCourses(), queryIts: async () => [] });
+  const post = body => handle(new Request(origin + '/v1/members', { method: 'POST', body }));
   assert.equal((await post('x'.repeat(2048))).status, 413);
-  assert.equal((await handle(new Request(origin + '/v1/device/register', {
+  assert.equal((await handle(new Request(origin + '/v1/members', {
     method: 'POST', headers: { 'Content-Length': '2048' }, body: '{}',
   }))).status, 413);
   const chunks = new ReadableStream({ start(controller) {
     for (let i = 0; i < 4; i++) controller.enqueue(new TextEncoder().encode('가'.repeat(100)));
     controller.close();
   } });
-  assert.equal((await handle(new Request(origin + '/v1/device/register', { method: 'POST', body: chunks, duplex: 'half' }))).status, 413);
+  assert.equal((await handle(new Request(origin + '/v1/members', { method: 'POST', body: chunks, duplex: 'half' }))).status, 413);
   assert.equal((await post('{')).status, 400);
-  assert.equal((await post(JSON.stringify({ code: 'A'.repeat(32), deviceToken: randomHex(32) }))).status, 401);
-  assert.equal((await handle(new Request(origin + '/v1/device/register'))).status, 404);
+  assert.equal((await post('[]')).status, 400);
+  assert.equal((await post(null)).status, 400);
+  assert.equal((await handle(new Request(origin + '/v1/members'))).status, 404);
+  assert.equal((await handle(new Request(origin + '/v1/me', { method: 'PUT' }))).status, 404);
+  assert.equal((await handle(new Request(origin + '/v1/device/register', { method: 'POST', body: '{}' }))).status, 404);
+  assert.equal(normalizeNickname('a'.repeat(21)), null);
+  assert.equal(normalizeNickname('가'.repeat(20)), '가'.repeat(20));
+  assert.equal(normalizeNickname('민\ufffd수'), null);
 });
 
-test('reuses a course for 5 minutes and limits upstream calls across instances and a KST month change', async t => {
+test('counts ITS calls per member and for the relay, reuses a course for 5 minutes and resets at the KST month', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'speed-tour-its-'));
   const file = join(directory, 'relay.sqlite');
   const db = openLocalDatabase(file);
@@ -93,34 +152,48 @@ test('reuses a course for 5 minutes and limits upstream calls across instances a
     db.close();
     rmSync(directory, { recursive: true, force: true });
   });
-  const code = randomHex(16), credential = randomHex(32);
   let now = Date.parse('2026-12-31T14:50:00Z');
   let calls = 0;
-  const [, courseB, courseC] = trafficCourses().keys();
-  const options = { pairingCode: code, monthlyLimit: 2, clock: () => now,
-    queryIts: async () => { calls++; return [{ linkId: '2650024100', speedKmh: 64, createdAt: '20261231235000' }]; } };
+  const reading = [{ linkId: '2650024100', speedKmh: 64, createdAt: '20261231235000' }];
+  const options = { clock: () => now, queryIts: async () => { calls++; return reading; } };
+  await db.prepare("UPDATE settings SET value = CASE key WHEN 'its_monthly_limit' THEN 3 ELSE 2 END").bind().run();
   const first = relayOn(db, options);
-  assert.equal((await first.pair(code, credential)).status, 200);
-  const response = await first.traffic('SS1', credential);
+  const a = randomHex(32), b = randomHex(32);
+  assert.equal((await first.join(await addInvite(db, { now }), a, 'A')).status, 200);
+  assert.equal((await first.join(await addInvite(db, { now }), b, 'B')).status, 200);
+  const [, courseB, courseC, courseD, courseE] = trafficCourses().keys();
+
+  const response = await first.traffic('SS1', a);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual((await response.json()).readings, [{ linkId: '2650024100', speedKmh: 64, createdAt: '20261231235000' }]);
-  // Another Worker instance on the same database reuses the course within 5 minutes.
+  assert.deepEqual((await response.json()).readings, reading);
+  // Another Worker instance on the same database reuses the course within 5 minutes, uncounted.
   const second = relayOn(restarted, options);
-  const cached = await second.traffic('SS1', credential);
-  assert.equal(cached.status, 200);
-  assert.deepEqual((await cached.json()).readings, [{ linkId: '2650024100', speedKmh: 64, createdAt: '20261231235000' }]);
+  const cached = await second.traffic('SS1', b);
+  assert.deepEqual((await cached.json()).readings, reading);
   assert.equal(calls, 1);
-  assert.equal((await second.traffic(courseB, credential)).status, 200); // the month's second call
-  assert.equal((await second.traffic(courseC, credential)).status, 429);
-  now += 6 * 60_000; // 23:56 KST, the cache is stale and the month is spent
-  assert.equal((await second.traffic('SS1', credential)).status, 429);
-  now += 5 * 60_000; // 00:01 KST on 1 January
-  assert.equal((await second.traffic('SS1', credential)).status, 200);
+  assert.equal((await second.traffic(courseB, a)).status, 200);
+  assert.deepEqual(await (await second.traffic(courseC, a)).json(), { error: 'member_quota' });
+  assert.equal((await second.traffic(courseC, b)).status, 200);
+  const spent = await second.traffic(courseD, b);
+  assert.equal(spent.status, 429);
+  assert.deepEqual(await spent.json(), { error: 'quota' });
   assert.equal(calls, 3);
+  assert.deepEqual((await db.prepare('SELECT calls FROM member_usage ORDER BY calls DESC').all()).results.map(row => row.calls), [2, 1]);
+  assert.equal((await db.prepare('SELECT calls FROM quotas').first()).calls, 3);
+  assert.deepEqual((({ used, monthlyLimit }) => ({ used, monthlyLimit }))((await (await second.me(a)).json()).member), { used: 2, monthlyLimit: 2 });
+
+  // A member limit of 0 blocks live calls without suspending the member.
+  await db.prepare("UPDATE members SET monthly_limit = 0 WHERE nickname = 'B'").bind().run();
+  now += 6 * 60_000; // 23:56 KST, the cache is stale
+  assert.deepEqual(await (await second.traffic('SS1', b)).json(), { error: 'member_quota' });
+  now += 5 * 60_000; // 00:01 KST on 1 January
+  assert.equal((await second.traffic('SS1', a)).status, 200);
+  assert.equal((await second.traffic(courseE, b)).status, 429);
+  assert.equal(calls, 4);
 });
 
-test('the Worker entry answers 503 without its secrets and relays with them', async t => {
+test('the Worker entry answers 503 without its secret or database and relays with them', async t => {
   const db = openLocalDatabase(':memory:');
   const realFetch = globalThis.fetch;
   t.after(() => {
@@ -130,23 +203,21 @@ test('the Worker entry answers 503 without its secrets and relays with them', as
   const unconfigured = await worker.fetch(new Request(origin + '/v1/traffic/SS1'), { DB: db });
   assert.equal(unconfigured.status, 503);
   assert.deepEqual(await unconfigured.json(), { error: 'unavailable' });
-  const noDatabase = await worker.fetch(new Request(origin + '/v1/traffic/SS1'),
-    { ITS_API_KEY: randomHex(16), ITS_DEVICE_PAIRING_CODE: randomHex(16) });
-  assert.equal(noDatabase.status, 503);
+  assert.equal((await worker.fetch(new Request(origin + '/v1/traffic/SS1'), { ITS_API_KEY: randomHex(16) })).status, 503);
 
-  const key = randomHex(16), code = randomHex(16), credential = randomHex(32);
+  const key = randomHex(16), credential = randomHex(32);
   const link = [...trafficCourses().get('SS1').linkIds][0];
   globalThis.fetch = async address => {
     assert.equal(new URL(address).searchParams.get('apiKey'), key);
     return Response.json({ header: { resultCode: 0 }, body: { items: [{ linkId: link, speed: '39.5' }] } });
   };
-  const env = { DB: db, ITS_API_KEY: key + '\n', ITS_DEVICE_PAIRING_CODE: code + '\n', ITS_MONTHLY_LIMIT: '100' };
-  const { pair, traffic } = client(request => worker.fetch(request, env));
-  assert.equal((await pair(code, credential)).status, 200);
-  const response = await traffic('SS1', credential);
+  const env = { DB: db, ITS_API_KEY: key + '\n' };
+  const relay = client(request => worker.fetch(request, env));
+  assert.equal((await relay.join(await addInvite(db), credential, '레인')).status, 200);
+  const response = await relay.traffic('SS1', credential);
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).readings, [{ linkId: link, speedKmh: 39.5, createdAt: null }]);
-  // Bindings are read per request: another database has no registered device.
+  // Bindings are read per request: another database has no such member.
   const other = openLocalDatabase(':memory:');
   t.after(() => other.close());
   const elsewhere = await worker.fetch(new Request(origin + '/v1/traffic/SS1', {

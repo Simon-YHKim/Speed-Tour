@@ -5,6 +5,7 @@ import { Readable } from 'node:stream';
 
 import { createItsProvider, trafficCourses } from './its-provider.mjs';
 import { openLocalDatabase } from './local-d1.mjs';
+import { newInviteCode, normalizeInvite, sha256 } from './shared.mjs';
 import { createSqlStore, createTrafficRelay } from './traffic-relay.mjs';
 
 // Local run of the relay that Cloudflare Workers serves (server/worker.mjs), on loopback only.
@@ -12,15 +13,18 @@ const statePath = resolve(process.env.ITS_STATE_DB ?? 'server/.local/traffic.sql
 mkdirSync(dirname(statePath), { recursive: true, mode: 0o700 });
 const db = openLocalDatabase(statePath);
 
-if (process.argv[2] === '--revoke-device') {
-  db.exec('UPDATE devices SET active = 0 WHERE active = 1');
+if (process.argv[2] === '--create-invite') {
+  // For local testing without the admin page. The code is shown once, in this terminal only.
+  const code = newInviteCode();
+  const now = Date.now();
+  await db.prepare('INSERT INTO invites (code_hash, memo, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .bind(await sha256(normalizeInvite(code)), 'local', now, now + 7 * 86_400_000).run();
   db.close();
-  console.log('Device revoked. Use a new pairing code for the next registration.');
+  console.log(`Invite code (valid 7 days): ${code}`);
 } else {
   const port = Number(process.env.ITS_PORT ?? 8765);
   const relay = createTrafficRelay({
-    store: createSqlStore(db), pairingCode: process.env.ITS_DEVICE_PAIRING_CODE, courses: trafficCourses(),
-    monthlyLimit: Number(process.env.ITS_MONTHLY_LIMIT ?? 100), queryIts: createItsProvider(process.env.ITS_API_KEY),
+    store: createSqlStore(db), courses: trafficCourses(), queryIts: createItsProvider(process.env.ITS_API_KEY),
   });
   const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000, maxHeaderSize: 8_192 }, async (req, res) => {
     const headers = new Headers();

@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { test } from 'node:test';
+
+import { trafficCourses } from '../server/its-provider.mjs';
+import { openLocalDatabase } from '../server/local-d1.mjs';
+import { createSqlStore, createTrafficRelay } from '../server/traffic-relay.mjs';
+import { createAdminApi } from './admin-api.mjs';
+import worker from './worker.mjs';
+
+const origin = 'https://admin.test';
+const adminKey = randomBytes(32).toString('hex');
+const randomHex = bytes => randomBytes(bytes).toString('hex');
+
+function adminOn(db, clock = Date.now) {
+  const { handle } = createAdminApi({ db, adminKey, clock });
+  let cookie = '';
+  const call = async (path, method = 'GET', body, extra = {}) => {
+    const headers = { ...(cookie ? { Cookie: cookie } : {}), ...(method === 'GET' ? {} : { 'X-Requested-With': 'speed-tour-admin' }), ...extra };
+    const response = await handle(new Request(origin + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
+    const set = response.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
+    return { status: response.status, data: await response.json(), headers: response.headers };
+  };
+  return { call, setCookie: value => { cookie = value; } };
+}
+
+function relayOn(db) {
+  const { handle } = createTrafficRelay({ store: createSqlStore(db), courses: trafficCourses(), queryIts: async () => [] });
+  return {
+    join: (invite, deviceToken, nickname) => handle(new Request('https://relay.test/v1/members', {
+      method: 'POST', body: JSON.stringify({ invite, deviceToken, nickname }) })),
+    traffic: token => handle(new Request('https://relay.test/v1/traffic/SS1', { headers: { Authorization: 'Bearer ' + token } })),
+  };
+}
+
+test('refuses a weak or missing admin key and a missing database', async t => {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  assert.throws(() => createAdminApi({ db, adminKey: 'short' }), /ADMIN_KEY/);
+  assert.throws(() => createAdminApi({ db, adminKey: 'x'.repeat(31) + '!' }), /ADMIN_KEY/);
+  assert.throws(() => createAdminApi({ db: undefined, adminKey }), /DB/);
+  const unconfigured = await worker.fetch(new Request(origin + '/api/overview'), { DB: db });
+  assert.equal(unconfigured.status, 503);
+  // Pages are served by Workers assets; the Worker passes anything outside /api/ to them.
+  const page = await worker.fetch(new Request(origin + '/'), { ASSETS: { fetch: async () => new Response('page') } });
+  assert.equal(await page.text(), 'page');
+});
+
+test('signs in with the admin key into a strict session cookie, throttles guesses and signs out', async t => {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  let now = Date.parse('2026-12-15T00:00:00Z');
+  const admin = adminOn(db, () => now);
+  assert.deepEqual((await admin.call('/api/session')).data, { signedIn: false });
+  assert.equal((await admin.call('/api/overview')).status, 401);
+  assert.equal((await admin.call('/api/session', 'POST', { key: adminKey }, { 'X-Requested-With': '' })).status, 403);
+  assert.equal((await admin.call('/api/session', 'POST', { key: adminKey }, { Origin: 'https://evil.test' })).status, 403);
+
+  const signed = await admin.call('/api/session', 'POST', { key: adminKey });
+  assert.equal(signed.status, 200);
+  assert.match(signed.headers.get('set-cookie'), /^__Host-st_admin=[a-f0-9]{64}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800$/);
+  assert.equal(signed.headers.get('x-frame-options'), 'DENY');
+  assert.equal((await admin.call('/api/overview')).status, 200);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM admin_sessions WHERE token_hash GLOB ?').bind('*').first()).n, 1);
+  now += 8 * 3600_000; // the session ends after 8 hours
+  assert.equal((await admin.call('/api/overview')).status, 401);
+  assert.equal((await admin.call('/api/session', 'POST', { key: adminKey })).status, 200);
+  assert.equal((await admin.call('/api/session', 'DELETE')).status, 200);
+  assert.equal((await admin.call('/api/overview')).status, 401);
+
+  const guesser = adminOn(db, () => now);
+  for (let i = 0; i < 10; i++) assert.equal((await guesser.call('/api/session', 'POST', { key: randomHex(32) })).status, 401);
+  assert.equal((await guesser.call('/api/session', 'POST', { key: adminKey })).status, 429);
+  now += 10 * 60_000;
+  assert.equal((await guesser.call('/api/session', 'POST', { key: adminKey })).status, 200);
+  // A forged cookie opens nothing.
+  guesser.setCookie('__Host-st_admin=' + randomHex(32));
+  assert.equal((await guesser.call('/api/members')).status, 401);
+});
+
+test('issues invites and device codes the relay accepts, manages members and limits, and keeps a log', async t => {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  const admin = adminOn(db);
+  const relay = relayOn(db);
+  await admin.call('/api/session', 'POST', { key: adminKey });
+
+  assert.equal((await admin.call('/api/invites', 'POST', { memo: '민수', days: 31 })).status, 400);
+  assert.equal((await admin.call('/api/invites', 'POST', { memo: 'x'.repeat(41) })).status, 400);
+  assert.equal((await admin.call('/api/invites', 'POST', { memo: '\ufffd\ufffd' })).status, 400);
+  const issued = await admin.call('/api/invites', 'POST', { memo: '민수', days: 3 });
+  assert.equal(issued.status, 201);
+  assert.match(issued.data.code, /^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/);
+  const listed = await admin.call('/api/invites');
+  assert.equal(JSON.stringify(listed.data).includes(issued.data.code.replace(/-/g, '')), false);
+  assert.deepEqual((({ kind, memo, state }) => ({ kind, memo, state }))(listed.data.invites[0]), { kind: 'join', memo: '민수', state: 'pending' });
+
+  const phone = randomHex(32);
+  assert.equal((await relay.join(issued.data.code, phone, '민수')).status, 200);
+  const [member] = (await admin.call('/api/members')).data.members;
+  assert.deepEqual((({ nickname, status, used, effectiveLimit, monthlyLimit, hasDevice }) =>
+    ({ nickname, status, used, effectiveLimit, monthlyLimit, hasDevice }))(member),
+  { nickname: '민수', status: 'active', used: 0, effectiveLimit: 30, monthlyLimit: null, hasDevice: true });
+  assert.equal((await admin.call('/api/invites')).data.invites[0].usedBy, '민수');
+
+  // Revoking: only a pending code.
+  const spare = await admin.call('/api/invites', 'POST', {});
+  const spareId = (await admin.call('/api/invites')).data.invites.find(invite => invite.state === 'pending').id;
+  assert.equal((await admin.call(`/api/invites/${spareId}`, 'DELETE')).status, 200);
+  assert.equal((await admin.call(`/api/invites/${spareId}`, 'DELETE')).status, 409);
+  assert.equal((await relay.join(spare.data.code, randomHex(32), '늦음')).status, 401);
+
+  // Suspend, limit and rename.
+  assert.equal((await admin.call(`/api/members/${member.id}`, 'PATCH', { status: 'gone' })).status, 400);
+  assert.equal((await admin.call(`/api/members/${member.id}`, 'PATCH', { monthlyLimit: 1001 })).status, 400);
+  assert.equal((await admin.call(`/api/members/${member.id}`, 'PATCH', { status: 'suspended', monthlyLimit: 5, nickname: '민수2' })).status, 200);
+  assert.equal((await relay.traffic(phone)).status, 403);
+  assert.equal((await admin.call(`/api/members/${member.id}`, 'PATCH', { status: 'active', monthlyLimit: null })).status, 200);
+  assert.equal((await relay.traffic(phone)).status, 200);
+  assert.equal((await admin.call(`/api/members/${'0'.repeat(16)}`, 'PATCH', { status: 'active' })).status, 404);
+
+  // A new phone for the same member.
+  const replacement = await admin.call(`/api/members/${member.id}/device-code`, 'POST', { days: 7 });
+  assert.equal(replacement.status, 201);
+  const newPhone = randomHex(32);
+  assert.equal((await relay.join(replacement.data.code, newPhone)).status, 200);
+  assert.equal((await relay.traffic(phone)).status, 401);
+  assert.equal((await relay.traffic(newPhone)).status, 200);
+
+  // Limits are read by the relay from the same table.
+  assert.equal((await admin.call('/api/settings', 'PUT', { itsMonthlyLimit: -1, memberMonthlyLimit: 3 })).status, 400);
+  assert.equal((await admin.call('/api/settings', 'PUT', { itsMonthlyLimit: 500, memberMonthlyLimit: 3 })).status, 200);
+  const overview = (await admin.call('/api/overview')).data;
+  assert.deepEqual({ its: overview.its, member: overview.memberDefaultLimit, members: overview.members },
+    { its: { used: 1, limit: 500 }, member: 3, members: { active: 1, suspended: 0 } }); // one ITS call, then the 5-minute cache
+
+  assert.equal((await admin.call(`/api/members/${member.id}`, 'DELETE')).status, 200);
+  assert.equal((await relay.traffic(newPhone)).status, 401);
+  assert.equal((await admin.call(`/api/members/${member.id}`, 'DELETE')).status, 404);
+  const actions = (await admin.call('/api/overview')).data.events.map(event => event.action).reverse();
+  assert.deepEqual(actions, ['login', 'invite_created', 'invite_created', 'invite_revoked', 'member_updated', 'member_updated',
+    'device_code_created', 'settings_updated', 'member_deleted']);
+});
+
+test('routes need a session and the right method, and bodies are limited', async t => {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  const admin = adminOn(db);
+  for (const [path, method] of [['/api/members', 'GET'], ['/api/invites', 'POST'], ['/api/settings', 'PUT'],
+    [`/api/members/${'a'.repeat(16)}`, 'DELETE'], [`/api/invites/${'b'.repeat(64)}`, 'DELETE']]) {
+    assert.equal((await admin.call(path, method, method === 'GET' || method === 'DELETE' ? undefined : {})).status, 401, path);
+  }
+  await admin.call('/api/session', 'POST', { key: adminKey });
+  assert.equal((await admin.call('/api/members', 'POST', {})).status, 404);
+  assert.equal((await admin.call('/api/members/xyz', 'DELETE')).status, 404);
+  assert.equal((await admin.call('/api/overview?x=1')).status, 404);
+  assert.equal((await admin.call('/api/invites', 'POST', { memo: 'x'.repeat(2000) })).status, 413);
+  assert.equal((await admin.call('/api/session', 'PUT', {})).status, 404);
+});

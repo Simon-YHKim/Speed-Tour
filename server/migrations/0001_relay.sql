@@ -1,5 +1,5 @@
--- Speed Tour ITS relay state. The same file sets up Cloudflare D1
--- (wrangler d1 execute speed-tour-its --remote --file schema.sql) and the local SQLite used by tests.
+-- Speed Tour ITS relay, first schema (single paired device). Applied to the remote D1 on 2026-12-15
+-- before migrations were tracked, so every statement must stay idempotent. 0002 replaces devices.
 CREATE TABLE IF NOT EXISTS devices (
   code_hash TEXT PRIMARY KEY,
   device_hash TEXT NOT NULL,

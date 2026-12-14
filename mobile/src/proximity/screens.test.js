@@ -9,7 +9,7 @@ import { AppState, Linking, StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
 import Explore from '@/app/modes';
 import Settings from '@/app/(tabs)/settings';
-import { registerTrafficDevice } from '@/adapters/traffic';
+import { joinMember, leaveMember } from '@/adapters/member';
 import Guide from '@/app/guide/[id]';
 import Permissions from '@/app/permissions';
 import Venue from '@/app/venue/[id]';
@@ -38,10 +38,24 @@ jest.mock('@/adapters/geofence', () => ({ configureNearby: jest.fn(), refreshReg
 jest.mock('@/adapters/notifications', () => ({ ensureChannel: jest.fn(), closeVisitAlert: jest.fn() }));
 jest.mock('@/storage/proximity', () => ({ readPreferences: jest.fn(), writeDisplay: jest.fn(), hasActiveSession: jest.fn(), readVisit: jest.fn() }));
 jest.mock('@/storage/tracePreference', () => ({ writeTracePreference: jest.fn() }));
-jest.mock('@/adapters/traffic', () => ({
-  trafficDeviceStatus: jest.fn(async () => 'not_registered'),
-  registerTrafficDevice: jest.fn(async () => undefined),
-}));
+jest.mock('@/adapters/member', () => {
+  class MemberError extends Error {
+    constructor(kind) {
+      super(kind);
+      this.kind = kind;
+    }
+  }
+  return {
+    MemberError,
+    memberStatus: jest.fn(async () => 'not_member'),
+    joinMember: jest.fn(async () => ({
+      nickname: '레인', status: 'active', joinedAt: new Date(2026, 11, 15, 12).getTime(), month: '2026-12', used: 0, monthlyLimit: 30,
+    })),
+    fetchMember: jest.fn(),
+    renameMember: jest.fn(),
+    leaveMember: jest.fn(async () => undefined),
+  };
+});
 jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemAsync: jest.fn(), setItemAsync: jest.fn() } }));
 jest.mock('@/storage/useSaved', () => ({ useSaved: jest.fn() }));
 
@@ -240,15 +254,22 @@ it('keeps weather auto-check off by default and saves both choices across remoun
   expect(button(`${setting}, 꺼짐`).props.accessibilityState.selected).toBe(false);
 });
 
-it('accepts a one-time device registration and clears the entry after pairing', async () => {
+it('joins with an invite code and a nickname, then shows the member and leaves only after confirming', async () => {
   await render(Settings);
-  const input = root.container.queryAll(n => n.props.accessibilityLabel === '기기 등록 코드' && n.props.onChangeText)[0];
-  expect(input.props.secureTextEntry).toBe(true);
-  await act(async () => input.props.onChangeText('등록 코드 입력'));
-  await click('이 기기 등록');
-  expect(registerTrafficDevice).toHaveBeenCalledWith('등록 코드 입력');
-  expect(text('등록됨 · 브리핑에서 교통 확인을 쓸 수 있어요')).toHaveLength(1);
-  expect(root.container.queryAll(n => n.props.accessibilityLabel === '기기 등록 코드')).toHaveLength(0);
+  const field = label => root.container.queryAll(n => n.props.accessibilityLabel === label && n.props.onChangeText)[0];
+  expect(button('초대 코드를 넣어 주세요')).toBeDefined();
+  await act(async () => field('초대 코드').props.onChangeText('ABCD-EFGH-JKMN-PQRS'));
+  await act(async () => field('닉네임, 기기 교체 코드면 비워도 돼요').props.onChangeText('레인'));
+  await click('초대 코드로 가입');
+  expect(joinMember).toHaveBeenCalledWith('ABCD-EFGH-JKMN-PQRS', '레인');
+  expect(text('가입 2026.12.15 · 이번 달 실시간 조회 0/30회')).toHaveLength(1);
+  expect(field('초대 코드')).toBeUndefined();
+  await click('회원 탈퇴');
+  expect(leaveMember).not.toHaveBeenCalled();
+  expect(text('탈퇴하면 서버의 회원 정보와 조회 수를 지워요. 다시 쓰려면 새 초대 코드가 필요해요.')).toHaveLength(1);
+  await click('탈퇴 확정');
+  expect(leaveMember).toHaveBeenCalledTimes(1);
+  expect(field('초대 코드')).toBeDefined();
 });
 
 it('shows the straight-line distance and direction to the entry, the course and a sun line on G07', async () => {

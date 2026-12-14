@@ -1,0 +1,256 @@
+import {
+  kstMonth, memberRemoval, newInviteCode, normalizeInvite, normalizeNickname, randomHex, readJson, readLimits,
+  sameDigest, sendJson, sha256,
+} from '../server/shared.mjs';
+
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+const SESSION_MS = 8 * 60 * MINUTE;
+const FAILURE_WINDOW = 10 * MINUTE;
+const MAX_FAILURES = 10;
+const COOKIE = '__Host-st_admin';
+const ADMIN_KEY = /^[A-Za-z0-9_-]{32,256}$/;
+const MEMBER_ID = /^[a-f0-9]{16}$/;
+const CODE_HASH = /^[a-f0-9]{64}$/;
+const securityHeaders = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
+
+const reply = (status, body, headers = {}) => sendJson(status, body, { ...securityHeaders, ...headers });
+const isLimit = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
+
+/** A memo for an invite: up to 40 characters, no control characters or U+FFFD. Empty is allowed. */
+function cleanMemo(value) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') return null;
+  const memo = value.normalize('NFC').trim().replace(/\s+/g, ' ');
+  if (Array.from(memo).length > 40 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ufffd]/.test(memo)) return null;
+  return memo;
+}
+
+function sessionToken(request) {
+  for (const part of (request.headers.get('cookie') ?? '').split(';')) {
+    const [name, value] = part.trim().split('=');
+    if (name === COOKIE && /^[a-f0-9]{64}$/.test(value ?? '')) return value;
+  }
+  return null;
+}
+
+/**
+ * The admin API, served only by the admin Worker (admin/wrangler.jsonc), never by the relay.
+ * One admin key (a Cloudflare secret) opens an 8-hour session cookie. State changes also need the
+ * X-Requested-With header and a same-origin Origin, which a form or page on another site cannot send.
+ */
+export function createAdminApi({ db, adminKey, clock = Date.now }) {
+  if (typeof db?.prepare !== 'function' || typeof db?.batch !== 'function') throw new Error('Bind the database as DB');
+  const key = typeof adminKey === 'string' ? adminKey.trim() : '';
+  if (!ADMIN_KEY.test(key)) throw new Error('Set ADMIN_KEY to 32 or more letters, digits, - or _');
+  const q = (sql, ...args) => db.prepare(sql).bind(...args);
+  const log = (action, target = '') => q('INSERT INTO admin_events (at, action, target) VALUES (?, ?, ?)', clock(), action, target).run();
+
+  async function signedIn(request) {
+    const token = sessionToken(request);
+    if (!token) return false;
+    return !!(await q('SELECT 1 AS ok FROM admin_sessions WHERE token_hash = ? AND expires_at > ?', await sha256(token), clock()).first());
+  }
+
+  async function login(request) {
+    const now = clock();
+    const windowStart = now - (now % FAILURE_WINDOW);
+    const failures = (await q('SELECT count FROM admin_login_failures WHERE window_start = ?', windowStart).first())?.count ?? 0;
+    if (failures >= MAX_FAILURES) return reply(429, { error: 'too_many_attempts' });
+    const body = await readJson(request);
+    if (body.error) return reply(body.error, { error: 'invalid_request' });
+    const offered = body.value.key;
+    if (typeof offered !== 'string' || !sameDigest(await sha256(offered.trim()), await sha256(key))) {
+      await db.batch([
+        q('DELETE FROM admin_login_failures WHERE window_start < ?', windowStart),
+        q(`INSERT INTO admin_login_failures (window_start, count) VALUES (?, 1)
+          ON CONFLICT(window_start) DO UPDATE SET count = count + 1`, windowStart),
+      ]);
+      return reply(401, { error: 'wrong_key' });
+    }
+    const token = randomHex(32);
+    await db.batch([
+      q('DELETE FROM admin_sessions WHERE expires_at <= ?', now),
+      q('INSERT INTO admin_sessions (token_hash, created_at, expires_at) VALUES (?, ?, ?)', await sha256(token), now, now + SESSION_MS),
+      q('INSERT INTO admin_events (at, action, target) VALUES (?, ?, ?)', now, 'login', ''),
+    ]);
+    return reply(200, { signedIn: true }, {
+      'Set-Cookie': `${COOKIE}=${token}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}`,
+    });
+  }
+
+  async function logout(request) {
+    const token = sessionToken(request);
+    if (token) await q('DELETE FROM admin_sessions WHERE token_hash = ?', await sha256(token)).run();
+    return reply(200, { signedIn: false }, { 'Set-Cookie': `${COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0` });
+  }
+
+  async function overview() {
+    const now = clock();
+    const month = kstMonth(now);
+    const [limits, its, statuses, pending, cache, events] = await Promise.all([
+      readLimits(db),
+      q('SELECT calls FROM quotas WHERE month = ?', month).first(),
+      q('SELECT status, count(*) AS n FROM members GROUP BY status').all(),
+      q('SELECT count(*) AS n FROM invites WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at > ?', now).first(),
+      q('SELECT count(*) AS n FROM traffic_cache WHERE expires > ?', now).first(),
+      q('SELECT at, action, target FROM admin_events ORDER BY id DESC LIMIT 30').all(),
+    ]);
+    const count = status => statuses.results.find(row => row.status === status)?.n ?? 0;
+    return reply(200, {
+      month, its: { used: its?.calls ?? 0, limit: limits.its }, memberDefaultLimit: limits.member,
+      members: { active: count('active'), suspended: count('suspended') }, pendingInvites: pending.n,
+      liveCacheEntries: cache.n, events: events.results.map(row => ({ at: row.at, action: row.action, target: row.target })),
+    });
+  }
+
+  async function members() {
+    const month = kstMonth(clock());
+    const [limits, { results }] = await Promise.all([readLimits(db), q(`SELECT m.id, m.nickname, m.status, m.monthly_limit,
+      m.created_at, m.last_seen_at, m.device_hash IS NOT NULL AS has_device, COALESCE(u.calls, 0) AS used
+      FROM members m LEFT JOIN member_usage u ON u.member_id = m.id AND u.month = ? ORDER BY m.created_at DESC`, month).all()]);
+    return reply(200, { month, members: results.map(row => ({
+      id: row.id, nickname: row.nickname, status: row.status, monthlyLimit: row.monthly_limit,
+      effectiveLimit: row.monthly_limit ?? limits.member, used: row.used, joinedAt: row.created_at,
+      lastSeenAt: row.last_seen_at, hasDevice: !!row.has_device,
+    })) });
+  }
+
+  async function invites() {
+    const now = clock();
+    const { results } = await q(`SELECT i.code_hash, i.member_id, i.memo, i.created_at, i.expires_at, i.used_at, i.revoked_at,
+      used.nickname AS used_by_name, target.nickname AS target_name
+      FROM invites i LEFT JOIN members used ON used.id = i.used_by LEFT JOIN members target ON target.id = i.member_id
+      ORDER BY i.created_at DESC LIMIT 100`).all();
+    return reply(200, { invites: results.map(row => ({
+      id: row.code_hash, kind: row.member_id ? 'device' : 'join', memo: row.memo, target: row.target_name,
+      createdAt: row.created_at, expiresAt: row.expires_at, usedAt: row.used_at, usedBy: row.used_by_name,
+      state: row.used_at != null ? 'used' : row.revoked_at != null ? 'revoked' : row.expires_at <= now ? 'expired' : 'pending',
+    })) });
+  }
+
+  async function issue(memberId, memo, input) {
+    const days = input.days ?? 7;
+    if (!Number.isInteger(days) || days < 1 || days > 30) return reply(400, { error: 'invalid_days' });
+    const code = newInviteCode();
+    const now = clock();
+    await q('INSERT INTO invites (code_hash, member_id, memo, created_at, expires_at) VALUES (?, ?, ?, ?, ?)',
+      await sha256(normalizeInvite(code)), memberId, memo, now, now + days * DAY).run();
+    return { code, expiresAt: now + days * DAY };
+  }
+
+  async function createInvite(input) {
+    const memo = cleanMemo(input.memo);
+    if (memo === null) return reply(400, { error: 'invalid_memo' });
+    const issued = await issue(null, memo, input);
+    if (issued instanceof Response) return issued;
+    await log('invite_created', memo);
+    return reply(201, issued);
+  }
+
+  async function deviceCode(id, input) {
+    const member = await q('SELECT nickname FROM members WHERE id = ?', id).first();
+    if (!member) return reply(404, { error: 'not_found' });
+    const issued = await issue(id, `기기 교체 · ${member.nickname}`, input);
+    if (issued instanceof Response) return issued;
+    await log('device_code_created', member.nickname);
+    return reply(201, issued);
+  }
+
+  async function revokeInvite(id) {
+    const { meta } = await q('UPDATE invites SET revoked_at = ? WHERE code_hash = ? AND used_at IS NULL AND revoked_at IS NULL',
+      clock(), id).run();
+    if (!meta.changes) return reply(409, { error: 'not_pending' });
+    await log('invite_revoked', id.slice(0, 8));
+    return reply(200, { revoked: true });
+  }
+
+  async function updateMember(id, input) {
+    const member = await q('SELECT nickname FROM members WHERE id = ?', id).first();
+    if (!member) return reply(404, { error: 'not_found' });
+    const changes = [];
+    if ('status' in input) {
+      if (!['active', 'suspended'].includes(input.status)) return reply(400, { error: 'invalid_status' });
+      changes.push(['status', input.status]);
+    }
+    if ('monthlyLimit' in input) {
+      if (input.monthlyLimit !== null && !isLimit(input.monthlyLimit, 1000)) return reply(400, { error: 'invalid_limit' });
+      changes.push(['monthly_limit', input.monthlyLimit]);
+    }
+    if ('nickname' in input) {
+      const nickname = normalizeNickname(input.nickname);
+      if (!nickname) return reply(400, { error: 'invalid_nickname' });
+      changes.push(['nickname', nickname]);
+    }
+    if (!changes.length) return reply(400, { error: 'invalid_request' });
+    await q(`UPDATE members SET ${changes.map(([column]) => `${column} = ?`).join(', ')} WHERE id = ?`,
+      ...changes.map(([, value]) => value), id).run();
+    await log('member_updated', `${member.nickname}: ${changes.map(([column, value]) => `${column}=${value ?? 'default'}`).join(', ')}`);
+    return reply(200, { updated: true });
+  }
+
+  async function deleteMember(id) {
+    const member = await q('SELECT nickname FROM members WHERE id = ?', id).first();
+    if (!member) return reply(404, { error: 'not_found' });
+    await db.batch(memberRemoval(db, id));
+    await log('member_deleted', member.nickname);
+    return reply(200, { deleted: true });
+  }
+
+  async function updateSettings(input) {
+    const { itsMonthlyLimit: its, memberMonthlyLimit: member } = input;
+    if (!isLimit(its, 100_000) || !isLimit(member, 1000)) return reply(400, { error: 'invalid_limit' });
+    const upsert = 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value';
+    await db.batch([q(upsert, 'its_monthly_limit', its), q(upsert, 'member_monthly_limit', member)]);
+    await log('settings_updated', `ITS ${its} · member ${member}`);
+    return reply(200, { updated: true });
+  }
+
+  async function handle(request) {
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname + url.search;
+      const { method } = request;
+      if (method !== 'GET' && method !== 'HEAD') {
+        const origin = request.headers.get('origin');
+        if (request.headers.get('x-requested-with') !== 'speed-tour-admin' || (origin !== null && origin !== url.origin)) {
+          return reply(403, { error: 'forbidden' });
+        }
+      }
+      if (path === '/api/session') {
+        if (method === 'POST') return login(request);
+        if (method === 'DELETE') return logout(request);
+        if (method === 'GET') return reply(200, { signedIn: await signedIn(request) });
+        return reply(404, { error: 'not_found' });
+      }
+      if (!(await signedIn(request))) return reply(401, { error: 'signed_out' });
+
+      const body = async () => {
+        const read = await readJson(request);
+        return read.error ? reply(read.error, { error: 'invalid_request' }) : read.value;
+      };
+      const withBody = async work => {
+        const input = await body();
+        return input instanceof Response ? input : work(input);
+      };
+      if (path === '/api/overview' && method === 'GET') return overview();
+      if (path === '/api/members' && method === 'GET') return members();
+      if (path === '/api/invites' && method === 'GET') return invites();
+      if (path === '/api/invites' && method === 'POST') return withBody(createInvite);
+      if (path === '/api/settings' && method === 'PUT') return withBody(updateSettings);
+      const member = /^\/api\/members\/([a-f0-9]+)(\/device-code)?$/.exec(path);
+      if (member && MEMBER_ID.test(member[1])) {
+        if (member[2] && method === 'POST') return withBody(input => deviceCode(member[1], input));
+        if (!member[2] && method === 'PATCH') return withBody(input => updateMember(member[1], input));
+        if (!member[2] && method === 'DELETE') return deleteMember(member[1]);
+      }
+      const invite = /^\/api\/invites\/([a-f0-9]+)$/.exec(path);
+      if (invite && CODE_HASH.test(invite[1]) && method === 'DELETE') return revokeInvite(invite[1]);
+      return reply(404, { error: 'not_found' });
+    } catch {
+      return reply(502, { error: 'unavailable' });
+    }
+  }
+
+  return { handle };
+}

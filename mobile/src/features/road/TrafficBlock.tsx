@@ -36,7 +36,7 @@ export function TrafficBlock({ courseId }: { courseId: string }) {
     <Text style={s.accent}>교통</Text>
     {state.status === 'idle' && <>
       <CatalogOption label="교통 확인" onPress={() => void load()} />
-      <Text style={s.caption}>등록된 기기에서 코스만 선택해 조회해요. 내 위치는 보내지 않아요.</Text>
+      <Text style={s.caption}>회원 기기에서 이 코스만 골라 조회해요. 내 위치는 보내지 않아요.</Text>
     </>}
     {state.status === 'loading' && <Text style={s.caption}>교통 정보를 받는 중…</Text>}
     {state.status === 'ready' && (state.traffic
@@ -62,22 +62,23 @@ function TrafficLine({ traffic }: { traffic: CourseTraffic }) {
 function TrafficFailure({ error, retry }: { error: unknown; retry: () => void }) {
   const kind = error instanceof TrafficError ? error.kind : 'offline';
   if (kind === 'not_registered') return <>
-    <Text style={s.body}>설정에서 이 기기를 한 번 등록하면 교통을 볼 수 있어요.</Text>
+    <Text style={s.body}>설정 → 회원에서 초대 코드로 가입하면 교통을 볼 수 있어요.</Text>
     <CatalogOption label="설정 열기" onPress={() => router.push('/settings')} />
     <CatalogOption label="교통 다시 확인" onPress={retry} />
   </>;
   const message = {
     offline: '교통 정보를 받지 못했어요. 네트워크를 확인해 주세요.',
     timeout: '교통 정보 응답이 늦어요. 잠시 뒤 다시 확인해 주세요.',
-    quota: '이번 달 교통 정보 조회 한도를 다 썼어요.',
+    quota: '이번 달 전체 교통 정보 조회 한도를 다 썼어요.',
+    member_quota: '이번 달 내 실시간 조회 한도를 다 썼어요. 5분 안에 다른 회원이 본 코스는 볼 수 있어요.',
+    suspended: '관리자가 이 계정의 실시간 교통 이용을 멈췄어요.',
     not_configured: '이 빌드에는 교통 중계 서버가 설정되지 않았어요.',
-    pairing_rejected: '기기 등록 상태를 확인해 주세요.',
     upstream: '교통 정보 서비스에 연결할 수 없어요.',
     bad_response: '받은 교통 정보를 읽을 수 없어요.',
   }[kind];
   return <>
     <Text accessibilityRole="alert" style={s.body}>{message}</Text>
-    {kind !== 'quota' && kind !== 'not_configured' && <CatalogOption label="교통 다시 확인" onPress={retry} />}
+    {!['quota', 'not_configured', 'suspended'].includes(kind) && <CatalogOption label="교통 다시 확인" onPress={retry} />}
   </>;
 }
 

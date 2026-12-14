@@ -1,0 +1,19 @@
+// Speed Tour ITS relay for members on Cloudflare Workers (free plan). docs/LOCAL_MAP_AND_ITS.md has the steps.
+// Secret (wrangler secret put): ITS_API_KEY. Limits live in the D1 settings table; the admin Worker edits them.
+// Schema: migrations/ (wrangler d1 migrations apply speed-tour-its --remote), shared with admin/wrangler.jsonc.
+{
+  "name": "speed-tour-its",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Logs could hold request details; the relay keeps none.
+  "observability": { "enabled": false },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "speed-tour-its",
+      "database_id": "13181a0f-e0a7-4307-926b-d730d819b69f",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

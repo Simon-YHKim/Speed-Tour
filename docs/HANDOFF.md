@@ -4,7 +4,63 @@
 
 **목적**은 근처 드라이브 코스와 서킷을 발견하고 개인 일지를 남길 수 있게 하는 것이다. Android 앱의 표시명은 스피드 투어다. 설계 원본은 `_source/RallyRoadbook_v2.1/`이다.
 
-## Latest — 2026-12-14 23:10 KST · Claude Code(Opus 5.5)
+## Latest — 2026-12-15 02:13 KST · Claude Code(Opus 5.5) · /vibe
+
+- Simon이 원격 세 단계를 허락했다.
+  - `d1 migrations apply --remote`로 0001과 0002를 적용했다. 원격 표는 회원·초대·조회 수·설정·관리 표다. 옛 `devices`는 지웠다.
+  - 중계 `speed-tour-its`와 관리 `speed-tour-admin`을 workers.dev에 배포했다.
+  - 시크릿이 없어서 두 API는 503 `unavailable`로 답한다. 의도한 동작이다.
+  - 관리 화면 `/`는 CSP 헤더와 함께 200으로 뜬다.
+- PR [#12](https://github.com/Simon-YHKim/Speed-Tour/pull/12)를 열었고 CI `verify`가 통과했다. 마이그레이션, 스키마 변경, 파일 이름 변경이 있어 자동 머지하지 않는다.
+- 공개 저장소이므로 workers.dev 주소는 문서에 적지 않는다. 주소는 `npx wrangler@4.173.1 deployments list`나 Cloudflare 대시보드에서 본다.
+
+**다음 1개**: Simon이 REQ-261215-01을 한다.
+
+**요청**
+- REQ-261215-01 (Simon): 시크릿 2개를 넣는다.
+  - `server/`에서 ITS 키: `Get-Clipboard | npx --yes wrangler@4.173.1 secret put ITS_API_KEY`
+  - `admin/`에서 관리자 키: `docs/LOCAL_MAP_AND_ITS.md` 5번 명령
+  - 그다음 관리페이지에 로그인해 첫 초대 코드를 만든다.
+- REQ-261215-02 (Simon 결정): workers.dev 하위 도메인이 계정 메일 주소의 앞부분과 같다.
+  - 0.2.2 APK에 중계 주소가 들어가고, APK는 공개 릴리스로 배포된다.
+  - 빌드 전에 대시보드에서 하위 도메인을 바꿀지 정한다.
+
+## 2026-12-15 02:06 KST · Claude Code(Opus 5.5) · /vibe
+
+**회원 시스템과 별도 관리페이지 — 브랜치 `feat/its-workers`(작업 폴더 `E:\st-wt\v011`), 아직 원격에 올리지 않았다**
+
+- 요청(Simon): Cloudflare에 로그인했으니 회원 시스템과 관리페이지를 만들고, 관리페이지는 별도 시스템에서 운영한다.
+- 커밋
+  - `c108b79`: 초대 코드 회원, 별도 Worker `speed-tour-admin`, D1 마이그레이션, 앱의 설정 → 회원 패널.
+  - `b23707f`: Codex(gpt-6.3-astra)와 Gemini(agy) 교차 리뷰 반영. 기기 교체 경합, 한도 차감, 로그인 제한, 개인정보 정리, 앱 오류 처리.
+- 검증
+  - `npm run verify`: jest 394, 파이썬 28, 중계·관리 12.
+  - 두 Worker를 로컬 workerd에서 같은 로컬 D1로 띄워 끝까지 확인했다. 관리 로그인 → 초대 → 가입 → 교통 → 한도 → 삭제.
+  - 헤드리스 Chrome으로 관리페이지에서 로그인, 초대, 로그아웃을 확인했다. 로그아웃 뒤 화면에 데이터가 남지 않는다.
+  - 두 Worker 모두 `wrangler deploy --dry-run`이 통과했다.
+- 원격 상태
+  - D1 `speed-tour-its`(APAC)를 만들었다.
+  - Simon이 거절한 호출이 거절 전에 일부 실행돼, 원격에는 옛 스키마(0001과 같은 표)만 있다.
+  - 0002 마이그레이션은 적용하지 않았다. Worker 배포와 시크릿 설정도 하지 않았다.
+- 설계 결정은 DECISIONS 26.12.15 01:29, 02:05에 있다. 모두 Claude가 고른 기본값이고 Simon은 아직 확인하지 않았다.
+- 문서: `docs/LOCAL_MAP_AND_ITS.md` "ITS 회원 중계와 관리페이지".
+
+**다음 1개**: Simon이 원격 단계를 허락하면 아래 순서로 진행한다.
+1. `server/`에서 `d1 migrations apply speed-tour-its --remote`
+2. 중계 deploy
+3. 관리 deploy
+4. Simon이 시크릿 2개(ITS_API_KEY, ADMIN_KEY)를 직접 넣는다.
+5. 첫 초대 코드를 만든다.
+
+**막힌 것**
+- 원격 마이그레이션과 배포는 Simon의 확인이 필요하다. 원격 스키마 호출을 한 번 거절했기 때문이다.
+- Cloudflare에서 ITS를 부를 수 있는지는 배포 뒤 실제 호출로만 확인할 수 있다. 미검증이다.
+
+**미해결 질문**
+- iOS: Expo 모듈만 쓰고 네이티브 코드가 없어 구조상 옮길 수 있다. 다만 빌드나 시험은 한 적이 없다. bundleIdentifier, Mac 또는 EAS, Apple 개발자 계정이 필요하다(DECISIONS 26.12.07 21:47 Android 우선).
+- `E:\st-wt\s3c\` 폴더가 남아 있다. Simon에게 묻기 전에는 지우지 않는다.
+
+## 2026-12-14 23:10 KST · Claude Code(Opus 5.5)
 
 - GitHub Releases의 Latest를 **v0.2.1-alpha.1**로 바꿨다(Simon 지시). 사전 릴리스 표시는 해제했다. 제목 'Alpha 1'과 APK는 그대로다. v0.1.4는 이전 릴리스로 남는다.
 - 그 밖의 상태는 아래 블록과 같다.

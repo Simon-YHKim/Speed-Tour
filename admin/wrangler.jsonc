@@ -1,0 +1,24 @@
+// Speed Tour admin page on Cloudflare Workers (free plan): separate from the member relay
+// (server/wrangler.jsonc) with its own address and secret, sharing the D1 database.
+// Secret (wrangler secret put, from this folder): ADMIN_KEY. Steps: docs/LOCAL_MAP_AND_ITS.md.
+// Schema changes are applied from server/ (wrangler d1 migrations apply), not from here.
+{
+  "name": "speed-tour-admin",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "speed-tour-its",
+      "database_id": "13181a0f-e0a7-4307-926b-d730d819b69f",
+      "migrations_dir": "../server/migrations"
+    }
+  ]
+}

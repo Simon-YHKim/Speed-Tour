@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Speed Tour 관리</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Speed Tour 관리</h1>
+    <button type="button" id="logout" class="quiet" hidden>로그아웃</button>
+  </header>
+
+  <main>
+    <section id="login" class="panel" hidden aria-labelledby="login-title">
+      <h2 id="login-title">관리자 로그인</h2>
+      <form id="login-form">
+        <label for="admin-key">관리자 키</label>
+        <input id="admin-key" name="key" type="password" autocomplete="current-password" required minlength="32">
+        <button type="submit">로그인</button>
+      </form>
+      <p class="hint">관리자 키는 Cloudflare 비밀값 ADMIN_KEY와 같아요. 8시간 동안 로그인이 유지돼요.</p>
+    </section>
+
+    <div id="console" hidden>
+      <nav class="tabs" aria-label="관리 메뉴">
+        <a href="#overview">개요</a><a href="#invites">초대</a><a href="#members">회원</a><a href="#settings">한도</a>
+      </nav>
+
+      <section id="overview" class="panel" aria-labelledby="overview-title">
+        <h2 id="overview-title">개요</h2>
+        <div class="stats">
+          <div class="stat"><span class="label">이번 달 ITS 호출</span><strong id="its-used">—</strong>
+            <div class="meter" role="img" id="its-meter" aria-label="ITS 호출 사용량"><span id="its-bar"></span></div></div>
+          <div class="stat"><span class="label">회원</span><strong id="member-count">—</strong></div>
+          <div class="stat"><span class="label">대기 중인 초대</span><strong id="pending-count">—</strong></div>
+          <div class="stat"><span class="label">5분 캐시 코스</span><strong id="cache-count">—</strong></div>
+        </div>
+        <h3>최근 기록</h3>
+        <ol id="events" class="events"></ol>
+      </section>
+
+      <section id="invites" class="panel" aria-labelledby="invites-title">
+        <h2 id="invites-title">초대</h2>
+        <form id="invite-form" class="inline">
+          <label for="invite-memo">메모(누구에게 줄지)</label>
+          <input id="invite-memo" maxlength="40" placeholder="예: 동호회 민수">
+          <label for="invite-days">유효 기간</label>
+          <select id="invite-days"><option value="1">1일</option><option value="3">3일</option>
+            <option value="7" selected>7일</option><option value="14">14일</option><option value="30">30일</option></select>
+          <button type="submit">초대 코드 만들기</button>
+        </form>
+        <div id="issued" class="issued" hidden role="status">
+          <p id="issued-title">새 코드</p>
+          <code id="issued-code"></code>
+          <p class="hint" id="issued-note"></p>
+          <button type="button" id="copy-code" class="quiet">코드 복사</button>
+        </div>
+        <table>
+          <caption class="hint">코드는 만들 때 한 번만 보여요. 목록에는 코드가 남지 않아요.</caption>
+          <thead><tr><th scope="col">종류</th><th scope="col">메모</th><th scope="col">만든 날</th><th scope="col">만료</th><th scope="col">상태</th><th scope="col"><span class="sr">작업</span></th></tr></thead>
+          <tbody id="invite-rows"></tbody>
+        </table>
+      </section>
+
+      <section id="members" class="panel" aria-labelledby="members-title">
+        <h2 id="members-title">회원</h2>
+        <table>
+          <thead><tr><th scope="col">닉네임</th><th scope="col">상태</th><th scope="col">이번 달 조회</th><th scope="col">가입</th><th scope="col">마지막 접속</th><th scope="col"><span class="sr">작업</span></th></tr></thead>
+          <tbody id="member-rows"></tbody>
+        </table>
+        <p class="hint">조회 수는 ITS를 실제로 부른 횟수예요. 5분 안에 다른 회원이 본 코스는 세지 않아요.</p>
+      </section>
+
+      <section id="settings" class="panel" aria-labelledby="settings-title">
+        <h2 id="settings-title">한도</h2>
+        <form id="settings-form" class="inline">
+          <label for="its-limit">ITS 전체 월 한도</label>
+          <input id="its-limit" type="number" min="0" max="100000" step="1" required>
+          <label for="member-limit">회원 기본 월 한도</label>
+          <input id="member-limit" type="number" min="0" max="1000" step="1" required>
+          <button type="submit">저장</button>
+        </form>
+        <p class="hint">ITS 개발 키는 월 100회예요. 운영 키를 받으면 전체 한도를 올리세요. 회원마다 다른 한도는 회원 목록에서 정해요.</p>
+      </section>
+    </div>
+
+    <p id="message" class="message" role="alert" hidden></p>
+  </main>
+</body>
+</html>

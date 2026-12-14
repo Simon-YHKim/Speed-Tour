@@ -55,7 +55,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:data": "python -B -m unittest discover -s ../tools/tests",
-    "test:relay": "node --test ../server/traffic-relay.test.mjs",
+    "test:relay": "node --test ../server/traffic-relay.test.mjs ../admin/admin-api.test.mjs",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run test:data && npm run test:relay"
   },
   "private": true,

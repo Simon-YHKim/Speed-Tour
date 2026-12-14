@@ -6,6 +6,10 @@ _source/*.zip
 .env.*
 !.env.example
 /server/.local/
+/server/.wrangler/
+/server/.dev.vars
+/admin/.wrangler/
+/admin/.dev.vars
 
 # OS·에디터
 Thumbs.db

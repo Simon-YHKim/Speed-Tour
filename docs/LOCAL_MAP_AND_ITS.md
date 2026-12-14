@@ -1,4 +1,4 @@
-# 지도 홈과 ITS 기기 등록
+# 지도 홈과 ITS 회원 중계
 
 ## 기기 내 지도
 
@@ -19,16 +19,48 @@ python tools/build_korea_basemap.py <south-korea.gpkg 경로>
 
 Natural Earth 배경을 재생성하려면 v5.1.2의 [`ne_10m_roads.geojson`](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_roads.geojson)을 저장소 밖에 받아 `python tools/build_app_data.py --basemap-source <경로>`를 실행한다. 생성기가 원본 SHA-256을 검사한다. 기본 `python tools/build_app_data.py`는 키트 카탈로그를 갱신하고 기존 지도 데이터를 사용한다.
 
-## ITS 중계
+## ITS 회원 중계와 관리페이지 (Cloudflare Workers)
 
-Node.js 24에서 `node --test server/traffic-relay.test.mjs`를 실행하면 가짜 ITS 응답으로 등록, 권한, 호출 한도, 코스 경계 필터링을 확인할 수 있다. 테스트는 실제 ITS 키를 읽거나 실시간 API를 호출하지 않는다.
+두 시스템이 Cloudflare Workers 무료 플랜에서 따로 돈다. 상태는 같은 D1 `speed-tour-its`에 있다. 무료 플랜 한도는 하루 10만 요청이고 Worker 로그는 꺼 둔다.
 
-운영 준비 시 서버 환경에 `ITS_API_KEY`와 암호학적으로 생성한 16바이트의 32자리 소문자 16진수 `ITS_DEVICE_PAIRING_CODE`를 설정한다. 실제 값은 저장소 밖에 둔다. 서버는 저장소 루트에서 `node server/index.mjs`로 시작하며 루프백에만 바인딩한다. 외부에서 접속하는 경우 TLS를 종단하는 프록시와 보호된 영구 SQLite 경로가 필요하다. SQLite와 5분 캐시를 공유하는 단일 프로세스로 운영한다. 프록시는 등록 요청 본문과 `Authorization` 헤더를 로그로 남기지 않는다.
+| 시스템 | 코드·설정 | 주소 | 비밀값 |
+|---|---|---|---|
+| 회원 중계(앱이 부름) | `server/worker.mjs`, `server/wrangler.jsonc` | `https://speed-tour-its.<계정>.workers.dev` | `ITS_API_KEY` |
+| 관리페이지(관리자만) | `admin/worker.mjs`, `admin/public/`, `admin/wrangler.jsonc` | `https://speed-tour-admin.<계정>.workers.dev` | `ADMIN_KEY` |
 
-앱의 `EXPO_PUBLIC_ITS_RELAY_URL`에는 중계 주소만 넣는다. Android 개발 빌드에서는 `adb reverse`와 루프백 HTTP로 로컬 확인할 수 있다. 배포 빌드는 HTTPS 주소를 요구한다.
+중계에는 관리 경로가 없고, 관리 Worker는 ITS 키를 모른다. 비밀값은 Cloudflare에만 둔다. 저장소, APK, 문서, 대화에는 적지 않는다.
 
-1. 앱에서 **설정 → 도로 정보 → 이 기기 등록**을 열고 운영자가 전달한 일회용 등록 코드를 입력한다.
-2. 브리핑에서 **교통 확인**을 누르면 등록된 기기 인증과 코스 ID로 조회한다. 설정 저장이나 지도 열기에서는 교통 요청을 보내지 않는다.
-3. 기기 분실이나 교체 시 같은 SQLite 경로에서 운영자가 `node server/index.mjs --revoke-device`를 실행하고 새 등록 코드로 서버를 시작한다. 월 호출 이력은 보존된다. 첫 등록의 응답을 받지 못했다면 같은 기기에서 같은 코드를 다시 시도할 수 있다.
+**회원.** 회원은 관리자가 발급한 초대 코드(`XXXX-XXXX-XXXX-XXXX`, 1회용, 1~30일 유효)로만 가입한다. 서버에는 닉네임, 이 기기의 무작위 토큰 해시, 가입·접속 시각, 월 조회 수만 둔다. 이메일·비밀번호·위치·주행 기록은 받지 않는다. 앱의 **설정 → 회원 · 실시간 교통**에서 가입, 이번 달 조회 수 확인, 닉네임 변경, 탈퇴를 한다. 탈퇴하면 회원 행과 조회 수를 지우고, 그 회원이 쓴 코드에서 메모와 기기·회원 연결을 지운다. 기기를 바꾸면 관리페이지에서 그 회원의 **기기 교체 코드**를 만들어 새 기기에 넣는다. 새 교체 코드를 만들면 그 회원의 쓰지 않은 교체 코드는 취소된다. 닉네임은 비워도 되고, 옛 기기는 바로 막힌다. 가입 응답을 받지 못했다면 같은 기기에서 같은 코드를 다시 넣으면 된다.
 
-현재 기본 한도는 KST 기준 월 100회다. `ITS_MONTHLY_LIMIT`를 올리기 전에 사용 중인 키의 허용량을 확인한다. 운영 환경에서 중계 접속과 실제 키 조회는 배포 승인 후 확인한다.
+**한도.** D1 `settings` 표에 있고 관리페이지 **한도**에서 바꾼다. 기본은 ITS 전체 월 100회(KST), 회원 기본 월 30회다. 회원마다 0~1000으로 따로 정할 수 있고, 0이면 정지 없이 실시간 조회만 막는다. 같은 코스는 5분 동안 D1에 저장한 값을 다시 쓰고, 이 재사용은 어느 한도에도 세지 않는다. ITS 개발용 키는 월 100건, 운영용 키는 월 1,000건이다. 전체 한도를 올리기 전에 키의 허용량을 확인한다.
+
+**관리페이지.** 관리자 키를 넣으면 8시간 세션 쿠키(HttpOnly·Secure·SameSite=Strict)를 받는다. 접속 주소마다 10분에 10번까지 시도할 수 있다. 동시에 보낸 시도도 이 수를 넘지 못한다. 주소는 관리자 키를 섞은 해시로만 두고 10분이 지나면 지운다. 그래서 남의 시도 때문에 관리자가 막히지 않는다. 최근 기록에는 닉네임을 적지 않는다. 회원과 코드를 가리키기만 하고, 화면에는 지금의 닉네임이나 메모를 보여 준다. 삭제된 회원은 '삭제된 회원'으로 보인다. 기록은 180일 뒤 지운다. 화면은 개요(이번 달 ITS 호출, 회원 수, 최근 기록), 초대(발급·취소), 회원(정지·재개, 회원별 한도, 기기 교체 코드, 삭제), 한도로 나뉜다. 초대 코드는 만들 때 한 번만 보이고 D1에는 해시만 남는다. Cloudflare Access(Zero Trust)는 무료 플랜도 결제수단 등록이 필요해 쓰지 않는다(DECISIONS 26.12.15 01:29).
+
+**시험.** Node.js 24의 `mobile`에서 `npm run test:relay`를 실행하거나 `node --test server/traffic-relay.test.mjs admin/admin-api.test.mjs`를 실행한다. 가짜 ITS 응답과 로컬 SQLite(`server/local-d1.mjs`, `server/migrations` 적용)로 다음을 확인한다. 실제 키나 실시간 API는 쓰지 않는다.
+
+- 원격에 먼저 적용된 0001 위에 마이그레이션 적용
+- 초대 가입, 재시도, 1회 사용, 기기 교체, 정지, 탈퇴
+- 회원별·전체 월 한도, 5분 재사용(Worker 인스턴스 사이 포함), KST 월 전환
+- 관리자 로그인, 세션 만료, 잘못된 키 제한(동시 시도 포함, 주소별), 출처가 없거나 다른 요청 차단
+- 관리페이지가 만든 코드로 중계 가입, 한도 변경이 중계에 반영
+- 본문 크기 제한, 코스 경계, Worker 진입점
+
+**처음 한 번.** 명령마다 `npx wrangler@4.173.1`로 버전을 고정한다. 로그인(`npx wrangler@4.173.1 login`)과 D1 생성(`d1 create speed-tour-its --location apac`)은 26.12.15에 끝났고, `database_id`는 두 `wrangler.jsonc`에 들어 있다.
+
+1. `server/`에서 `npx wrangler@4.173.1 d1 migrations apply speed-tour-its --remote`를 실행한다. 0001은 이미 적용된 표와 같아서 그대로 지나가고, 0002가 회원 표를 만든다.
+2. `server/`에서 `npx wrangler@4.173.1 deploy`를 실행한다. 출력된 주소가 중계 주소다.
+3. ITS 키를 넣는다. its.go.kr 마이페이지에서 키를 복사한 뒤 `server/`에서 `Get-Clipboard | npx wrangler@4.173.1 secret put ITS_API_KEY`를 실행한다. 앞뒤 공백과 줄바꿈은 중계가 지운다.
+4. `admin/`에서 `npx wrangler@4.173.1 deploy`를 실행한다. 출력된 주소가 관리페이지다.
+5. 관리자 키를 넣는다. `admin/`에서 아래 PowerShell 명령을 실행하면 64자리 키를 만들어 비밀값에 넣고, 키를 그 창에만 보여 준다. 비밀번호 관리자에 저장한다.
+
+```powershell
+$b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $key = -join ($b | ForEach-Object { $_.ToString('x2') }); $key | npx wrangler@4.173.1 secret put ADMIN_KEY; "관리자 키: $key"
+```
+
+6. 관리페이지에 로그인해 초대 코드를 만든다.
+
+**앱.** `mobile/.env`의 `EXPO_PUBLIC_ITS_RELAY_URL`에 중계 주소를 넣고 빌드한다. 배포 빌드는 HTTPS 주소만 받는다. 회원이 브리핑에서 **교통 확인**을 누를 때만 회원 토큰과 코스 ID로 조회한다. 설정 저장이나 지도 열기에서는 요청을 보내지 않는다.
+
+**스키마 변경.** `server/migrations/`에 다음 번호의 SQL을 더하고 `server/`에서 `d1 migrations apply --remote`로 적용한다. 관리 Worker는 같은 폴더를 가리키기만 하고 적용하지 않는다.
+
+**로컬 실행.** `node server/index.mjs`는 같은 중계를 루프백에서 돌린다. 환경 변수는 `server/.env.example`을 따른다. `node server/index.mjs --create-invite`는 로컬 DB에 7일짜리 초대 코드를 만들어 그 터미널에만 보여 준다. Android 개발 빌드에서는 `adb reverse`와 루프백 HTTP로 확인할 수 있다. 관리페이지는 `admin/`에서 `npx wrangler@4.173.1 dev --local`로 띄우고, `admin/.dev.vars`에 `ADMIN_KEY=`를 둔다(gitignore).

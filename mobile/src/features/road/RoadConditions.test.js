@@ -145,7 +145,7 @@ test('traffic is asked for only on tap and reads only the course links', async (
   const { router } = jest.requireMock('expo-router');
   await render(<Briefing />);
   expect(fetchLinkSpeeds).not.toHaveBeenCalled();
-  expect(text('등록된 기기에서 코스만 선택해 조회해요. 내 위치는 보내지 않아요.')).toHaveLength(1);
+  expect(text('회원 기기에서 이 코스만 골라 조회해요. 내 위치는 보내지 않아요.')).toHaveLength(1);
   fetchLinkSpeeds.mockResolvedValueOnce([
     { linkId: 'a', speedKmh: 20, createdAt: '20261208103500' },
     { linkId: 'b', speedKmh: 30, createdAt: '20261208103000' },
@@ -160,7 +160,7 @@ test('traffic is asked for only on tap and reads only the course links', async (
   await render(<Briefing key="again" />);
   fetchLinkSpeeds.mockRejectedValueOnce(new TrafficError('not_registered'));
   await press('교통 확인');
-  expect(text('설정에서 이 기기를 한 번 등록하면 교통을 볼 수 있어요.')).toHaveLength(1);
+  expect(text('설정 → 회원에서 초대 코드로 가입하면 교통을 볼 수 있어요.')).toHaveLength(1);
   await press('설정 열기');
   expect(router.push).toHaveBeenCalledWith('/settings');
 });
@@ -177,7 +177,7 @@ test('traffic shows the whole-course share for a partially matched course', asyn
   expect(text('코스 구간 76%에 실시간 정보')).toHaveLength(1);
 });
 
-test('traffic explains a missing reading, the monthly limit and a rejected key', async () => {
+test('traffic explains a missing reading, the relay and member limits, a suspension and a failed service', async () => {
   await render(<Briefing />);
   fetchLinkSpeeds.mockResolvedValueOnce([{ linkId: 'other', speedKmh: 50, createdAt: null }]);
   await press('교통 확인');
@@ -186,7 +186,19 @@ test('traffic explains a missing reading, the monthly limit and a rejected key',
   await render(<Briefing key="quota" />);
   fetchLinkSpeeds.mockRejectedValueOnce(new TrafficError('quota'));
   await press('교통 확인');
-  expect(text('이번 달 교통 정보 조회 한도를 다 썼어요.')).toHaveLength(1);
+  expect(text('이번 달 전체 교통 정보 조회 한도를 다 썼어요.')).toHaveLength(1);
+  expect(button('교통 다시 확인')).toBeUndefined();
+
+  await render(<Briefing key="member-quota" />);
+  fetchLinkSpeeds.mockRejectedValueOnce(new TrafficError('member_quota'));
+  await press('교통 확인');
+  expect(text('이번 달 내 실시간 조회 한도를 다 썼어요. 5분 안에 다른 회원이 본 코스는 볼 수 있어요.')).toHaveLength(1);
+  expect(button('교통 다시 확인')).toBeDefined();
+
+  await render(<Briefing key="suspended" />);
+  fetchLinkSpeeds.mockRejectedValueOnce(new TrafficError('suspended'));
+  await press('교통 확인');
+  expect(text('관리자가 이 계정의 실시간 교통 이용을 멈췄어요.')).toHaveLength(1);
   expect(button('교통 다시 확인')).toBeUndefined();
 
   await render(<Briefing key="rejected" />);

@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import * as Speech from 'expo-speech';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { demoCue, demos, type Lead, type NotePreferences, type Output } from '@/codriver/preview';
+import { demoCue, demos, type Lead, type NotePreferences, type Output, type Phrasing } from '@/codriver/preview';
+import { usePreviewSpeech } from '@/codriver/usePreviewSpeech';
 import { JournalPage } from '@/features/journal/JournalPage';
 import { kit } from '@/kit';
 import { getDatabase } from '@/storage/database';
@@ -17,29 +17,19 @@ import { Choice, s } from '@/winding/WindingPage';
 const labels = ['미시령 A → B', '미시령 B → A', '인제 풀'];
 const outputs: [Output, string][] = [['off', '끔'], ['visual', '화면만'], ['voice_visual', '음성 + 화면']];
 const leads: [Lead, string][] = [['late', '늦게'], ['normal', '보통'], ['early', '일찍']];
-const fallback = '한국어 음성을 사용할 수 없어 화면으로만 표시합니다.';
+const phrases: [Phrasing, string][] = [['short', '짧게'], ['full', '문장형']];
 
 export default function Codriver() {
   const { kind: initial } = useLocalSearchParams<{ kind?: string }>();
   const [profile, setProfile] = useState(initial === 'circuit' ? 2 : 0);
   const [index, setIndex] = useState(0);
+  const [phrasing, setPhrasing] = useState<Phrasing>('short');
   const [lost, setLost] = useState(false);
-  const [message, setMessage] = useState('');
+  const { listen, cancel, playback, hidden, message } = usePreviewSpeech();
   const [preferences, setPreferences] = useState<NotePreferences | null>(null);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState('');
-  const token = useRef(0);
   const kind = demos[profile].surfaceMode === 'winding' ? 'road' : 'circuit';
-  const cancel = useCallback(() => {
-    token.current++;
-    void Speech.stop().catch(() => {});
-  }, []);
-
-  useFocusEffect(useCallback(() => {
-    const change = AppState.addEventListener('change', state => { if (state !== 'active') cancel(); });
-    const blur = AppState.addEventListener('blur', cancel);
-    return () => { change.remove(); blur.remove(); cancel(); };
-  }, [cancel]));
 
   useEffect(() => {
     let alive = true;
@@ -53,7 +43,6 @@ export default function Codriver() {
 
   async function change(next: NotePreferences) {
     cancel();
-    setMessage('');
     setPending(true);
     try {
       await writeTransaction(tx => tx.runAsync('UPDATE codriver_preferences SET output = ?, lead = ? WHERE kind = ?',
@@ -64,21 +53,8 @@ export default function Codriver() {
     finally { setPending(false); }
   }
 
-  const cue = demoCue(profile, index, preferences?.lead ?? 'normal');
-  async function listen() {
-    const request = ++token.current;
-    const fail = () => { if (token.current === request) setMessage(fallback); };
-    try {
-      await Speech.stop();
-      const voices = await Speech.getAvailableVoicesAsync();
-      const korean = voices.find(v => /^ko($|[-_])/i.test(v.language) && !/network/i.test(v.identifier));
-      if (!korean) return fail();
-      if (request !== token.current || AppState.currentState !== 'active') return;
-      setMessage('한국어 예시를 재생하고 있어요.');
-      Speech.speak(cue.text, { language: 'ko-KR', voice: korean.identifier, onError: fail,
-        onDone: () => { if (token.current === request) setMessage('미리듣기가 끝났어요.'); } });
-    } catch { fail(); }
-  }
+  const cue = demoCue(profile, index, preferences?.lead ?? 'normal', phrasing);
+  const speaking = playback !== 'idle';
 
   return <JournalPage circuit={kind === 'circuit'} section="CO-DRIVER" footer={
     <ActionButton label="돌아가기" onPress={() => router.canGoBack() ? router.back() : router.replace('/settings')} />
@@ -91,7 +67,7 @@ export default function Codriver() {
         onPress={() => {
           cancel();
           if (demos[i].surfaceMode !== demos[profile].surfaceMode) setPreferences(null);
-          setProfile(i); setIndex(0); setLost(false); setMessage('');
+          setProfile(i); setIndex(0); setLost(false);
         }} />)}
     </View>
     {!!failure && <Text style={s.caption} accessibilityRole="alert">{failure}</Text>}
@@ -107,24 +83,57 @@ export default function Codriver() {
           disabled={pending} onPress={() => void change({ ...preferences, lead })} />)}
       </View>
       {preferences.output === 'off' ? <Text style={s.caption}>안내가 꺼져 있어요.</Text> : <>
+        <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="연습 표현">
+          <Text style={s.name}>연습 표현</Text>
+          {phrases.map(([value, label]) => <Choice key={value} label={label} selected={phrasing === value}
+            disabled={pending} onPress={() => { cancel(); setPhrasing(value); }} />)}
+        </View>
         <View style={s.panel}>
-          <Text style={s.caption}>연습 노트 {index + 1} / {demos[profile].notes.length}</Text>
-          {lost ? <Text style={s.name}>신호 대기 · 안내 보류</Text> : <>
-            <View style={styles.row}>
-              <Image source={kit[cue.turn === 'right' ? 'bend-right' : 'bend-left']} style={styles.icon} accessible={false} />
-              <Text style={styles.distance}>{cue.meters} m</Text>
-              <Text style={s.name}>{cue.label}</Text>
+          <View style={styles.row}>
+            <Text style={s.caption}>연습 노트 {index + 1} / {demos[profile].notes.length}</Text>
+            {speaking && <Text style={s.accent}>{playback === 'first' ? '첫 굽이' : playback === 'next' ? '다음 굽이' : '듣는 중'}</Text>}
+          </View>
+          {lost ? <Text style={s.name}>신호 대기 · 안내 보류</Text> : hidden ? <View style={styles.cover}>
+            <Text style={s.name}>어느 쪽으로 굽었나요?</Text>
+            <Text style={s.caption}>들린 순서대로 떠올린 뒤 답을 확인하세요.</Text>
+          </View> : <>
+            <View style={styles.turns} accessible accessibilityLabel={cue.text}>
+              <View style={styles.turn}>
+                <Image source={kit[cue.turn === 'right' ? 'bend-right' : 'bend-left']} style={styles.icon} accessible={false} />
+                <View style={styles.turnText}>
+                  <Text style={styles.distance}>{cue.meters} m</Text>
+                  <Text style={[s.name, playback === 'first' && styles.active]}>{cue.label}</Text>
+                </View>
+              </View>
+              {cue.next && <View style={[styles.turn, styles.next]}>
+                <Image source={kit[cue.next.turn === 'right' ? 'bend-right' : 'bend-left']} style={styles.smallIcon} accessible={false} />
+                <View style={styles.turnText}>
+                  <Text style={s.caption}>이어서</Text>
+                  <Text style={[s.name, playback === 'next' && styles.active]}>{cue.next.label}</Text>
+                </View>
+              </View>}
             </View>
-            <Text style={s.body}>{cue.text}</Text>
+            <Text style={s.body} accessible={false}>{cue.text}</Text>
           </>}
         </View>
+        {preferences.output === 'voice_visual' && !lost && <View style={styles.row}>
+          {speaking ? <CatalogOption label="듣기 중지" onPress={cancel} /> : hidden ? <>
+            <CatalogOption label="답 보기" onPress={cancel} />
+            <CatalogOption label="다시 듣기" onPress={() => listen(cue, 'hidden')} />
+          </> : <>
+            {phrasing === 'short' && <CatalogOption label="리듬 듣기" onPress={() => listen(cue, 'rhythm')} />}
+            <CatalogOption label={phrasing === 'short' ? '기본음 듣기' : '음성 미리듣기'}
+              accessibilityLabel={phrasing === 'short' ? '음성 미리듣기 · 기본음 듣기' : '음성 미리듣기'}
+              onPress={() => listen(cue, 'plain')} />
+            <CatalogOption label="가리고 듣기" onPress={() => listen(cue, 'hidden')} />
+          </>}
+        </View>}
         <View style={styles.row}>
-          {preferences.output === 'voice_visual' && !lost && <CatalogOption label="음성 미리듣기" onPress={listen} />}
           {!lost && <CatalogOption label="다음 노트" onPress={() => {
-            cancel(); setMessage(''); setIndex(i => (i + 1) % demos[profile].notes.length);
+            cancel(); setIndex(i => (i + 1) % demos[profile].notes.length);
           }} />}
           <CatalogOption label={lost ? '신호 복구 체험' : 'GPS 끊김 체험'} onPress={() => {
-            cancel(); setMessage(''); setLost(!lost);
+            cancel(); setLost(!lost);
           }} />
         </View>
         {!!message && <Text accessibilityLiveRegion="polite" style={s.caption}>{message}</Text>}
@@ -134,7 +143,14 @@ export default function Codriver() {
 }
 
 const styles = StyleSheet.create({
+  active: { color: color.shared, textDecorationLine: 'underline' },
+  cover: { gap: space.xs, minHeight: 92, justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  turns: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.sm },
+  turn: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexBasis: 146, flexGrow: 1 },
+  turnText: { flexShrink: 1 },
+  next: { flexBasis: 132, borderLeftWidth: 1, borderColor: color.line, paddingLeft: space.sm },
   distance: { fontFamily: font.display, color: color.paper, fontSize: 28 },
   icon: { width: 36, height: 36 },
+  smallIcon: { width: 24, height: 24 },
 });

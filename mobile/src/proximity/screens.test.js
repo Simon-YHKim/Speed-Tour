@@ -117,8 +117,7 @@ it('asks for notifications before always-location, only after opting in with a r
   expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
   expect(text('위치는 이 기기 안에서만 계산하고, 앱이 서버로 보내지 않아요.')).toHaveLength(1);
   expect(button('앱 사용 중 위치 · 허용됨').props.accessibilityState.disabled).toBe(true);
-  const hasPrimaryFill = label => button(label).children.some(node =>
-    typeof node !== 'string' && StyleSheet.flatten(node.props.style)?.backgroundColor === color.shared);
+  const hasPrimaryFill = label => StyleSheet.flatten(button(label).props.style)?.backgroundColor === color.shared;
   expect(hasPrimaryFill('근처 도착 알림 켜기')).toBe(true);
   expect(hasPrimaryFill('둘러보기')).toBe(false);
   await click('근처 도착 알림 켜기');
@@ -167,6 +166,9 @@ it('never implies an arrival from an old link without a fix or a visit', async (
   expect(text('인제 스피디움')).toHaveLength(1);
   expect(text('현재 위치를 확인하지 못했어요.')).toHaveLength(1);
   expect(text('방문 시각 없음')).toHaveLength(1);
+  expect(text('알림을 감지한 뒤 위치가 달라졌을 수 있어요.')).toHaveLength(1);
+  expect(button('출입구 방향')).toBeDefined();
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
 });
 
 it('opens the Inje venue from a nearby notification without starting a session', async () => {
@@ -199,12 +201,12 @@ it.each([
   expect(useKeepAwake).toHaveBeenCalled();
   expect(text(message)[0]?.props.accessibilityLiveRegion).toBe('polite');
   expect(text('신호 대기')).toHaveLength(0);
-  expect(button('와인딩 준비로')).toBeUndefined();
+  expect(button('기록 준비')).toBeUndefined();
 });
 
 it('waits for a real fresh fix, rotates by relative bearing, and exposes ready only on arrival', async () => {
   await render(Guide);
-  expect(button('와인딩 준비로')).toBeUndefined();
+  expect(button('기록 준비')).toBeUndefined();
   expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   const point = getWindingCourse('SS1').entry;
   const receive = Location.watchPositionAsync.mock.calls[0][1];
@@ -212,16 +214,16 @@ it('waits for a real fresh fix, rotates by relative bearing, and exposes ready o
     timestamp: Date.now(), coords: { latitude: point.lat, longitude: point.lon - offset, accuracy: 5 }, mocked,
   });
   await act(async () => receive(fix(0, true)));
-  expect(button('와인딩 준비로')).toBeUndefined();
+  expect(button('기록 준비')).toBeUndefined();
   await act(async () => receive(fix(0.01)));
-  expect(button('와인딩 준비로')).toBeUndefined();
+  expect(button('기록 준비')).toBeUndefined();
   await act(async () => Location.watchHeadingAsync.mock.calls[0][0]({ accuracy: 3, trueHeading: 90, magHeading: 90 }));
-  const arrow = root.container.queryAll(node => node.props.accessibilityLabel === '진입점은 동쪽')[0];
+  const arrow = root.container.queryAll(node => node.props.accessibilityLabel === '진입점 방향은 동쪽')[0];
   expect(arrow.props.maxFontSizeMultiplier).toBe(1);
   const rotation = parseFloat(StyleSheet.flatten(arrow.props.style).transform[0].rotate);
   expect(Math.min(rotation, 360 - rotation)).toBeLessThan(0.01);
   await act(async () => receive(fix(0)));
-  await click('와인딩 준비로');
+  await click('기록 준비');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/winding/[id]/ready', params: { id: 'SS1', direction: 'AB' } });
 });
 
@@ -256,6 +258,8 @@ it('keeps weather auto-check off by default and saves both choices across remoun
 
 it('joins with an invite code and a nickname, then shows the member and leaves only after confirming', async () => {
   await render(Settings);
+  expect(text('내 기기 자료')).toHaveLength(1);
+  expect(text('선택적 교통 서비스')).toHaveLength(1);
   const field = label => root.container.queryAll(n => n.props.accessibilityLabel === label && n.props.onChangeText)[0];
   expect(button('초대 코드를 넣어 주세요')).toBeDefined();
   await act(async () => field('초대 코드').props.onChangeText('ABCD-EFGH-JKMN-PQRS'));
@@ -267,6 +271,7 @@ it('joins with an invite code and a nickname, then shows the member and leaves o
   await click('회원 탈퇴');
   expect(leaveMember).not.toHaveBeenCalled();
   expect(text('탈퇴하면 서버의 회원 정보와 조회 수를 지워요. 다시 쓰려면 새 초대 코드가 필요해요.')).toHaveLength(1);
+  expect(text('이 기기의 드라이버 카드와 차량, 일지는 그대로 남아요.')).toHaveLength(1);
   await click('탈퇴 확정');
   expect(leaveMember).toHaveBeenCalledTimes(1);
   expect(field('초대 코드')).toBeDefined();

@@ -3,10 +3,8 @@ import { useCallback } from 'react';
 import { Text } from 'react-native';
 
 import { AdSlot } from '@/ads/AdSlot';
-import { getCourseRoad } from '@/data/road';
 import { ConfirmDeletion } from '@/features/journal/ConfirmDeletion';
 import { DriveTicket } from '@/features/journal/DriveTicket';
-import { DriveReview } from '@/features/journal/DriveReview';
 import { JournalNote } from '@/features/journal/JournalNote';
 import { JournalLoadError, JournalPage } from '@/features/journal/JournalPage';
 import { JournalSummary } from '@/features/journal/JournalSummary';
@@ -35,8 +33,8 @@ export default function JournalDetail() {
   const data = snapshot.status === 'ready' ? snapshot.data : null;
   const course = findCourse(data?.journal.venue_id);
 
-  return <JournalPage section="DRIVE JOURNAL" footer={<>
-    <ActionButton label="기록함" variant="winding" onPress={() => router.navigate('/records')} />
+  return <JournalPage title="개인 일지" onBack={() => router.canGoBack() ? router.back() : router.navigate('/records')} footer={<>
+    <ActionButton label="기록함" variant="secondary" onPress={() => router.navigate('/records')} />
     {data && <ActionButton label="같은 길 브리핑" variant="secondary" disabled={!course}
       onPress={() => {
         if (course) router.push({ pathname: '/winding/[id]/briefing',
@@ -48,12 +46,11 @@ export default function JournalDetail() {
     {snapshot.status === 'ready' && !data && <Text style={s.body}>저장된 일지를 찾을 수 없어요.</Text>}
     {data && <>
       <DriveTicket row={data.journal} vehicle={data.vehicle} />
-      <JournalSummary row={data.journal} />
-      <JournalNote id={sessionId} note={data.note} />
-      <JournalVehicle id={sessionId} vehicle={data.vehicle} garage={data.garage} refresh={reload} />
-      <DriveReview journal={data.journal} route={course?.route ?? emptyRoute} road={getCourseRoad(course?.id)} />
+      <JournalNote key={sessionId} id={sessionId} note={data.note} />
       <JournalTrace journal={data.journal} route={course?.route ?? emptyRoute} refresh={reload} />
-      <ConfirmDeletion target="기록" message="시간과 거리, 메모, 정밀 궤적을 기기에서 함께 지웁니다."
+      <JournalSummary row={data.journal} />
+      <JournalVehicle id={sessionId} vehicle={data.vehicle} garage={data.garage} refresh={reload} />
+      <ConfirmDeletion target="일지" message="이 일지의 시간과 거리, 메모, 정밀 궤적을 함께 지워요. 차고의 차량은 그대로 남아요."
         remove={async () => {
           await deleteJournal(sessionId);
           router.dismissTo('/records');

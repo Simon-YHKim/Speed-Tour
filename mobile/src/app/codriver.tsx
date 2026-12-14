@@ -24,6 +24,7 @@ export default function Codriver() {
   const [profile, setProfile] = useState(initial === 'circuit' ? 2 : 0);
   const [index, setIndex] = useState(0);
   const [phrasing, setPhrasing] = useState<Phrasing>('short');
+  const [options, setOptions] = useState(false);
   const [lost, setLost] = useState(false);
   const { listen, cancel, playback, hidden, message } = usePreviewSpeech();
   const [preferences, setPreferences] = useState<NotePreferences | null>(null);
@@ -59,9 +60,9 @@ export default function Codriver() {
   return <JournalPage circuit={kind === 'circuit'} section="CO-DRIVER" footer={
     <ActionButton label="돌아가기" onPress={() => router.canGoBack() ? router.back() : router.replace('/settings')} />
   }>
-    <Text style={s.title}>코드라이버</Text>
-    <Text style={s.accent}>정차 중 연습 · 합성 예시</Text>
-    <Text style={s.caption}>GPS와 연결되지 않으며 주행 중에는 안내하지 않습니다.</Text>
+    <Text style={s.title}>코드라이버 정차 연습</Text>
+    <Text style={s.accent}>합성 예시 · 실제 기록 없음</Text>
+    <Text style={s.caption}>짧은 한국어로 굽이 순서를 익혀 보세요. 실주행 음성 안내는 지원하지 않아요.</Text>
     <View style={styles.row} accessibilityRole="radiogroup">
       {labels.map((label, i) => <Choice key={label} label={label} selected={i === profile} disabled={pending}
         onPress={() => {
@@ -72,22 +73,27 @@ export default function Codriver() {
     </View>
     {!!failure && <Text style={s.caption} accessibilityRole="alert">{failure}</Text>}
     {preferences && <>
-      <Text style={s.name}>{kind === 'road' ? '와인딩' : '서킷'} 안내 방식</Text>
-      <View style={styles.row} accessibilityRole="radiogroup">
-        {outputs.map(([output, label]) => <Choice key={output} label={label} selected={preferences.output === output}
-          disabled={pending} onPress={() => void change({ ...preferences, output })} />)}
-      </View>
-      <Text style={s.name}>호출 시점</Text>
-      <View style={styles.row} accessibilityRole="radiogroup">
-        {leads.map(([lead, label]) => <Choice key={lead} label={label} selected={preferences.lead === lead}
-          disabled={pending} onPress={() => void change({ ...preferences, lead })} />)}
-      </View>
-      {preferences.output === 'off' ? <Text style={s.caption}>안내가 꺼져 있어요.</Text> : <>
-        <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="연습 표현">
-          <Text style={s.name}>연습 표현</Text>
-          {phrases.map(([value, label]) => <Choice key={value} label={label} selected={phrasing === value}
-            disabled={pending} onPress={() => { cancel(); setPhrasing(value); }} />)}
+      <CatalogOption label={options ? '연습 옵션 닫기' : '연습 옵션'} expanded={options}
+        onPress={() => { cancel(); setOptions(!options); }} />
+      {options && <View style={s.panel}>
+        <Text style={s.name}>{kind === 'road' ? '와인딩' : '서킷'} 안내 방식</Text>
+        <View style={styles.row} accessibilityRole="radiogroup">
+          {outputs.map(([output, label]) => <Choice key={output} label={label} selected={preferences.output === output}
+            disabled={pending} onPress={() => void change({ ...preferences, output })} />)}
         </View>
+        <Text style={s.name}>호출 시점</Text>
+        <View style={styles.row} accessibilityRole="radiogroup">
+          {leads.map(([lead, label]) => <Choice key={lead} label={label} selected={preferences.lead === lead}
+            disabled={pending} onPress={() => void change({ ...preferences, lead })} />)}
+        </View>
+          <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="연습 표현">
+            <Text style={s.name}>연습 표현</Text>
+            {phrases.map(([value, label]) => <Choice key={value} label={label} selected={phrasing === value}
+              disabled={pending} onPress={() => { cancel(); setPhrasing(value); }} />)}
+          </View>
+        <Text style={s.caption}>음성은 기기의 한국어 음성을 사용해요. 무음 센서 검증은 소리 없이 관측만 남기는 별도 기능이에요.</Text>
+      </View>}
+      {preferences.output === 'off' ? <Text style={s.caption}>안내가 꺼져 있어요.</Text> : <>
         <View style={s.panel}>
           <View style={styles.row}>
             <Text style={s.caption}>연습 노트 {index + 1} / {demos[profile].notes.length}</Text>
@@ -121,20 +127,20 @@ export default function Codriver() {
             <CatalogOption label="답 보기" onPress={cancel} />
             <CatalogOption label="다시 듣기" onPress={() => listen(cue, 'hidden')} />
           </> : <>
-            {phrasing === 'short' && <CatalogOption label="리듬 듣기" onPress={() => listen(cue, 'rhythm')} />}
+            {options && phrasing === 'short' && <CatalogOption label="리듬 듣기" onPress={() => listen(cue, 'rhythm')} />}
             <CatalogOption label={phrasing === 'short' ? '기본음 듣기' : '음성 미리듣기'}
               accessibilityLabel={phrasing === 'short' ? '음성 미리듣기 · 기본음 듣기' : '음성 미리듣기'}
               onPress={() => listen(cue, 'plain')} />
-            <CatalogOption label="가리고 듣기" onPress={() => listen(cue, 'hidden')} />
+            {options && <CatalogOption label="가리고 듣기" onPress={() => listen(cue, 'hidden')} />}
           </>}
         </View>}
         <View style={styles.row}>
           {!lost && <CatalogOption label="다음 노트" onPress={() => {
             cancel(); setIndex(i => (i + 1) % demos[profile].notes.length);
           }} />}
-          <CatalogOption label={lost ? '신호 복구 체험' : 'GPS 끊김 체험'} onPress={() => {
+          {(options || lost) && <CatalogOption label={lost ? '신호 복구 체험' : 'GPS 끊김 체험'} onPress={() => {
             cancel(); setLost(!lost);
-          }} />
+          }} />}
         </View>
         {!!message && <Text accessibilityLiveRegion="polite" style={s.caption}>{message}</Text>}
       </>}
@@ -150,7 +156,7 @@ const styles = StyleSheet.create({
   turn: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexBasis: 146, flexGrow: 1 },
   turnText: { flexShrink: 1 },
   next: { flexBasis: 132, borderLeftWidth: 1, borderColor: color.line, paddingLeft: space.sm },
-  distance: { fontFamily: font.display, color: color.paper, fontSize: 28 },
-  icon: { width: 36, height: 36 },
+  distance: { fontFamily: font.display, color: color.paper, fontSize: 36 },
+  icon: { width: 54, height: 54 },
   smallIcon: { width: 24, height: 24 },
 });

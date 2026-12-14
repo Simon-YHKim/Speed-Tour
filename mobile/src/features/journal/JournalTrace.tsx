@@ -10,32 +10,43 @@ import { ActionButton } from '@/ui/ActionButton';
 import { s } from '@/winding/WindingPage';
 
 import { ConfirmDeletion } from './ConfirmDeletion';
+import { DriveReview } from './DriveReview';
 import { useJournalQuery } from './useJournalQuery';
 
 export function JournalTrace({ journal, route, refresh }: {
   journal: Journal; route: readonly Coordinate[]; refresh: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  if (!journal.hasStoredTrace) return <Text style={s.caption}>요약만 보관</Text>;
+  if (!journal.hasStoredTrace) return <View style={styles.section}>
+    <Text style={s.name}>요약만 보관</Text>
+    <Text style={s.caption}>{"구간별 시간과 속도는 '정밀 궤적 보관'을 켜고 달린 일지에서 볼 수 있어요."}</Text>
+  </View>;
   return <View style={styles.section}>
     {journal.hasTrace
       ? <Pressable accessibilityRole="button" accessibilityLabel="정밀 궤적" accessibilityState={{ expanded }}
           style={styles.toggle} onPress={() => setExpanded(value => !value)}>
-        <Text style={s.name}>정밀 궤적 {expanded ? '접기' : '펼치기'}</Text>
+        <Text style={s.name}>관측한 구간 {expanded ? '접기' : '펼치기'}</Text>
+        <Text style={s.caption}>{journal.unknown_ms > 0 || !journal.elapsed_complete ?
+          '정밀 궤적 · 미확인 구간 있음' : '정밀 궤적 · 구간별 리뷰'}</Text>
       </Pressable>
       : <Text style={s.caption}>저장 동의가 해제된 궤적은 표시할 수 없어요.</Text>}
-    {journal.hasTrace && expanded && <StoredTrace id={journal.session_id} route={route} />}
-    <ConfirmDeletion target="정밀 궤적" message="이 일지에 저장된 위치 샘플을 기기에서 지웁니다."
+    {journal.hasTrace && expanded && <StoredTrace journal={journal} route={route} />}
+    <ConfirmDeletion target="정밀 궤적" message="이 일지의 위치 기록만 지워요. 시간과 거리, 차량, 메모는 남아요."
       remove={async () => { await deleteJournalTrace(journal.session_id); refresh(); }} />
   </View>;
 }
 
-function StoredTrace({ id, route }: { id: string; route: readonly Coordinate[] }) {
+function StoredTrace({ journal, route }: { journal: Journal; route: readonly Coordinate[] }) {
+  const id = journal.session_id;
   const load = useCallback(() => readJournalTrace(id), [id]);
   const { snapshot, reload } = useJournalQuery(load);
   if (snapshot.status === 'ready') {
     return snapshot.data.length
-      ? <TraceMap route={route} trace={snapshot.data} />
+      ? <>
+        <TraceMap route={route} trace={snapshot.data} />
+        <Text accessibilityRole="header" style={s.name}>주행 리뷰</Text>
+        <DriveReview samples={snapshot.data} route={route} venueId={journal.venue_id} reverse={journal.direction === 'BA'} />
+      </>
       : <Text style={s.caption}>요약만 보관</Text>;
   }
   if (snapshot.status === 'loading') return <Text style={s.caption}>궤적을 여는 중…</Text>;
@@ -99,8 +110,8 @@ function TraceMap({ route, trace }: { route: readonly Coordinate[]; trace: reado
 const styles = StyleSheet.create({
   section: { gap: space.sm },
   toggle: {
-    minHeight: minTarget, minWidth: minTarget, justifyContent: 'center', paddingHorizontal: space.md,
-    backgroundColor: color.panel, borderWidth: 1, borderColor: color.line,
+    minHeight: minTarget, minWidth: minTarget, justifyContent: 'center', paddingVertical: space.sm,
+    gap: space.xs, borderBottomWidth: 1, borderColor: color.line,
   },
   map: { ...s.panel, padding: space.sm },
 });

@@ -130,6 +130,7 @@ describe('DRIVER CARD screen', () => {
   afterEach(async () => { await act(async () => root.unmount()); });
 
   it('registers cars, picks the main one and names the driver', async () => {
+    expect(byText('차량 없이도 일지를 남길 수 있어요.')).toHaveLength(1);
     expect(card()).toBe('드라이버 카드, 이름 없는 드라이버, 등록한 차량 없음, 일지 0개, 고갯길 0/50곳, 관측 거리 0 m, 주행 시간 —');
     await tap('차량 추가');
     expect(all('차량 저장').find(n => n.props.onClick)!.props.accessibilityState).toMatchObject({ disabled: true });
@@ -156,6 +157,7 @@ describe('DRIVER CARD screen', () => {
     expect(card()).toContain('주 차량 주말 쿠페');
     await tap('주 차량으로');
     expect(card()).toContain('주 차량 동네 바이크, 모터사이클');
+    expect(byText('주 차량을 바꾸면 다음 일지부터 적용돼요.')).toHaveLength(1);
 
     await type('드라이버 이름', '레인');
     await tap('이름 저장');

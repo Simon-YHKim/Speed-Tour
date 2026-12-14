@@ -24,8 +24,8 @@ export function SaveToggle({ courseName, saved, disabled = false, onChange }: Pr
 
 const styles = StyleSheet.create({
   button: { minWidth: minTarget, minHeight: minTarget, alignItems: 'center', justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.topRail },
+    borderWidth: 1, borderColor: color.line, backgroundColor: color.topRail },
   saved: { backgroundColor: color.shared, borderColor: color.shared },
-  icon: { width: 20, height: 20 },
+  icon: { width: 24, height: 24 },
   pressed: { opacity: 0.8 },
 });

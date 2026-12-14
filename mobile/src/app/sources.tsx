@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { barlowLicense } from '../../assets/mosaic/Barlow_OFL';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,14 +22,41 @@ const sources = Object.entries(summary.bySource)
 
 /** G14 오프라인 자료·앱 정보. Everything here is read from the bundle, so it works offline. */
 export default function Sources() {
+  const { section } = useLocalSearchParams<{ section?: string }>();
   const insets = useSafeAreaInsets();
+  const conditions = <>
+    <Fold initial={section === 'road'} title="날씨 자료 출처">
+      <View style={styles.item}>
+        <Text style={styles.itemTitle}>MET Norway Locationforecast</Text>
+        <Text style={styles.body}>도로 상황의 날씨</Text>
+        <Text style={styles.body}>CC BY 4.0 · NLOD 2.0</Text>
+        <Text style={styles.body}>Based on data from MET Norway</Text>
+      </View>
+    </Fold>
+
+    <Fold initial={section === 'road'} title="도로 자료 출처">
+      {roadDataset && <View style={styles.item}>
+        <Text style={styles.itemTitle}>국가교통정보센터 전국표준노드링크</Text>
+        <Text style={styles.body}>{`주행 리뷰의 제한속도 점선, 교통 확인의 도로 구간 · ${roadDataset.version} 판`}</Text>
+        <Text style={styles.body}>공공데이터포털 이용허락범위 제한 없음</Text>
+        <Text style={styles.body}>제한속도는 자료값이에요. 현장 표지판이 우선이에요.</Text>
+      </View>}
+      <View style={styles.item}>
+        <Text style={styles.itemTitle}>국가교통정보센터 실시간 교통소통정보</Text>
+        <Text style={styles.body}>교통 회원이 직접 조회한 시점의 자료예요. 수집 시각은 브리핑에서 확인하세요.</Text>
+        <Text style={styles.body}>공공데이터포털 이용허락범위 제한 없음</Text>
+      </View>
+    </Fold>
+  </>;
   return (
-    <Screen>
+    <Screen title="자료 출처" onBack={() => router.canGoBack() ? router.back() : router.navigate('/settings')}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
         <SectionTitle>DATA</SectionTitle>
         <Eyebrow>기기에 저장된 자료</Eyebrow>
         <Title>오프라인 자료·앱 정보</Title>
 
+        <Text style={styles.note}>지도와 코스는 오프라인으로 볼 수 있어요. 최신 날씨와 교통은 인터넷 연결이 필요해요.</Text>
+        {section === 'road' && conditions}
         <View style={styles.block}>
           <Row label={app.expo.name} value={app.expo.version} />
           <Row label="카탈로그 판본" value={winding.dataVersion} />
@@ -41,7 +69,7 @@ export default function Sources() {
         </View>
 
         <Text style={styles.note}>
-          도로 배경과 코스 자료가 앱에 들어 있어서 인터넷 연결 없이도 검색·지도·브리핑·기록을 쓸 수 있어요.
+          검색과 일지 기록은 오프라인에서도 할 수 있어요.
         </Text>
         <Text style={styles.note}>
           지도에서 잰 길이는 공식 거리와 다를 수 있어요. 자료의 선형은 실시간 통행 허가를 뜻하지 않아요. 현장 통제·일방통행
@@ -70,28 +98,7 @@ export default function Sources() {
           ))}
         </Fold>
 
-        <Fold title="날씨 자료 출처">
-          <View style={styles.item}>
-            <Text style={styles.itemTitle}>MET Norway Locationforecast</Text>
-            <Text style={styles.body}>도로 상황의 날씨</Text>
-            <Text style={styles.body}>CC BY 4.0 · NLOD 2.0</Text>
-            <Text style={styles.body}>Based on data from MET Norway</Text>
-          </View>
-        </Fold>
-
-        <Fold title="도로 자료 출처">
-          {roadDataset && <View style={styles.item}>
-            <Text style={styles.itemTitle}>국가교통정보센터 전국표준노드링크</Text>
-            <Text style={styles.body}>{`주행 리뷰의 제한속도 점선, 교통 확인의 도로 구간 · ${roadDataset.version} 판`}</Text>
-            <Text style={styles.body}>공공데이터포털 이용허락범위 제한 없음</Text>
-            <Text style={styles.body}>제한속도는 자료값이에요. 현장 표지판이 우선이에요.</Text>
-          </View>}
-          <View style={styles.item}>
-            <Text style={styles.itemTitle}>국가교통정보센터 실시간 교통소통정보</Text>
-            <Text style={styles.body}>도로 상황의 교통 (등록된 기기에서 중계 서버로 조회)</Text>
-            <Text style={styles.body}>공공데이터포털 이용허락범위 제한 없음</Text>
-          </View>
-        </Fold>
+        {section !== 'road' && conditions}
 
         <Fold title={`자료가 부족한 코스 ${thin.length}곳`}>
           {thin.length === 0 ? (
@@ -121,8 +128,13 @@ export default function Sources() {
 
         <Fold title="서체·그림·아이콘">
           <View style={styles.item}>
-            <Text style={styles.itemTitle}>Roadbook Relay Oblique</Text>
-            <Text style={styles.body}>시간·속도 표시용으로 새로 그린 독자 서체. 한글은 기기 기본 서체를 써요.</Text>
+            <Text style={styles.itemTitle}>Barlow Condensed Bold</Text>
+            <Text style={styles.body}>영문과 숫자는 Barlow를, 한글은 기기 기본 서체를 써요.</Text>
+            <Fold title="SIL Open Font License 1.1">
+              <Text selectable style={styles.body}>{barlowLicense}</Text>
+            </Fold>
+            <Text style={styles.itemTitle}>Season Mosaic</Text>
+            <Text style={styles.body}>산길과 차량은 분위기를 전하는 대표 이미지예요. 실제 도로 상태와 내 차량은 직접 확인하세요.</Text>
           </View>
           <View style={styles.item}>
             <Text style={styles.itemTitle}>코스 선택 배경 일러스트 3장</Text>
@@ -152,8 +164,8 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Fold({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+function Fold({ title, children, initial = false }: { title: string; children: ReactNode; initial?: boolean }) {
+  const [open, setOpen] = useState(initial);
   return (
     <View style={styles.fold}>
       <Pressable

@@ -40,6 +40,17 @@ it('rejects conflicting sessions and rolls back invalid lap writes', async () =>
   expect((await circuitHistory())[0]).toMatchObject({ status: 'completed', laps: [], gate_id: null });
 });
 
+it('keeps signal gaps and pit entries as separate excluded lap reasons', async () => {
+  await beginCircuit('test', track, true, 100000);
+  await saveCircuit({ ...state, elapsed: 180000, start: null, finished: true, laps: [
+    { ...lap, reason: 'GAP' },
+    { start: 142000, end: 165000, lapIndex: 2, reason: 'IN_LAP' },
+  ] });
+  const [row] = await circuitHistory();
+  expect(row.laps.map(l => l.reason)).toEqual(['GAP', 'IN_LAP']);
+  expect(db.prepare('SELECT * FROM laps WHERE pb_eligible=1').all()).toEqual([]);
+});
+
 it('guards an obsolete recovery screen and prevents fabricated gate selection', async () => {
   await expect(beginCircuit('south', { ...track, id:'KR-INJE::south' }, true, 10000)).rejects.toThrow();
   await beginCircuit('test', track, true, 100000);

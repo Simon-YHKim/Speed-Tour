@@ -1,5 +1,5 @@
 import data from '@/data/generated/missions.json';
-import { bearingDegrees, haversineKm, projectLocal, type Coordinate } from '@/geo/nearby';
+import { bearingDegrees, haversineKm, RADIUS_KM, projectLocal, type Coordinate } from '@/geo/nearby';
 
 export type Mission = {
   id: string;
@@ -14,7 +14,7 @@ export type Mission = {
   browseOnly: boolean;
 };
 export const missionVenues = data.venues as Mission[];
-export const MISSION_RADIUS_KM = 50;
+export const MISSION_RADIUS_KM = RADIUS_KM;
 export const missionKind = { winding: '와인딩', circuit: '서킷' } as const;
 export type MissionResult = { venue: Mission; km: number; bearing: number | null };
 

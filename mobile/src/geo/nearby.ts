@@ -12,7 +12,7 @@ export type Course = {
 };
 
 export type NearbyResult = { course: Course; distanceKm: number; bearing: number | null };
-export const RADIUS_KM = 25;
+export const RADIUS_KM = 50;
 
 const EARTH_KM = 6371.0088;
 const RAD = Math.PI / 180;

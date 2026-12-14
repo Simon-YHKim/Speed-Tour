@@ -3,11 +3,12 @@ import { memo, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RADIUS_KM } from '@/geo/nearby';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import { listJournals } from '@/storage/journal';
 import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
-import { Screen, SectionTitle } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { endpointStatus, formatDistance, isBrowseOnly, listCourses, sourceBadges, type WindingCourse } from '@/winding/catalog';
 import { CourseMap } from '@/winding/CourseMap';
 import { useWindingLocation } from '@/winding/useWindingLocation';
@@ -49,10 +50,9 @@ export default function WindingCourses() {
   const driven = snapshot.status === 'ready' ? snapshot.data : null;
   const rows = useMemo(() => listCourses(nearby && latitude != null && longitude != null
     ? { lat: latitude, lon: longitude } : null), [nearby, latitude, longitude]);
-  return <Screen winding>
-    <SectionTitle winding>PASS SELECT</SectionTitle>
+  return <Screen winding title="와인딩 코스" onBack={() => router.canGoBack() ? router.back() : router.replace('/explore')}>
     <View style={styles.heading}>
-      <Text accessibilityRole="header" style={s.title}>와인딩 로드</Text>
+      <Text accessibilityRole="header" style={s.eyebrow}>WINDING / ROUTES</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="검색" style={styles.search} onPress={() => router.push('/search')}>
         <Text style={s.accent}>검색</Text>
       </Pressable>
@@ -77,11 +77,11 @@ export default function WindingCourses() {
             <Text style={s.accent}>현재 위치로 찾기</Text>
           </Pressable>
         </View>}
-        <Text style={s.caption}>{nearby ? '25 km 이내 · 가까운 순' : '전체 와인딩'} · {rows.length}곳</Text>
+        <Text style={s.caption}>{nearby ? `${RADIUS_KM} km 이내 · 가까운 순` : '전체 와인딩'} · {rows.length}곳</Text>
       </View>}
-      ListEmptyComponent={<Text style={s.body}>25 km 안에 와인딩 코스가 없어요. 전체 목록에서 골라 보세요.</Text>} />
+      ListEmptyComponent={<Text style={s.body}>{RADIUS_KM} km 안에 와인딩 코스가 없어요. 전체 목록에서 골라 보세요.</Text>} />
     <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
-      <ActionButton label="홈" variant="secondary" forward={false} onPress={() => router.navigate('/explore')} />
+      <ActionButton label="탐색으로" variant="secondary" forward={false} onPress={() => router.navigate('/explore')} />
     </View>
   </Screen>;
 }

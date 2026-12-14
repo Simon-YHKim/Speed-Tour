@@ -14,14 +14,15 @@ import { writeTracePreference } from '@/storage/tracePreference';
 import { writeConsent } from '@/telemetry/consent';
 import { monetization } from '@/telemetry/flags';
 import { useConsent } from '@/telemetry/useConsent';
-import { color, minTarget } from '@/theme';
+import { color, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { CatalogOption } from '@/ui/CatalogOption';
 
 const radii = [[0, '끔'], [500, '500 m'], [1000, '1 km'], [3000, '3 km']] as const;
-const toggles: [DisplayKey | 'trace_enabled', string][] = [
-  ['trace_enabled', '정밀 궤적 보관'], ['menu_sounds', '메뉴 소리'], ['drive_sounds', '주행 소리'],
-  ['haptics_enabled', '진동'], ['reduce_motion', '동작 줄이기'], ['private_notification', '알림 내용 숨기기'],
+type Toggle = [DisplayKey | 'trace_enabled', string];
+const displayToggles: Toggle[] = [
+  ['menu_sounds', '메뉴 소리'], ['drive_sounds', '주행 소리'],
+  ['haptics_enabled', '진동'], ['reduce_motion', '동작 줄이기'],
 ];
 const consentToggles = [
   ['analytics', '익명 사용 통계', monetization.analytics || monetization.clarity],
@@ -106,14 +107,27 @@ export default function Settings() {
       router.push({ pathname: '/permissions', params: { radius: String(radius) } });
     } else void act(() => configureNearby(!!radius, radius || values.radius_m));
   }
+  const toggle = ([key, label]: Toggle) => {
+    const value = !values ? '확인 중' : values[key] ? '켜짐' : '꺼짐';
+    return <Fragment key={key}>
+      <View style={s.row}>
+        <Text style={[s.name, { flexShrink: 1 }]}>{label}</Text>
+        <CatalogOption label={value} disabledLabel={value} disabled={!values || busy}
+          selected={!!values?.[key]} accessibilityLabel={`${label}, ${value}`}
+          onPress={() => { if (values) void act(() => key === 'trace_enabled' ? writeTracePreference(!values[key]) : writeDisplay(key, !values[key])); }} />
+      </View>
+      {key === 'trace_enabled' && <Text style={s.caption}>위치 기록을 이 기기에만 보관해요. 일지에서 구간별 속도를 볼 수 있고 궤적만 따로 지울 수 있어요.</Text>}
+    </Fragment>;
+  };
   return <NearbyPage section="PREFERENCES" tab footer={<>
-    <ActionButton label="권한 관리" onPress={() => router.push('/permissions')} />
+    <ActionButton label="권한 관리" variant="secondary" onPress={() => router.push('/permissions')} />
     <ActionButton label="오프라인 자료·앱 정보" variant="secondary" onPress={() => router.push('/sources')} />
   </>}>
-    <Text style={s.caption}>내 설정</Text>
-    <Text accessibilityRole="header" style={s.title}>알림과 주행 설정</Text>
-    <CatalogOption label="코드라이버 설정·미리듣기" onPress={() => router.push('/codriver')} />
+    <Text accessibilityRole="header" style={s.title}>내 기기 자료</Text>
     <CatalogOption label="드라이버 카드 · 내 차량" onPress={() => router.push('/profile')} />
+    {toggle(['trace_enabled', '정밀 궤적 보관'])}
+    <Text accessibilityRole="header" style={[s.name, { marginTop: space.md }]}>권한과 알림</Text>
+    <Row label="권한 상태" value={permissions ? permissionSummary(permissions) : '확인 중'} />
     <View style={s.panel}>
       <Text style={s.name}>근처 코스 알림</Text>
       <View style={s.choices}>{radii.map(([radius, label]) => <CatalogOption key={radius} label={label}
@@ -123,18 +137,13 @@ export default function Settings() {
       {!!values?.near_enabled && <CatalogOption label="현재 위치로 갱신" disabled={busy} onPress={() => void act(refreshRegistration)} />}
     </View>
     <QuietHoursSetting busy={busy} act={act} />
+    {toggle(['private_notification', '알림 내용 숨기기'])}
+    <Text accessibilityRole="header" style={[s.name, { marginTop: space.md }]}>주행과 화면</Text>
+    <CatalogOption label="코드라이버 설정·미리듣기" onPress={() => router.push('/codriver')} />
+    {displayToggles.map(toggle)}
     <RoadWeatherSetting busy={busy} act={act} />
+    <Text accessibilityRole="header" style={[s.name, { marginTop: space.md }]}>선택적 교통 서비스</Text>
     <MemberPanel busy={busy} />
-    <Row label="권한 상태" value={permissions ? permissionSummary(permissions) : '확인 중'} />
-    {toggles.map(([key, label]) => <Fragment key={key}>
-      <View style={s.row}>
-        <Text style={s.name}>{label}</Text>
-        <CatalogOption label={!values ? '확인 중' : values[key] ? '켜짐' : '꺼짐'} disabled={!values || busy}
-          selected={!!values?.[key]} accessibilityLabel={`${label}, ${values?.[key] ? '켜짐' : '꺼짐'}`}
-          onPress={() => { if (values) void act(() => key === 'trace_enabled' ? writeTracePreference(!values[key]) : writeDisplay(key, !values[key])); }} />
-      </View>
-      {key === 'trace_enabled' && <Text style={s.caption}>켜면 이번 주행의 위치 기록을 이 기기에 저장해요(서버로 보내지 않아요). 일지에서 구간별 속도를 볼 수 있고, 일지마다 지울 수 있어요.</Text>}
-    </Fragment>)}
     {consentToggles.some(([, , available]) => available) && <MonetizationSettings busy={busy} act={act} />}
     {!!message && <Text accessibilityRole="alert" style={s.note}>{message}</Text>}
   </NearbyPage>;

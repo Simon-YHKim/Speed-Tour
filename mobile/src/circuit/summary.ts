@@ -15,5 +15,5 @@ export function lapTime(ms: number | null) {
 
 export const reasons: Record<string, string> = {
   REFERENCE: 'GPS 참고 기록', INVALID_LAYOUT: '경로·분기 확인 부족', INTERRUPTED: '신호 또는 기록 중단',
-  PARTIAL: '미완료', IN_LAP: '피트 진입 랩', POOR_FIX: '위치 오차', GAP: '신호 공백', CLOCK_BREAK: '시간축 변경',
+  PARTIAL: '미완료', IN_LAP: '피트 진입 랩', POOR_FIX: '위치 오차', GAP: 'GPS 신호 공백', CLOCK_BREAK: '시간축 변경',
 };

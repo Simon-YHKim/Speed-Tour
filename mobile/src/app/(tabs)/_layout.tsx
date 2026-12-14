@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { View, type ColorValue } from 'react-native';
 
 import { kit, type KitAssetId } from '@/kit';
 import { color, font } from '@/theme';
@@ -12,8 +12,9 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: color.shared,
-        tabBarInactiveTintColor: color.paper,
+        tabBarInactiveTintColor: color.mutedText,
         tabBarStyle: { backgroundColor: color.topRail, borderTopColor: color.line },
+        tabBarItemStyle: { paddingVertical: 3 },
         tabBarLabelStyle: { fontSize: font.secondary, fontWeight: '700' },
         sceneStyle: { backgroundColor: color.base },
       }}
@@ -28,14 +29,17 @@ export default function TabLayout() {
 
 // Kit icons are two-tone; in the tab bar they take the single tint of the tab state.
 function icon(id: KitAssetId) {
-  return function TabIcon({ color: tint }: { color: ColorValue }) {
+  return function TabIcon({ color: tint, focused }: { color: ColorValue; focused: boolean }) {
     return (
-      <Image
-        source={kit[id]}
-        style={{ width: 24, height: 24 }}
-        tintColor={typeof tint === 'string' ? tint : undefined}
-        accessible={false}
-      />
+      <View style={{ alignItems: 'center' }}>
+        {focused && <View style={{ position: 'absolute', top: -5, height: 2, width: 56, backgroundColor: color.shared }} />}
+        <Image
+          source={kit[id]}
+          style={{ width: 24, height: 24 }}
+          tintColor={typeof tint === 'string' ? tint : undefined}
+          accessible={false}
+        />
+      </View>
     );
   };
 }

@@ -9,12 +9,11 @@ import { configureNearby } from '@/adapters/geofence';
 import { readPermissions, requestNearbyPermissions } from '@/adapters/proximityPermissions';
 import app from '../../app.json';
 import { catalog, catalogTotals } from '@/archive/catalog';
-import { art } from '@/kit';
 import { completeStart, hasCompletedStart } from '@/storage/firstRun';
 import { getActiveSession } from '@/storage/sessions';
-import { color, font, minTarget, space } from '@/theme';
+import { color, font, minTarget, mosaic, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
-import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
+import { Screen, Title } from '@/ui/Screen';
 
 type StartState = 'loading' | 'first' | 'returning' | 'saving' | 'complete' | 'read-error' | 'save-error';
 
@@ -75,10 +74,9 @@ export default function Start() {
 
   return (
     <Screen>
-      <SectionTitle>WELCOME</SectionTitle>
       <ScrollView style={styles.body} contentContainerStyle={[styles.content, wide && styles.bodyWide]}>
         <View style={[styles.hero, wide && styles.column]}>
-          <Image source={art.garage} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+          <Image source={mosaic.garage} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
           <View style={styles.heroShade} />
           <View style={styles.heroText}>
             <Text style={styles.heroTag}>WINDING  /  CIRCUIT</Text>
@@ -86,11 +84,10 @@ export default function Start() {
           </View>
         </View>
         <View style={wide && styles.column}>
-          <Eyebrow>드라이브 카드</Eyebrow>
           <Title>오늘은 어떤 길로 갈까요?</Title>
           <Row label="지도 탐색" value={`와인딩 ${catalogTotals.winding}곳 · 서킷 ${catalogTotals.circuit}곳`} />
           <Row label="전체 아카이브" value={`${catalog.length}개 항목`} />
-          <Row label="세션 상태" value={recoverable ? '기록 보존됨' : '대기'} />
+          {recoverable && <Text style={styles.warning}>이어서 정리할 주행 기록이 있어요.</Text>}
           {recoverable && <ActionButton label="주행 기록 복구" onPress={() => router.push(recoverable === 'circuit' ? '/circuit/records' : '/recovery')} />}
           {(state === 'first' || state === 'saving') && Platform.OS !== 'web' && <View style={styles.permissions}>
             <Text style={styles.permissionNote}>앱 사용 중 위치로 주변 코스를 찾습니다. 위치 권한 없이도 지역을 선택할 수 있어요.</Text>
@@ -137,14 +134,13 @@ const styles = StyleSheet.create({
   bodyWide: { flexDirection: 'row', gap: space.lg },
   column: { flex: 1 },
   hero: {
-    height: 200,
+    marginBottom: space.lg,
+    minHeight: 230,
     marginTop: space.lg,
     marginHorizontal: space.lg,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: color.line,
-    borderBottomWidth: 3,
-    borderBottomColor: color.disabled,
   },
   heroShade: {
     position: 'absolute',
@@ -156,7 +152,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   heroText: { position: 'absolute', left: space.lg, bottom: space.lg },
-  heroTag: { fontFamily: font.display, fontSize: 11, letterSpacing: 2, color: color.paper },
+  heroTag: { fontFamily: font.display, fontSize: 17, letterSpacing: 1, color: color.paper },
   heroTitle: { marginTop: space.xs, fontSize: 32, fontWeight: '800', color: color.paper },
   row: {
     flexDirection: 'row',

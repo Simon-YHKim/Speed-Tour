@@ -12,12 +12,14 @@ import { mapLabelWidth, offlineLayers, visibleLabels, type BasemapFeature } from
 import { OfflineMapData } from './OfflineMapData';
 import { roadPath } from './roadBasemap';
 
-export function MissionMap({ center, active, results, spanKm, onSelect, highlighted, onZoom, height = 335 }: {
+export function MissionMap({ center, active, results, spanKm, onSelect, highlighted, onZoom, zoomIn, zoomOut, height = 335 }: {
   center: Coordinate;
   active: boolean;
   results: readonly MissionResult[];
   spanKm: number;
   highlighted?: string;
+  zoomIn?: boolean;
+  zoomOut?: boolean;
   onZoom?: (delta: number) => void;
   onSelect?: (results: MissionResult[]) => void;
   height?: number;
@@ -50,6 +52,12 @@ export function MissionMap({ center, active, results, spanKm, onSelect, highligh
   const obstructions = active ? [...markers, { x: frame.width / 2, y: frame.height / 2 }] : markers;
   const chosenMarker = markers.find(marker => marker.results.some(result => result.venue.id === highlighted));
   const chosenName = chosenMarker?.results.find(result => result.venue.id === highlighted)?.venue.name;
+  const controlCorners = [
+    { right: space.sm, top: space.sm }, { left: space.sm, top: space.sm },
+    { right: space.sm, bottom: space.sm }, { left: space.sm, bottom: space.sm },
+  ];
+  const zoomPosition = controlCorners.find(corner => !markers.some(m =>
+    (corner.left ? m.x : frame.width - m.x) < 84 && (corner.top ? m.y : frame.height - m.y) < 136)) ?? controlCorners[0];
   const labels = detail ? visibleLabels(detail.labels, frame, obstructions) : [];
 
   return <View style={styles.shell}>
@@ -81,7 +89,7 @@ export function MissionMap({ center, active, results, spanKm, onSelect, highligh
         {!!detail?.paths.road && <Path d={detail.paths.road} stroke={styles.majorRoad.color} strokeWidth={1.15} fill="none" />}
         {!!path && <Path d={path} stroke={color.mutedText} strokeOpacity={0.56} strokeWidth={1.2} fill="none"
           strokeLinecap="round" strokeLinejoin="round" />}
-        {paths.map(({ id, d }) => <Path key={id} d={d} stroke={id === highlighted ? color.shared : color.winding}
+        {paths.map(({ id, d }) => <Path key={id} d={d} stroke={id === highlighted ? color.shared : color.paper}
           strokeWidth={id === highlighted ? 4 : 2.25} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
         {scale > 0 && active && <>
           <Circle cx={frame.width / 2} cy={frame.height / 2} r={11} stroke={color.paper} strokeOpacity={0.45} fill={color.base} />
@@ -98,7 +106,7 @@ export function MissionMap({ center, active, results, spanKm, onSelect, highligh
       {markers.map(({ x, y, angle, results: group }) => {
         const [{ venue, km, bearing }] = group;
         const chosen = group.some(row => row.venue.id === highlighted);
-        const accent = chosen ? color.shared : group.every(result => result.venue.kind === venue.kind) ? color[venue.kind] : color.shared;
+        const accent = chosen ? color.shared : color.paper;
         const heading = group.length === 1 ? `${venue.name}, ${missionKind[venue.kind]}, ${describeDistance(km, bearing, true)}`
           : `${describeDistance(km, bearing, true)} 방향 주변 장소 ${group.length}곳`;
         return <Pressable key={venue.id} accessibilityRole="button" accessibilityLabel={heading} accessibilityState={{ selected: chosen }} onPress={() => onSelect?.(group)}
@@ -117,12 +125,22 @@ export function MissionMap({ center, active, results, spanKm, onSelect, highligh
       })}
       {chosenMarker && chosenName && chosenMarker.angle === null && <View pointerEvents="none"
         style={[styles.tag, { left: Math.max(2, Math.min(frame.width - 132, chosenMarker.x - 65)),
-          top: chosenMarker.y > 52 ? chosenMarker.y - 46 : chosenMarker.y + 17 }]}>
+          top: chosenMarker.y > 68 ? chosenMarker.y - 55 : chosenMarker.y + 20 }]}>
         <Text accessible={false} style={styles.tagLabel} numberOfLines={1}>{chosenName}</Text>
+      </View>}
+      {onZoom && <View style={[styles.zoom, zoomPosition]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="확대" accessibilityState={{ disabled: !zoomIn }}
+          style={styles.zoomButton} disabled={!zoomIn} onPress={() => onZoom(-1)}>
+          <Text style={[styles.sign, !zoomIn && styles.dim]}>＋</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="축소" accessibilityState={{ disabled: !zoomOut }}
+          style={styles.zoomButton} disabled={!zoomOut} onPress={() => onZoom(1)}>
+          <Text style={[styles.sign, !zoomOut && styles.dim]}>−</Text>
+        </Pressable>
       </View>}
     </View>
     <View style={styles.footer}>
-      <Text style={styles.caption}>{detail ? '↑ 북쪽 · 오프라인 지도' : '↑ 북쪽 · 주요 도로'}</Text>
+      <Text style={styles.caption}>{onZoom ? `↑ 북쪽 · 지도 축척 ${spanKm} km` : '↑ 북쪽 · 코스 간략도'}</Text>
       <Text style={styles.caption}>{detail ? '© OpenStreetMap contributors' : 'Natural Earth'}</Text>
     </View>
     {scale > 0 && !path && !detail && <Text style={styles.footerNote}>이 범위에 표시할 주요 도로 자료가 없어요.</Text>}
@@ -130,7 +148,12 @@ export function MissionMap({ center, active, results, spanKm, onSelect, highligh
 }
 
 const styles = StyleSheet.create({
-  shell: { backgroundColor: color.panel, borderColor: color.line, borderWidth: 1, borderLeftWidth: 3, borderLeftColor: color.shared },
+  shell: { backgroundColor: color.panel, borderColor: color.line, borderBottomWidth: 1 },
+  zoom: { position: 'absolute', gap: space.xs },
+  zoomButton: { width: minTarget, height: minTarget, backgroundColor: color.base, alignItems: 'center',
+    justifyContent: 'center', borderColor: color.line, borderWidth: 1 },
+  sign: { color: color.paper, fontSize: 23, fontWeight: '700' },
+  dim: { color: color.disabled },
   plot: { overflow: 'hidden', width: '100%', backgroundColor: '#152632' },
   green: { color: '#233E43' },
   water: { color: '#264D68' },
@@ -140,13 +163,13 @@ const styles = StyleSheet.create({
   mapLabel: { position: 'absolute', color: color.paper, fontSize: 11, lineHeight: 16, fontWeight: '600',
     textAlign: 'center', textShadowColor: color.ink, textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   hit: { position: 'absolute', width: minTarget, height: minTarget, alignItems: 'center', justifyContent: 'center' },
-  marker: { height: 27, minWidth: 27, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 2, paddingHorizontal: 4, backgroundColor: color.base, borderWidth: 1.5, borderRadius: 4 },
+  marker: { height: 40, minWidth: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 2, paddingHorizontal: 4, backgroundColor: color.base, borderWidth: 1 },
   tag: { position: 'absolute', width: 130, alignItems: 'center' },
   tagLabel: { color: color.ink, fontWeight: '800', fontSize: 13, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: color.shared },
   quantity: { fontWeight: '800', fontSize: 12 },
   distance: { color: color.paper, backgroundColor: color.base, fontSize: 10, paddingHorizontal: 2 },
   footer: { paddingVertical: space.xs, paddingHorizontal: space.sm, flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
-  caption: { color: color.mutedText, fontSize: 11 },
+  caption: { color: color.mutedText, fontSize: 12, flexShrink: 1 },
   footerNote: { color: color.mutedText, fontSize: font.secondary, padding: space.sm },
 });

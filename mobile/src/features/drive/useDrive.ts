@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { drive, type Phase } from './controller';
 
 /** The failure text of a save, so only a failed save relabels its button to a retry. */
-export const saveFailed = '저장에 실패했어요. 다시 저장해 주세요.';
+export const saveFailed = '일지를 저장하지 못했어요';
 
 /** After a resume, go where the journal actually is: back to the HUD, or to its result
  * when it was closed elsewhere. Any other phase stays on the current screen. */

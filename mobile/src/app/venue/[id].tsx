@@ -5,18 +5,16 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import { closeVisitAlert } from '@/adapters/notifications';
 import { art } from '@/kit';
 import { getAlertPlace, getCircuitAccess } from '@/data/alerts';
-import { passArt } from '@/art';
+import { useNearbyLocation } from '@/nearby/useNearbyLocation';
 import { courseLine } from '@/domain/proximity/copy';
-import { passLight } from '@/domain/sun/copy';
 import { bearingDegrees, compass8, haversineKm } from '@/geo/nearby';
 import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
 import { hasActiveSession, readVisit } from '@/storage/proximity';
-import { color, space } from '@/theme';
+import { color, mosaic, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { CatalogOption } from '@/ui/CatalogOption';
 import { SunLine } from '@/ui/SunLine';
-import { useSun } from '@/sun/useSun';
 import { formatDistance } from '@/winding/catalog';
 
 export default function VenueAlert() {
@@ -24,8 +22,9 @@ export default function VenueAlert() {
   const course = typeof id === 'string' && (!source || source === 'nearby') ? getAlertPlace(id) : undefined;
   const [check, setCheck] = useState<{ id: string; active: boolean; visit: Awaited<ReturnType<typeof readVisit>> } | null>(null);
   const [message, setMessage] = useState('');
-  const position = useLastKnownPosition();
-  const sun = useSun(course?.alert);
+  const cached = useLastKnownPosition();
+  const { fix, lastReceived } = useNearbyLocation(!!course?.alert);
+  const position = fix ? { lat: fix.coords.latitude, lon: fix.coords.longitude } : lastReceived ? null : cached;
   useFocusEffect(useCallback(() => {
     let version = 0;
     async function refresh() {
@@ -64,21 +63,23 @@ export default function VenueAlert() {
   </> : <>
     <ActionButton label={circuit ? '서킷 살펴보기' : '와인딩 살펴보기'} disabled={!verified}
       onPress={() => router.push({ pathname: circuit ? '/circuit/[id]' : '/winding/[id]', params: { id } })} />
-    <ActionButton label="진입점 길안내" variant="secondary" disabled={!verified}
+    <ActionButton label={circuit ? '출입구 방향' : '진입점 방향'} variant="secondary" disabled={!verified}
       onPress={() => router.push({ pathname: '/guide/[id]', params: { id } })} />
   </>}>
     <View style={styles.hero}>
-      <Image source={circuit ? art.pitStraight : passArt[passLight(sun?.state.phase ?? null)]} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
+      <Image source={circuit ? art.pitStraight : mosaic.road} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
       <View style={styles.legend}>
         <Text style={s.accent}>근처 코스 알림 · {circuit ? '서킷' : '와인딩'}</Text>
         <Text accessibilityRole="header" style={s.title}>{course.name}</Text>
       </View>
     </View>
     {!!description && <Text style={s.note}>{description}</Text>}
-    <Text style={s.caption}>{away === null ? '현재 위치를 확인하지 못했어요.' : '최근 확인한 위치 기준입니다.'}</Text>
+    <Text style={s.caption}>{fix ? (fix.approximate ? '대략적 현재 위치 기준' : '현재 위치 기준') :
+      away === null ? '현재 위치를 확인하지 못했어요.' : '최근 확인한 위치 기준입니다.'}</Text>
+    {!fix && <Text style={s.caption}>알림을 감지한 뒤 위치가 달라졌을 수 있어요.</Text>}
     <SunLine at={target} />
-    <Row label="진입점" value={course.alert.label} />
-    <Row label="진입점까지 직선" value={away === null ? '— · 위치 없음'
+    <Row label={circuit ? '출입구' : '진입점'} value={course.alert.label} />
+    <Row label={circuit ? '출입구까지 직선' : '진입점까지 직선'} value={away === null ? '— · 위치 없음'
       : `${formatDistance(away)}${bearing === null ? '' : ` · ${compass8(bearing)}쪽`}`} />
     <Row label="코스" value={circuit ? course.region + ' · 시설 입구' : `${course.region} · ${course.km === null ? '길이 미확인' : formatDistance(course.km)}`} />
     <Row label="마지막 확인" value={visit ? new Date(visit.updated_at_utc_ms).toLocaleString('ko-KR') : verified ? '방문 시각 없음' : message ? '확인 불가' : '확인 중'} />

@@ -51,15 +51,15 @@ it('sorts nearby courses by the shortest distance to their real line or endpoint
   expect(results[0]).toEqual({ course: misiryeong, distanceKm: 0 });
   const distances = results.map(row => row.distanceKm!);
   expect(distances).toEqual([...distances].sort((a, b) => a - b));
-  expect(distances.every(km => km <= 25)).toBe(true);
+  expect(distances.every(km => km <= 50)).toBe(true);
   const withoutPins = findCourse('JP09')!;
   expect(listCourses(withoutPins.route[0])).toContainEqual({ course: withoutPins, distanceKm: 0 });
 });
 
-it('includes a course just inside 25 km and excludes it just outside', () => {
+it('includes a course just inside 50 km and excludes it just outside', () => {
   const north = [...misiryeong.route, misiryeong.entry!, misiryeong.exit!].reduce((a, b) => a.lat > b.lat ? a : b);
   const kmPerDegree = haversineKm(north, { ...north, lat: north.lat + 1 });
   const atDistance = (km: number) => listCourses({ lon: north.lon, lat: north.lat + km / kmPerDegree });
-  expect(atDistance(24.999).find(row => row.course === misiryeong)?.distanceKm).toBeCloseTo(24.999, 4);
-  expect(atDistance(25.001).some(row => row.course === misiryeong)).toBe(false);
+  expect(atDistance(49.999).find(row => row.course === misiryeong)?.distanceKm).toBeCloseTo(49.999, 4);
+  expect(atDistance(50.001).some(row => row.course === misiryeong)).toBe(false);
 });

@@ -9,6 +9,7 @@ import { space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { CatalogOption } from '@/ui/CatalogOption';
 import { selectDirection, type WindingCourse } from '@/winding/catalog';
+import { CourseMap } from '@/winding/CourseMap';
 import { Choice, MissingCourse, s, useCourseParams, WindingPage } from '@/winding/WindingPage';
 
 function Endpoint({ title, point }: { title: string; point: WindingCourse['entry'] }) {
@@ -66,22 +67,23 @@ export default function WindingDirection() {
   const { course, direction } = useCourseParams();
   if (!course) return <MissingCourse />;
   const trip = selectDirection(course, direction);
-  return <WindingPage section="ROUTE SELECT" footer={<>
+  return <WindingPage title="코스 설정" footer={<>
     <ActionButton label="이 방향으로 브리핑" variant="winding"
       onPress={() => router.push({ pathname: '/winding/[id]/briefing', params: trip.params })} />
-    <ActionButton label="진입점 길안내" variant="secondary" disabled={!trip.guide}
+    <ActionButton label="진입점 방향" variant="secondary" disabled={!trip.guide}
       onPress={() => { if (trip.guide) router.push(trip.guide); }} />
   </>}>
-    <Text style={s.caption}>{course.name}{course.km != null && ` · ${course.km} km`}</Text>
-    <Text accessibilityRole="header" style={s.title}>진입 방향 선택</Text>
+    <Text style={s.eyebrow}>WINDING / {course.id}</Text>
+    <Text accessibilityRole="header" style={s.title}>{course.name}</Text>
+    <Text style={s.caption}>{course.region}{course.km != null && ` · ${course.km} km`}</Text>
+    <CourseMap course={course} />
     <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel="진입 방향">
       <Choice label="A → B" accessibilityLabel="A 진입에서 B 진출 방향"
         selected={trip.direction === 'AB'} onPress={() => router.setParams({ direction: 'AB' })} />
       {course.reverseAllowed && <Choice label="B → A" accessibilityLabel="B 진입에서 A 진출 방향" selected={trip.direction === 'BA'}
         onPress={() => router.setParams({ direction: 'BA' })} />}
     </View>
-    <Text style={s.caption}>A = 진입점 · B = 진출점</Text>
-    {!course.reverseAllowed && <Text style={s.caption}>한 방향만 확인</Text>}
+    {!course.reverseAllowed && <Text style={s.caption}>A 진입 → B 진출 방향만 확인됐어요.</Text>}
     <View style={{ gap: space.xs }}>
       <Endpoint title={`진입 ${trip.entryLetter}`} point={trip.entry} />
       <Text accessible={false} style={[s.accent, { marginLeft: space.lg }]}>│{ '\n' }↓</Text>

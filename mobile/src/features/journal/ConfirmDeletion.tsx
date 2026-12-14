@@ -13,7 +13,7 @@ export function ConfirmDeletion({ target, message, remove }: {
   if (!confirm) return <ActionButton label={`${target} 삭제`} variant="secondary" forward={false}
     onPress={() => setConfirm(true)} />;
   return <View style={s.panel}>
-    <Text accessibilityRole="alert" style={s.name}>{target}을 삭제할까요?</Text>
+    <Text accessibilityRole="alert" style={s.name}>{target}{target === '일지' ? '를' : '을'} 삭제할까요?</Text>
     <Text style={s.caption}>{message}</Text>
     <View style={s.row}>
       <ActionButton label="취소" disabled={action.busy} variant="secondary" forward={false} onPress={() => setConfirm(false)} />

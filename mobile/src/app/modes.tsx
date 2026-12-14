@@ -1,23 +1,19 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { passArt } from '@/art';
-import { passLight, sunLine } from '@/domain/sun/copy';
+import { sunLine } from '@/domain/sun/copy';
 import { RADIUS_KM } from '@/geo/nearby';
 import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
 import { art } from '@/kit';
 import { usePreferences } from '@/proximity/usePreferences';
 import { useSaved } from '@/storage/useSaved';
 import { useSun } from '@/sun/useSun';
-import { color, font, minTarget, space } from '@/theme';
+import { color, font, minTarget, mosaic, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { ModeCard } from '@/ui/ModeCard';
-import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
+import { Screen, SectionTitle, Title } from '@/ui/Screen';
 import { SunLine } from '@/ui/SunLine';
 import { findCourse, formatDistance, listCourses } from '@/winding/catalog';
-
-/** Light for the home art when no course or position is known yet: central Seoul. */
-const ART_FALLBACK = { lat: 37.5665, lon: 126.978 };
 
 export default function ModeSelect() {
   const { width, height } = useWindowDimensions();
@@ -31,14 +27,13 @@ export default function ModeSelect() {
     ? listCourses(position).find(row => row.distanceKm !== null && row.distanceKm <= RADIUS_KM) : undefined;
   const today = trip ?? nearest?.course;
   const basis = trip ? '이번 목적지' : nearest?.distanceKm != null ? `가까운 고갯길 · ${formatDistance(nearest.distanceKm)}` : '';
-  const sun = useSun(today?.entry ?? position ?? ART_FALLBACK);
+  const sun = useSun(today?.entry ?? null);
   const todaySun = today?.entry && sun ? sunLine(sun.state, sun.now) : null;
 
   return (
-    <Screen>
+    <Screen title="주행 모드" onBack={() => router.canGoBack() ? router.back() : router.navigate('/explore')}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <SectionTitle>MODE SELECT</SectionTitle>
-        <Eyebrow>주행 모드</Eyebrow>
         <Title>어디를 달릴까요?</Title>
         {today && (
           <Pressable
@@ -69,18 +64,22 @@ export default function ModeSelect() {
             mode="circuit"
             tag="CIRCUIT"
             title="서킷"
-            subtitle="레이아웃과 랩 기록"
+            subtitle="지도에서 서킷 보기"
             image={art.pitStraight}
-            onPress={() => router.push({ pathname: '/archive', params: { filter: 'circuit' } })}
+            onPress={() => router.navigate({ pathname: '/explore', params: { type: 'circuit', view: 'map' } })}
           />
           <ModeCard
             mode="winding"
             tag="WINDING ROAD"
             title="와인딩 로드"
-            subtitle="고갯길과 드라이브 일지"
-            image={passArt[passLight(sun?.state.phase ?? null)]}
-            onPress={() => router.push('/winding')}
+            subtitle="지도에서 고갯길 보기"
+            image={mosaic.road}
+            onPress={() => router.navigate({ pathname: '/explore', params: { type: 'winding', view: 'map' } })}
           />
+        </View>
+        <View style={styles.actions}>
+          <ActionButton label="전체 와인딩" variant="secondary" onPress={() => router.push('/winding')} />
+          <ActionButton label="전체 서킷" variant="secondary" onPress={() => router.push({ pathname: '/archive', params: { filter: 'circuit' } })} />
         </View>
         <View style={styles.actions}>
           <ActionButton label="코스 아카이브" variant="secondary" onPress={() => router.push('/archive')} />

@@ -28,7 +28,7 @@ Natural Earth 배경을 재생성하려면 v5.1.2의 [`ne_10m_roads.geojson`](ht
 | 회원 중계(앱이 부름) | `server/worker.mjs`, `server/wrangler.jsonc` | `https://speed-tour-its.<계정>.workers.dev` | `ITS_API_KEY` |
 | 관리페이지(관리자만) | `admin/worker.mjs`, `admin/public/`, `admin/wrangler.jsonc` | `https://speed-tour-admin.<계정>.workers.dev` | `ADMIN_KEY` |
 
-중계에는 관리 경로가 없고, 관리 Worker는 ITS 키를 모른다. 비밀값은 Cloudflare에만 둔다. 저장소, APK, 문서, 대화에는 적지 않는다.
+중계는 서울 근처에서 실행한다(`server/wrangler.jsonc`의 `placement.region`). 기본 위치에서는 싱가포르 데이터센터가 요청을 받았고, ITS가 응답하지 않아 모든 조회가 시간 초과로 끝났다(26.12.15 시험). 중계에는 관리 경로가 없고, 관리 Worker는 ITS 키를 모른다. 비밀값은 Cloudflare에만 둔다. 저장소, APK, 문서, 대화에는 적지 않는다.
 
 **회원.** 회원은 관리자가 발급한 초대 코드(`XXXX-XXXX-XXXX-XXXX`, 1회용, 1~30일 유효)로만 가입한다. 서버에는 닉네임, 이 기기의 무작위 토큰 해시, 가입·접속 시각, 월 조회 수만 둔다. 이메일·비밀번호·위치·주행 기록은 받지 않는다. 앱의 **설정 → 회원 · 실시간 교통**에서 가입, 이번 달 조회 수 확인, 닉네임 변경, 탈퇴를 한다. 탈퇴하면 회원 행과 조회 수를 지우고, 그 회원이 쓴 코드에서 메모와 기기·회원 연결을 지운다. 기기를 바꾸면 관리페이지에서 그 회원의 **기기 교체 코드**를 만들어 새 기기에 넣는다. 새 교체 코드를 만들면 그 회원의 쓰지 않은 교체 코드는 취소된다. 닉네임은 비워도 되고, 옛 기기는 바로 막힌다. 가입 응답을 받지 못했다면 같은 기기에서 같은 코드를 다시 넣으면 된다.
 

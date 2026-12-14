@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
-  addPoint, cities, cityByKey, cleanNote, cleanTitle, courseLimits, draftProblems, nearestCity, roundPoint, routeMeters, simplifyTrace,
+  addPoint, cities, cityByKey, cleanNote, cleanTitle, courseLimits, draftProblems, longestRun, nearestCity, roundPoint, routeMeters, simplifyTrace,
 } from './course';
 
 const hangyeryeong = { lat: 38.10392, lon: 128.42361 };
@@ -69,5 +69,24 @@ describe('simplifyTrace', () => {
     expect(simple.at(-1)).toEqual(roundPoint(trace[999]));
     // The simplified course is not much shorter than the trace: the bends survived.
     expect(routeMeters(simple)).toBeGreaterThan(routeMeters(trace.map(roundPoint)) * 0.95);
+  });
+});
+
+describe('longestRun', () => {
+  const at = (i: number, epoch = 'a', tick = i * 1000) => ({ lat: 38 + i * 0.001, lon: 128, clock_epoch_id: epoch, tick_ms: tick });
+  it('keeps one stretch whole', () => {
+    const trace = [0, 1, 2, 3].map(i => at(i));
+    expect(longestRun(trace, 5000)).toEqual({ run: trace, runs: 1 });
+  });
+  it('splits at a signal gap and at a new clock epoch, and keeps the longest stretch', () => {
+    const before = [0, 1].map(i => at(i));
+    const afterGap = [10, 11, 12, 13].map(i => at(i, 'a', 60_000 + i * 1000));
+    const recovered = [20, 21].map(i => at(i, 'b', i * 1000));
+    const { run, runs } = longestRun([...before, ...afterGap, ...recovered], 5000);
+    expect(runs).toBe(3);
+    expect(run).toEqual(afterGap);
+  });
+  it('gives nothing for an empty trace', () => {
+    expect(longestRun([], 5000)).toEqual({ run: [], runs: 0 });
   });
 });

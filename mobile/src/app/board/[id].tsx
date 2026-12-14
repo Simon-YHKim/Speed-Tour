@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BoardError, boardErrorMessage, boardPost, deletePost, reportPost, type BoardPost, type ReportReason,
 } from '@/adapters/board';
-import { boardSpans, CourseCanvas, fitView } from '@/board/CourseCanvas';
+import { boardSpans, CourseCanvas, fitView, pointSpan } from '@/board/CourseCanvas';
 import { postDate } from '@/board/course';
 import { hideAuthor } from '@/board/local';
 import { ConfirmDeletion } from '@/features/journal/ConfirmDeletion';
@@ -15,6 +15,7 @@ import type { Coordinate } from '@/geo/nearby';
 import { space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Screen } from '@/ui/Screen';
+import { useStillFocused } from '@/ui/useStillFocused';
 import { formatDistance } from '@/winding/catalog';
 import { Choice, s } from '@/winding/WindingPage';
 
@@ -52,9 +53,11 @@ export default function BoardPostScreen() {
 
 function PostBody({ post }: { post: BoardPost }) {
   const fit = fitView(post.points);
-  const [view, setView] = useState<{ center: Coordinate; span: number }>(fit ?? { center: post.points[0], span: boardSpans[3] });
+  const [view, setView] = useState<{ center: Coordinate; span: number }>(fit ?? { center: post.points[0], span: pointSpan });
   const [reporting, setReporting] = useState(false);
   const [notice, setNotice] = useState('');
+  const focused = useStillFocused();
+  const leave = () => { if (focused.current) router.back(); };
   const zoom = (delta: 1 | -1) => setView(current => {
     const index = boardSpans.findIndex(span => span <= current.span);
     const next = boardSpans[Math.max(0, Math.min(boardSpans.length - 1, (index < 0 ? boardSpans.length - 1 : index) + delta))];
@@ -87,7 +90,7 @@ function PostBody({ post }: { post: BoardPost }) {
     {!!notice && <Text accessibilityRole="alert" style={s.body}>{notice}</Text>}
     {post.mine
       ? <ConfirmDeletion target="코스" message="게시판에서 이 코스를 지웁니다. 되돌릴 수 없어요."
-          remove={async () => { await deletePost(post.id); router.back(); }} />
+          remove={async () => { await deletePost(post.id); leave(); }} />
       : <>
         {reporting
           ? <View style={[s.panel, styles.gap]}>
@@ -100,7 +103,7 @@ function PostBody({ post }: { post: BoardPost }) {
           </View>
           : <ActionButton label="신고" variant="secondary" forward={false} onPress={() => setReporting(true)} />}
         <ActionButton label="이 작성자 글 숨기기" variant="secondary" forward={false}
-          onPress={() => void act(async () => { await hideAuthor(post.authorKey); router.back(); }, '이 작성자의 글을 숨겼어요.')} />
+          onPress={() => void act(async () => { await hideAuthor(post.authorKey); leave(); }, '이 작성자의 글을 숨겼어요.')} />
       </>}
   </>;
 }

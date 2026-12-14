@@ -8,8 +8,13 @@ import { OfflineMapData } from '@/nearby/OfflineMapData';
 import { roadPath } from '@/nearby/roadBasemap';
 import { color, space } from '@/theme';
 
-/** Map widths the board offers, widest first. 2 km shows single bends; local roads appear from 18 km. */
-export const boardSpans = [100, 38, 16, 8, 4, 2] as const;
+/**
+ * Map widths the board offers, widest first. 2 km shows single bends; local roads appear from 18 km. 400 km holds
+ * the longest course the board accepts (300 km) with its margin.
+ */
+export const boardSpans = [400, 100, 38, 16, 8, 4, 2] as const;
+/** The width a new course or a single point opens at. */
+export const pointSpan = 8;
 const tapSlop = 8;
 const pinchStep = 44;
 

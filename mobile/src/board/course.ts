@@ -80,6 +80,25 @@ function douglasPeucker(points: readonly Coordinate[], tolerance: number): Coord
  * Turns a recorded trace into at most `maxPoints` points that still follow the road: the tolerance grows
  * from 5 m until the shape fits. Samples outside Korea or repeated are dropped first.
  */
+/**
+ * The longest stretch of a journal trace with no signal gap: a new clock epoch (the app restarted or recovered)
+ * or more than `maxGapMs` between samples splits it. Joining across a gap would draw a straight line the car
+ * never drove. `runs` is how many stretches there were.
+ */
+export function longestRun<T extends Coordinate & { clock_epoch_id: string; tick_ms: number }>(trace: readonly T[], maxGapMs: number) {
+  const runs: T[][] = [];
+  let previous: T | undefined;
+  for (const sample of trace) {
+    if (!previous || sample.clock_epoch_id !== previous.clock_epoch_id || sample.tick_ms - previous.tick_ms > maxGapMs ||
+      sample.tick_ms < previous.tick_ms) runs.push([]);
+    runs[runs.length - 1].push(sample);
+    previous = sample;
+  }
+  let best: T[] = [];
+  for (const run of runs) if (routeMeters(run) > routeMeters(best)) best = run;
+  return { run: best, runs: runs.length };
+}
+
 export function simplifyTrace(trace: readonly Coordinate[], maxPoints: number = courseLimits.maxPoints): Coordinate[] {
   const clean: Coordinate[] = [];
   for (const sample of trace) {

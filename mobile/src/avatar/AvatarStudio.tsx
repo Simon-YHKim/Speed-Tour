@@ -1,5 +1,5 @@
 import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, font, minTarget, space } from '@/theme';
@@ -13,6 +13,8 @@ import {
 } from './index';
 
 const PORTRAIT = 192;
+/** A short window (a phone held sideways) keeps room for the option grid with a smaller preview. */
+const SHORT_PORTRAIT = 96;
 const CHIP = 64;
 const COLUMNS = 4;
 
@@ -25,6 +27,7 @@ type Props = {
 /** Avatar maker for the driver card portrait. Fills its parent; the route supplies the page frame. */
 export function AvatarStudio({ initial, onSave, onCancel }: Props) {
   const insets = useSafeAreaInsets();
+  const short = useWindowDimensions().height < 560;
   const [spec, setSpec] = useState(() => parseAvatarSpec(initial) ?? defaultAvatarSpec());
   const [categoryId, setCategoryId] = useState<AvatarCategoryId>(spec.type === 'animal' ? 'animal' : 'hair');
   const categories = useMemo(() => avatarCategories(spec), [spec]);
@@ -41,7 +44,7 @@ export function AvatarStudio({ initial, onSave, onCancel }: Props) {
     <View style={styles.root}>
       <View style={styles.stage} accessible accessibilityRole="image"
         accessibilityLabel={`아바타 미리보기, ${describeAvatar(spec)}`}>
-        <AvatarPreview spec={spec} size={PORTRAIT} />
+        <AvatarPreview spec={spec} size={short ? SHORT_PORTRAIT : PORTRAIT} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs}
         contentContainerStyle={styles.tabRow}>

@@ -1,23 +1,25 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BoardError, boardErrorMessage, createPost } from '@/adapters/board';
 import { CityPicker } from '@/board/CityPicker';
-import { boardSpans, CourseCanvas } from '@/board/CourseCanvas';
+import { boardSpans, CourseCanvas, fitView, pointSpan } from '@/board/CourseCanvas';
 import {
-  addPoint, cityByKey, cleanNote, cleanTitle, courseLimits, draftProblems, nearestCity, routeMeters, simplifyTrace,
+  addPoint, cityByKey, cleanNote, cleanTitle, courseLimits, draftProblems, longestRun, nearestCity, routeMeters, simplifyTrace,
   type DraftProblem,
 } from '@/board/course';
 import { currentStopPoint, saveLastCity } from '@/board/local';
 import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
 import type { Coordinate } from '@/geo/nearby';
+import { maxGapMs } from '@/domain/drive';
 import { hasActiveSession } from '@/storage/proximity';
 import { listJournals, readJournalTrace, type Journal } from '@/storage/journal';
 import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Screen } from '@/ui/Screen';
+import { useStillFocused } from '@/ui/useStillFocused';
 import { formatDistance } from '@/winding/catalog';
 import { Choice, s } from '@/winding/WindingPage';
 
@@ -30,9 +32,15 @@ const problemText: Record<DraftProblem, string> = {
   short: '코스가 너무 짧아요. 100m 이상으로 그려 주세요.',
   long: '코스가 너무 길어요. 300km 안으로 나눠 올려 주세요.',
 };
+const driveText = {
+  checking: '주행 기록 중인지 확인하는 중…',
+  recording: '주행 기록 중에는 코스를 만들 수 없어요. 기록을 마치고 차를 세운 뒤에 열어 주세요.',
+  unknown: '주행 기록 중인지 확인하지 못했어요. 앱을 다시 연 뒤에 시도해 주세요.',
+} as const;
+
 const hereText = {
   permission: '정확한 위치 권한이 있어야 현재 위치를 넣을 수 있어요.',
-  moving: '차가 움직이는 중이에요. 멈춘 뒤에 다시 눌러 주세요.',
+  moving: '차가 멈춘 것을 확인하지 못했어요. 차를 세운 뒤 다시 눌러 주세요.',
   inaccurate: '위치가 아직 부정확해요(50m 넘게 흔들려요). 잠시 뒤 다시 눌러 주세요.',
   unavailable: '현재 위치를 읽지 못했어요.',
 } as const;
@@ -52,37 +60,50 @@ export default function NewCourseScreen() {
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState('');
   const [sending, setSending] = useState(false);
-  const [driving, setDriving] = useState<boolean | null>(null);
+  // The editor opens only once a drive is known not to be recording; a failed check keeps it closed.
+  const [drive, setDrive] = useState<'checking' | 'recording' | 'unknown' | 'none'>('checking');
   const [journals, setJournals] = useState<Journal[] | null>(null);
+  // Async steps (the GPS fix, sending) finish later: they add to the latest points, and they move to another
+  // screen only while this one is still in front.
+  const latest = useRef(points);
+  const focused = useStillFocused();
+  useEffect(() => { latest.current = points; }, [points]);
 
   useFocusEffect(useCallback(() => {
     let live = true;
-    void hasActiveSession().catch(() => false).then(active => { if (live) setDriving(active); });
+    hasActiveSession().then(active => { if (live) setDrive(active ? 'recording' : 'none'); },
+      () => { if (live) setDrive('unknown'); });
     return () => { live = false; };
   }, []));
 
   const center = view?.center ?? start ?? here ?? seoul;
-  const span = view?.span ?? boardSpans[3];
+  const span = view?.span ?? pointSpan;
   const suggested = points.length ? nearestCity(points[0])?.key ?? null : null;
   const chosenCity = city ?? suggested;
   const problems = draftProblems({ city: chosenCity, title, note, points });
   const meters = routeMeters(points);
 
-  if (driving) {
+  if (drive !== 'none') {
     return <Screen title="코스 올리기" onBack={() => router.back()}><View style={s.content}>
-      <Text accessibilityRole="alert" style={s.body}>주행 기록 중에는 코스를 만들 수 없어요. 기록을 마치고 차를 세운 뒤에 열어 주세요.</Text>
-      <ActionButton label="돌아가기" variant="secondary" forward={false} onPress={() => router.back()} />
+      <Text accessibilityRole={drive === 'checking' ? undefined : 'alert'} style={s.body}>{driveText[drive]}</Text>
+      {drive !== 'checking' && <ActionButton label="돌아가기" variant="secondary" forward={false} onPress={() => router.back()} />}
     </View></Screen>;
   }
 
+  function update(next: Coordinate[]) {
+    latest.current = next;
+    setPoints(next);
+  }
+
   function add(point: Coordinate) {
-    const next = addPoint(points, point);
-    if (next.length === points.length) {
-      setNotice(points.length >= courseLimits.maxPoints ? `점은 ${courseLimits.maxPoints}개까지예요.` : '한국 안의 같은 자리가 아닌 곳을 찍어 주세요.');
+    const current = latest.current;
+    const next = addPoint(current, point);
+    if (next.length === current.length) {
+      setNotice(current.length >= courseLimits.maxPoints ? `점은 ${courseLimits.maxPoints}개까지예요.` : '한국 안의 같은 자리가 아닌 곳을 찍어 주세요.');
       return;
     }
     setNotice('');
-    setPoints(next);
+    update(next);
   }
 
   const zoom = (delta: 1 | -1) => {
@@ -113,14 +134,17 @@ export default function NewCourseScreen() {
   async function importJournal(journal: Journal) {
     setJournals(null);
     try {
-      const trace = simplifyTrace(await readJournalTrace(journal.session_id));
+      // A signal gap is not joined with a straight line: only the longest unbroken stretch comes in.
+      const { run, runs } = longestRun(await readJournalTrace(journal.session_id), maxGapMs);
+      const trace = simplifyTrace(run);
       if (trace.length < 2) {
         setNotice('이 일지에는 쓸 수 있는 경로가 없어요.');
         return;
       }
-      setPoints(trace);
-      setView({ center: trace[0], span: boardSpans[2] });
-      setNotice(`일지 경로를 점 ${trace.length}개로 줄여 가져왔어요. 출발·도착이 집이나 회사 근처면 첫 점·마지막 점을 지워 주세요.`);
+      update(trace);
+      setView(fitView(trace) ?? { center: trace[0], span: pointSpan });
+      setNotice(`${runs > 1 ? `신호가 끊긴 곳이 있어 가장 긴 연속 구간만 ` : '일지 경로를 '}점 ${trace.length}개로 줄여 가져왔어요. ` +
+        '출발·도착이 집이나 회사 근처면 첫 점·마지막 점을 지워 주세요.');
     } catch {
       setNotice('일지 경로를 읽지 못했어요.');
     }
@@ -131,9 +155,16 @@ export default function NewCourseScreen() {
     setSending(true);
     setNotice('');
     try {
+      // A drive may have started since the screen opened.
+      const active = await hasActiveSession().catch(() => null);
+      if (active !== false) {
+        setDrive(active ? 'recording' : 'unknown');
+        setSending(false);
+        return;
+      }
       const post = await createPost({ city: chosenCity, title: cleanTitle(title), note: cleanNote(note), points });
       void saveLastCity(post.city);
-      router.replace({ pathname: '/board/[id]', params: { id: post.id } });
+      if (focused.current) router.replace({ pathname: '/board/[id]', params: { id: post.id } });
     } catch (error) {
       setNotice(boardErrorMessage[error instanceof BoardError ? error.kind : 'offline']);
       setSending(false);
@@ -157,11 +188,11 @@ export default function NewCourseScreen() {
         </View>
         <View style={styles.wrap}>
           <ActionButton label="마지막 점 지우기" variant="secondary" forward={false} disabled={!points.length}
-            onPress={() => setPoints(points.slice(0, -1))} />
+            onPress={() => update(points.slice(0, -1))} />
           <ActionButton label="첫 점 지우기" variant="secondary" forward={false} disabled={!points.length}
-            onPress={() => setPoints(points.slice(1))} />
+            onPress={() => update(points.slice(1))} />
           <ActionButton label="모두 지우기" variant="secondary" forward={false} disabled={!points.length}
-            onPress={() => setPoints([])} />
+            onPress={() => update([])} />
         </View>
         <View style={styles.wrap}>
           <ActionButton label="현재 위치 추가" variant="secondary" forward={false} onPress={() => void addHere()} />

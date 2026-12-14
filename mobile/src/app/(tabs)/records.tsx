@@ -6,7 +6,7 @@ import { AdSlot } from '@/ads/AdSlot';
 import { circuitHistory, type CircuitRecord } from '@/circuit/storage';
 import { trackName } from '@/circuit/summary';
 import { JournalLoadError } from '@/features/journal/JournalPage';
-import { driveDate, driveDateTime, elapsedLabel, observedDistance } from '@/features/journal/JournalSummary';
+import { driveDateTime, elapsedLabel, observedDistance } from '@/features/journal/JournalSummary';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import { formatDuration } from '@/format/duration';
 import { GarageBanner } from '@/profile/GarageBanner';
@@ -127,7 +127,8 @@ function RoadRow({ row }: { row: Journal }) {
     : snapshot.status === 'loading' ? '차량 확인 중' : '차량 정보 없음';
   // An arrival is the normal end, so only the other two are worth a line of their own.
   const status = row.outcome === 'early' ? '중간 종료' : row.outcome === 'arrival' ? '도착' : '종료 지점 미확인';
-  const date = driveDate(row.started_utc_ms);
+  // The start time is in the label so two drives on one day read differently.
+  const date = driveDateTime(row.started_utc_ms);
   const elapsed = formatDuration(row.elapsed_ms);
   const distance = observedDistance(row.distance_m);
   return <Pressable accessibilityRole="link" style={({ pressed }) => [styles.record, pressed && styles.pressed]}
@@ -148,9 +149,9 @@ function TrackRow({ row }: { row: CircuitRecord }) {
   const name = trackName(row.venue_id, row.layout_id);
   const references = row.laps.filter(lap => lap.reason === 'REFERENCE').length;
   const status = row.status === 'interrupted' ? '중단됨' : row.gate_id ? `임시 참고 ${references}랩` : '랩 계측 없음';
-  const date = driveDate(row.started_utc_ms);
+  const date = driveDateTime(row.started_utc_ms);
   return <Pressable accessibilityRole="link" style={({ pressed }) => [styles.record, pressed && styles.pressed]}
-    accessibilityLabel={`${name}, ${date}, ${status}`}
+    accessibilityLabel={`${name}, ${date}, ${status}, ${elapsedLabel(row)} ${formatDuration(row.elapsed_ms)}`}
     onPress={() => router.push({ pathname: '/circuit/records', params: { sessionId: row.session_id } })}>
     <Day ms={row.started_utc_ms} />
     <View style={styles.copy}>

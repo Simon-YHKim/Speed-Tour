@@ -10,6 +10,7 @@ import { DriverPortrait, portraitLabel, usePortrait } from '@/profile/DriverPort
 import { pickPortraitPhoto, savePortrait } from '@/profile/portrait';
 import { space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
+import { useHideBottomBar } from '@/ui/barRoutes';
 import { Screen } from '@/ui/Screen';
 import { s } from '@/winding/WindingPage';
 
@@ -22,9 +23,12 @@ export default function PortraitScreen() {
   const action = useDriveAction();
   const insets = useSafeAreaInsets();
   const avatar = portrait?.kind === 'avatar' ? parseAvatarSpec(portrait.spec) : null;
+  // The studio has its own action row at the bottom; the app bar would stack a second row under it.
+  useHideBottomBar(studio);
 
   if (studio) {
     return <Screen title="아바타 만들기" onBack={() => setStudio(false)}>
+      {!!action.error && <Text accessibilityRole="alert" style={[s.body, styles.error]}>{action.error}</Text>}
       <AvatarStudio initial={avatar} onCancel={() => setStudio(false)}
         onSave={spec => void action.run(async () => {
           await savePortrait({ kind: 'avatar', spec });
@@ -47,7 +51,7 @@ export default function PortraitScreen() {
       {portrait && <ActionButton label="초상화 지우기" variant="secondary" forward={false} disabled={action.busy}
         onPress={() => void action.run(async () => { await savePortrait(null); }, '지우지 못했어요. 다시 시도해 주세요.')} />}
       {!!action.error && <Text accessibilityRole="alert" style={s.body}>{action.error}</Text>}
-      <Text style={s.caption}>초상화는 이 기기에만 저장돼요. 게시판이나 서버로 보내지 않아요. 사진은 가운데를 정사각형으로 잘라 512px로 줄여 둬요.</Text>
+      <Text style={s.caption}>초상화는 이 기기와 기기 백업에만 저장돼요. 게시판이나 스피드 투어 서버로 보내지 않아요. 사진은 가운데를 정사각형으로 잘라 512px로 줄여 둬요.</Text>
     </ScrollView>
   </Screen>;
 }
@@ -55,4 +59,5 @@ export default function PortraitScreen() {
 const styles = StyleSheet.create({
   content: { marginHorizontal: space.md, marginTop: space.lg, gap: space.md },
   stage: { alignItems: 'center', paddingVertical: space.md },
+  error: { paddingHorizontal: space.md, paddingVertical: space.sm },
 });

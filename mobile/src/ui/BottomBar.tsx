@@ -9,10 +9,18 @@ import { color, font, minTarget } from '@/theme';
 import { barHeight, barTabFor, barTabs, type BarTab } from './barRoutes';
 
 /**
- * The bar itself. The root layout decides when it shows. A tab goes back to its top screen: the tab group
- * sits at the bottom of the root stack, so `dismissTo` closes what is above it. The driver card is a stack
- * screen of its own and opens on top.
+ * Go to a bar tab. The tab group sits at the bottom of the root stack, so every screen above it closes first;
+ * then the tab group switches tab. The driver card is a stack screen of its own: it opens fresh on top of the
+ * tab group, so there is only ever one, and it reads the saved profile again.
+ * (`dismissTo` does not switch tabs: the tab group ignores the POP_TO it sends.)
  */
+export function openBarTab(tab: { id: BarTab; href: string }) {
+  if (router.canDismiss()) router.dismissAll();
+  if (tab.id === 'profile') router.push('/profile');
+  else router.navigate(tab.href as '/explore' | '/records' | '/settings');
+}
+
+/** The bar itself. The root layout decides when it shows. */
 export function BottomBar({ pathname, bottomInset }: { pathname: string; bottomInset: number }) {
   const current = barTabFor(pathname);
   return <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: bottomInset }]}>
@@ -21,11 +29,7 @@ export function BottomBar({ pathname, bottomInset }: { pathname: string; bottomI
       const tint = selected ? color.shared : color.mutedText;
       return <Pressable key={tab.id} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected }}
         style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-        onPress={() => {
-          if (pathname === tab.href) return;
-          if (tab.id === 'profile') router.navigate(tab.href);
-          else router.dismissTo(tab.href);
-        }}>
+        onPress={() => { if (pathname !== tab.href) openBarTab(tab); }}>
         <View style={[styles.mark, selected && styles.markOn]} />
         <TabIcon id={tab.id} tint={tint} />
         <Text style={[styles.label, { color: tint }]} maxFontSizeMultiplier={1.3}>{tab.label}</Text>

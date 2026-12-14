@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { barHiddenOn, barTabFor, useBarHiddenByScreen, useHideBottomBar } from './barRoutes';
 import { BottomBar } from './BottomBar';
 
-jest.mock('expo-router', () => ({ router: { navigate: jest.fn(), dismissTo: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { navigate: jest.fn(), push: jest.fn(), dismissAll: jest.fn(), canDismiss: jest.fn() } }));
 jest.mock('expo-image', () => ({ Image: 'Image' }));
 jest.mock('@/kit', () => ({ kit: {} }));
 
@@ -66,14 +66,23 @@ describe('BottomBar', () => {
     expect(tab('미니맵').props.accessibilityState).toEqual({ selected: false });
   });
 
-  it('goes back to a tab, opens the driver card on top, and ignores the screen already shown', async () => {
+  // The real tab switch was checked on the Android emulator (DECISIONS 26.12.15): a mocked router only pins the order.
+  it('closes stacked screens, then switches tab or opens a fresh driver card, and ignores the screen already shown', async () => {
+    const calls: string[] = [];
+    jest.mocked(router.canDismiss).mockReturnValue(true);
+    jest.mocked(router.dismissAll).mockImplementation(() => { calls.push('dismissAll'); });
+    jest.mocked(router.navigate).mockImplementation(href => { calls.push(`navigate ${String(href)}`); });
+    jest.mocked(router.push).mockImplementation(href => { calls.push(`push ${String(href)}`); });
     await act(async () => root.render(<BottomBar pathname="/board/new" bottomInset={0} />));
     await act(async () => tab('기록').props.onClick());
-    expect(router.dismissTo).toHaveBeenCalledWith('/records');
     await act(async () => tab('프로필').props.onClick());
-    expect(router.navigate).toHaveBeenCalledWith('/profile');
+    expect(calls).toEqual(['dismissAll', 'navigate /records', 'dismissAll', 'push /profile']);
+
+    calls.length = 0;
+    jest.mocked(router.canDismiss).mockReturnValue(false);
     await act(async () => root.render(<BottomBar pathname="/explore" bottomInset={0} />));
     await act(async () => tab('미니맵').props.onClick());
-    expect(router.dismissTo).toHaveBeenCalledTimes(1);
+    await act(async () => tab('설정').props.onClick());
+    expect(calls).toEqual(['navigate /settings']);
   });
 });

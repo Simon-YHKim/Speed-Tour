@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,40 +27,59 @@ export default function BoardScreen() {
   const [hidden, setHidden] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<BoardError['kind'] | null>(null);
+  // The nearest city is only a suggestion in the picker: the board asks the server for a city the driver chose.
   const suggested = here ? nearestCity(here)?.key ?? null : null;
-  const city = chosen ?? suggested;
+  const city = chosen;
+  // Only the latest request may change the screen: a slow reply for the previous city, or one that lands after
+  // the screen lost focus, is dropped.
+  const request = useRef(0);
 
   const load = useCallback(async (key: string, before?: string) => {
+    const id = ++request.current;
     setBusy(true);
     setError(null);
     try {
       const [result, list, hide] = await Promise.all([boardPosts(key, before),
         before ? null : boardCities(), before ? null : readHiddenAuthors()]);
+      if (id !== request.current) return;
       setPage(previous => before && previous?.city === key
         ? { city: key, posts: [...previous.posts, ...result.posts], next: result.next }
         : { city: key, ...result });
       if (list) setCounts(new Map(list.map(item => [item.city, item.count])));
       if (hide) setHidden(hide);
     } catch (failure) {
-      setError(failure instanceof BoardError ? failure.kind : 'offline');
+      if (id !== request.current) return;
+      const kind = failure instanceof BoardError ? failure.kind : 'offline';
+      setError(kind);
+      // Without membership the board is closed: what was read before goes too.
+      if (kind === 'not_member' || kind === 'suspended') {
+        setPage(null);
+        setCounts(new Map());
+      }
     } finally {
-      setBusy(false);
+      if (id === request.current) setBusy(false);
     }
   }, []);
 
   useFocusEffect(useCallback(() => {
     let live = true;
     void (async () => {
-      const key = chosen ?? await readLastCity() ?? suggested;
-      if (!live || !key) return;
-      if (!chosen) setChosen(key);
-      await load(key);
+      const key = chosen ?? await readLastCity().catch(() => null);
+      if (!live) return;
+      if (!key) setPicking(true);
+      else if (!chosen) setChosen(key);
+      else await load(key);
     })();
-    return () => { live = false; };
-  }, [chosen, suggested, load]));
+    return () => {
+      live = false;
+      request.current += 1;
+      setBusy(false);
+    };
+  }, [chosen, load]));
 
   function choose(key: string) {
     setPicking(false);
+    if (key === chosen) return;
     setPage(null);
     setChosen(key);
     void saveLastCity(key);

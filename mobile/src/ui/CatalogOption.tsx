@@ -26,7 +26,7 @@ export function CatalogOption({ label, onPress, accessibilityLabel, selected, ex
 const styles = StyleSheet.create({
   option: { minWidth: minTarget, minHeight: minTarget, justifyContent: 'center', alignItems: 'center',
     paddingHorizontal: space.sm, paddingVertical: space.xs, backgroundColor: color.panel,
-    borderWidth: 1, borderColor: color.disabled },
+    borderWidth: 1, borderColor: color.line },
   selected: { backgroundColor: color.shared, borderColor: color.shared },
   pressed: { opacity: 0.8 },
   label: { color: color.paper, fontWeight: '600', fontSize: font.secondary, textAlign: 'center' },

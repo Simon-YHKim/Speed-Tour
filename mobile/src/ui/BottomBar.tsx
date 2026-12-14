@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { kit } from '@/kit';
+import { DriverPortrait, usePortrait } from '@/profile/DriverPortrait';
 import { color, font, minTarget } from '@/theme';
 
 import { barHeight, barTabFor, barTabs, type BarTab } from './barRoutes';
@@ -37,14 +37,16 @@ export function BottomBar({ pathname, bottomInset }: { pathname: string; bottomI
 const icons = { map: kit.map, records: kit.journal, settings: kit.settings } as const;
 
 function TabIcon({ id, tint }: { id: BarTab; tint: string }) {
-  if (id !== 'profile') {
-    return <Image source={icons[id]} style={styles.icon} tintColor={tint} contentFit="contain" accessible={false} />;
-  }
-  // The kit has no person icon; this one uses the same 2 px line as the kit icons.
-  return <Svg width={24} height={24} viewBox="0 0 24 24" accessible={false}>
-    <Circle cx={12} cy={8} r={4} stroke={tint} strokeWidth={2} fill="none" />
-    <Path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" stroke={tint} strokeWidth={2} fill="none" strokeLinecap="round" />
-  </Svg>;
+  if (id === 'profile') return <ProfileIcon tint={tint} />;
+  return <Image source={icons[id]} style={styles.icon} tintColor={tint} contentFit="contain" accessible={false} />;
+}
+
+// The driver's own portrait when there is one; the kit has no person icon, so the empty state draws one
+// in the kit's 2 px line.
+function ProfileIcon({ tint }: { tint: string }) {
+  const portrait = usePortrait();
+  if (!portrait) return <DriverPortrait portrait={null} size={24} tint={tint} />;
+  return <View style={[styles.face, { borderColor: tint }]}><DriverPortrait portrait={portrait} size={22} crop /></View>;
 }
 
 const styles = StyleSheet.create({
@@ -54,5 +56,7 @@ const styles = StyleSheet.create({
   mark: { position: 'absolute', top: 0, height: 2, width: 56 },
   markOn: { backgroundColor: color.shared },
   icon: { width: 24, height: 24 },
+  face: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, overflow: 'hidden', alignItems: 'center',
+    justifyContent: 'center' },
   label: { fontSize: font.secondary, fontWeight: '700' },
 });

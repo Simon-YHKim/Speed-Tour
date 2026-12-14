@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { vehicleArt } from '@/art';
@@ -10,6 +10,7 @@ import { ConfirmDeletion } from '@/features/journal/ConfirmDeletion';
 import { JournalLoadError } from '@/features/journal/JournalPage';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import { formatDuration } from '@/format/duration';
+import { DriverPortrait, portraitLabel, usePortrait } from '@/profile/DriverPortrait';
 import { GarageBanner } from '@/profile/GarageBanner';
 import { driverStats } from '@/profile/stats';
 import {
@@ -55,6 +56,7 @@ export default function DriverCardScreen() {
         {snapshot.status === 'loading' && <Text style={s.body}>드라이버 카드를 여는 중…</Text>}
         {snapshot.status === 'error' && <JournalLoadError reload={reload} />}
         {data && profile && <>
+          <PortraitLink />
           <DriverCard profile={profile} stats={data.stats} />
           <NicknameEditor key={profile.nickname} profile={profile} busy={action.busy}
             onSave={nickname => save(p => ({ ...p, nickname }), Keyboard.dismiss)} />
@@ -115,6 +117,20 @@ function DriverCard({ profile, stats }: { profile: Profile; stats: ReturnType<ty
   </View>;
 }
 
+function PortraitLink() {
+  const portrait = usePortrait();
+  const kind = portraitLabel(portrait);
+  return <Pressable accessibilityRole="link" accessibilityLabel={`초상화, ${kind}, 바꾸기`} onPress={() => router.push('/portrait')}
+    style={({ pressed }) => [styles.portrait, pressed && { opacity: 0.8 }]}>
+    <DriverPortrait portrait={portrait} size={72} />
+    <View style={styles.portraitText}>
+      <Text style={s.name}>초상화</Text>
+      <Text style={s.caption}>{kind === '없음' ? '사진을 고르거나 아바타를 만들어요' : `${kind} · 바꾸기`}</Text>
+    </View>
+    <Text style={styles.chevron} accessible={false}>›</Text>
+  </Pressable>;
+}
+
 function NicknameEditor({ profile, busy, onSave }: { profile: Profile; busy: boolean; onSave: (nickname: string) => void }) {
   const [draft, setDraft] = useState(profile.nickname);
   const clean = draft.trim();
@@ -161,6 +177,10 @@ const styles = StyleSheet.create({
   fact: { flexGrow: 1, flexBasis: 130, gap: space.xs, padding: space.md, backgroundColor: color.panel,
     borderWidth: 1, borderColor: color.line },
   factValue: { color: color.paper, fontSize: font.body, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  portrait: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm, backgroundColor: color.panel,
+    borderWidth: 1, borderColor: color.line },
+  portraitText: { flex: 1, gap: space.xs },
+  chevron: { color: color.mutedText, fontSize: 24, paddingHorizontal: space.sm },
   editor: { gap: space.sm },
   input: { minHeight: minTarget, padding: space.sm, borderWidth: 1, borderColor: color.line, backgroundColor: color.panel,
     color: color.paper, fontSize: font.body },

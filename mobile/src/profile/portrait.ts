@@ -35,12 +35,34 @@ export async function readPortrait() {
   return parsePortrait(await getStore().getItemAsync(portraitKey));
 }
 
+// The card, the portrait screen and the bottom bar show the same portrait; a save tells all of them.
+let current: Portrait | null | undefined;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach(listener => listener());
+
 export async function savePortrait(portrait: Portrait | null) {
   const store = getStore();
   if (portrait) await store.setItemAsync(portraitKey, JSON.stringify(portrait));
   else await store.removeItemAsync(portraitKey);
+  current = portrait;
+  emit();
   return portrait;
 }
+
+/** Subscribe to the stored portrait; the first subscriber loads it. `undefined` means not read yet. */
+export function subscribePortrait(listener: () => void) {
+  listeners.add(listener);
+  if (current === undefined) {
+    readPortrait().catch(() => null).then(value => {
+      if (current === undefined) {
+        current = value;
+        emit();
+      }
+    });
+  }
+  return () => { listeners.delete(listener); };
+}
+export const currentPortrait = () => current;
 
 /** The centered square of a picked image, so a photo the system did not crop still fills the frame. */
 export function centerSquare(width: number, height: number) {

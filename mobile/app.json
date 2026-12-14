@@ -9,6 +9,7 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#101722",
     "ios": {
+      "bundleIdentifier": "com.speedtour.rallyroadbook",
       "icon": "./assets/brand/icon.png"
     },
     "android": {
@@ -58,6 +59,20 @@
           "sounds": ["../_source/RallyRoadbook_v2.1/assets/audio/nearby.wav"],
           "color": "#57D7F2",
           "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "드라이버 카드에 넣을 사진을 고를 때 사진 보관함을 사용합니다.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": false
         }
       ],
       [

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { kit } from '@/kit';
@@ -14,6 +14,7 @@ import { useNearbyLocation } from '@/nearby/useNearbyLocation';
 import { featuredMission, TodayCard } from '@/nearby/TodayCard';
 import { useSaved } from '@/storage/useSaved';
 import { color, font, minTarget, space } from '@/theme';
+import { useScreenFrame } from '@/ui/barRoutes';
 import { CatalogOption } from '@/ui/CatalogOption';
 
 
@@ -47,6 +48,7 @@ export default function Explore() {
   const location = useNearbyLocation(manual === null);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { device, bar } = useScreenFrame(insets);
   const fix = location.fix;
   const center = useMemo(() => manual?.point ?? (fix ? { lat: fix.coords.latitude, lon: fix.coords.longitude } : null), [fix, manual]);
   const nearby = useMemo(() => center ? nearbyMissions(center) : [], [center]);
@@ -57,8 +59,9 @@ export default function Explore() {
   const listing = Array.isArray(sheet) ? results.filter(row => sheet.includes(row.venue.id)) : results;
   const featured = featuredMission(results, selected, saved.tripId);
   const wide = width >= 700 && width > height;
-  const mapHeight = wide ? Math.max(150, height - insets.top - insets.bottom - 200)
-    : Math.min(480, Math.max(182, height - insets.top - insets.bottom - 546));
+  const below = insets.bottom + bar;
+  const mapHeight = wide ? Math.max(150, height - insets.top - below - 200)
+    : Math.min(480, Math.max(182, height - insets.top - below - 546));
 
   function chooseRegion(venue: Mission) {
     location.stop();
@@ -143,11 +146,19 @@ export default function Explore() {
         <Pressable accessibilityRole="button" accessibilityLabel="주행 모드" style={styles.link} onPress={() => router.push('/modes')}>
           <Text style={styles.caption}>주행 모드  ›</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="저장 목록" style={styles.link} onPress={() => router.navigate('/saved')}>
+          <Text style={styles.caption}>저장 목록  ›</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="코스 게시판" style={styles.link} onPress={() => router.push('/board')}>
+          <Text style={styles.caption}>코스 게시판  ›</Text>
+        </Pressable>
       </View>
     </ScrollView>
     <Modal visible={sheet === 'region' || (!!center && sheet !== null)} transparent animationType="slide" onRequestClose={closeSheet}>
-      <View style={[styles.backdrop, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
-        <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+      {/* On iOS the keyboard covers the sheet's search field and list unless the sheet moves up. */}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.backdrop, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(device.bottom, space.md) }]}>
           <View style={styles.row}>
             <Text accessibilityRole="header" style={styles.heading}>{sheet === 'region' ? '탐색 기준' :
               `${basis} · ${radius} · ${filter === 'all' ? '전체' : missionKind[filter]}`}</Text>
@@ -163,7 +174,7 @@ export default function Explore() {
                 distance={manual?.id === venue.id ? '기준점' : describeDistance(km, bearing)} onPress={() => select(venue)} />)}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   </View>;
 }

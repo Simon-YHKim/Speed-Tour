@@ -47,22 +47,27 @@ export function normalizeInvite(value) {
 }
 
 /**
- * A display name: 1 to 20 characters after trimming, without control or direction-override characters, and
- * without U+FFFD, which marks text that was not valid UTF-8 on the way in.
+ * Text a member typed: NFC, trimmed, `min` to `max` characters, without control or direction-override
+ * characters, and without U+FFFD, which marks text that was not valid UTF-8 on the way in. Runs of spaces
+ * become one; with `lines`, line breaks stay (as \n) and are the only control character allowed.
  */
-export function normalizeNickname(value) {
+export function cleanText(value, min, max, lines = false) {
   if (typeof value !== 'string') return null;
-  const name = value.normalize('NFC').trim().replace(/\s+/g, ' ');
-  const length = Array.from(name).length;
-  if (length < 1 || length > 20 || /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufffd]/.test(name)) return null;
-  return name;
+  const text = value.normalize('NFC').replace(/\r\n?/g, '\n').trim().replace(lines ? /[^\S\n]+/g : /\s+/g, ' ');
+  const length = Array.from(text).length;
+  const checked = lines ? text.replace(/\n/g, '') : text;
+  if (length < min || length > max || /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufffd]/.test(checked)) return null;
+  return text;
 }
+
+/** A display name: 1 to 20 characters (see cleanText). */
+export const normalizeNickname = value => cleanText(value, 1, 20);
 
 const BODY_LIMIT = 1024;
 
-/** Reads a JSON request body of at most 1 KiB. Returns { error: 413 | 400 } or { value }. */
-export async function readJson(request) {
-  if (Number(request.headers.get('content-length')) > BODY_LIMIT) return { error: 413 };
+/** Reads a JSON request body of at most `limit` bytes (1 KiB by default). Returns { error: 413 | 400 } or { value }. */
+export async function readJson(request, limit = BODY_LIMIT) {
+  if (Number(request.headers.get('content-length')) > limit) return { error: 413 };
   if (!request.body) return { error: 400 };
   const reader = request.body.getReader();
   const chunks = [];
@@ -71,7 +76,7 @@ export async function readJson(request) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > BODY_LIMIT) {
+    if (size > limit) {
       await reader.cancel().catch(() => undefined);
       return { error: 413 };
     }
@@ -101,15 +106,19 @@ export function sendJson(status, body, headers = {}) {
 
 /**
  * Statements that delete a member and what points at it, for D1 batch. Used by the relay (a member
- * leaving) and the admin Worker (an admin deleting), so both remove the same rows. The member's usage
- * goes; the codes it used stay as counted history without memo, device or member link.
+ * leaving) and the admin Worker (an admin deleting), so both remove the same rows. The member's usage,
+ * board posts, the reports on them and the reports it made go; the codes it used stay as counted history
+ * without memo, device or member link.
  * With `deviceHash`, every statement runs only while the member still holds that device, so a request
- * from a phone that was replaced a moment ago changes nothing.
+ * from a phone that was replaced a moment ago changes nothing. Each WHERE with OR is in parentheses so
+ * that guard applies to all of it.
  */
 export function memberRemoval(db, id, deviceHash = null) {
   const guard = deviceHash ? ' AND EXISTS (SELECT 1 FROM members WHERE id = ? AND device_hash = ?)' : '';
   const step = (sql, ...args) => db.prepare(sql + guard).bind(...args, ...(deviceHash ? [id, deviceHash] : []));
   return [
+    step('DELETE FROM board_reports WHERE (member_id = ? OR post_id IN (SELECT id FROM board_posts WHERE member_id = ?))', id, id),
+    step('DELETE FROM board_posts WHERE member_id = ?', id),
     step('DELETE FROM member_usage WHERE member_id = ?', id),
     step('DELETE FROM invites WHERE member_id = ? AND used_at IS NULL', id),
     step("UPDATE invites SET memo = '', used_by = NULL, used_device = NULL WHERE (used_by = ? OR member_id = ?)", id, id),

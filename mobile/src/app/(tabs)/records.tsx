@@ -1,28 +1,27 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { AdSlot } from '@/ads/AdSlot';
 import { circuitHistory, type CircuitRecord } from '@/circuit/storage';
 import { trackName } from '@/circuit/summary';
 import { JournalLoadError } from '@/features/journal/JournalPage';
-import { driveDate, driveDateTime, elapsedLabel, observedDistance } from '@/features/journal/JournalSummary';
+import { driveDateTime, elapsedLabel, observedDistance } from '@/features/journal/JournalSummary';
 import { useJournalQuery } from '@/features/journal/useJournalQuery';
 import { formatDuration } from '@/format/duration';
-import { art } from '@/kit';
 import { GarageBanner } from '@/profile/GarageBanner';
 import { emptyProfile, primaryVehicle, readProfile, readSessionVehicle } from '@/profile/store';
 import { listJournals, type Journal } from '@/storage/journal';
 import { getActiveSession, lastSavedUtc, type RoadSession } from '@/storage/sessions';
-import { color, font, minTarget, mosaic, space } from '@/theme';
+import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Screen } from '@/ui/Screen';
+import { byMonth, clock, hours, totals, weekday } from '@/features/journal/recordList';
+import { formatDistance } from '@/winding/catalog';
 import { s } from '@/winding/WindingPage';
 
 const tabs = [['all', '전체'], ['road', '공도 일지'], ['circuit', '서킷']] as const;
 type Filter = typeof tabs[number][0];
-
 async function loadRecords() {
   const [journals, circuits, active, profile] = await Promise.all([
     listJournals(), circuitHistory(), getActiveSession(), readProfile().catch(() => emptyProfile()),
@@ -37,10 +36,15 @@ export default function Records() {
   const { snapshot, reload } = useJournalQuery(loadRecords);
   const records = snapshot.status === 'ready' ? snapshot.data : null;
   const profile = records?.profile;
-  const data = records?.rows.filter(row => filter === 'all' || filter === row.mode) ?? [];
+  const data = useMemo(() => records?.rows.filter(row => filter === 'all' || filter === row.mode) ?? [], [records, filter]);
+  const sections = useMemo(() => byMonth(data), [data]);
+  const sum = totals(data);
 
   return <Screen title="기록">
-    <FlatList data={data} contentContainerStyle={styles.content} keyExtractor={row => row.session_id}
+    <SectionList sections={sections} contentContainerStyle={styles.content} keyExtractor={row => row.session_id}
+      stickySectionHeadersEnabled={false}
+      renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={styles.month}>
+        {section.title} · {section.data.length}회</Text>}
       ListHeaderComponent={<View style={styles.header}>
         {records?.active && <Recovery row={records.active} />}
         <View style={styles.intro}>
@@ -60,6 +64,13 @@ export default function Records() {
             <Text style={[styles.tabLabel, id === filter && styles.selectedLabel]}>{label}</Text>
           </Pressable>)}
         </View>
+        {sum.count > 0 && <View style={styles.totals} accessible accessibilityRole="summary"
+          accessibilityLabel={`${sum.count}회, ${filter === 'circuit' ? '' : `관측 거리 ${formatDistance(sum.meters / 1000)}, `}시간 ${formatDuration(sum.ms)}`}>
+          <Total label="횟수" value={`${sum.count}`} unit="회" />
+          {filter !== 'circuit' && <Total label="관측 거리" value={formatDistance(sum.meters / 1000).replace(/ (k?m)$/, '')}
+            unit={sum.meters < 1000 ? 'm' : 'km'} />}
+          <Total label="시간" value={hours(sum.ms)} unit="" />
+        </View>}
       </View>}
       renderItem={({ item }) => 'courseName' in item ? <RoadRow row={item} /> : <TrackRow row={item} />}
       ListEmptyComponent={
@@ -81,6 +92,22 @@ export default function Records() {
   </Screen>;
 }
 
+function Total({ label, value, unit }: { label: string; value: string; unit: string }) {
+  return <View style={styles.total}>
+    <Text style={s.caption}>{label}</Text>
+    <Text style={styles.totalValue}>{value}<Text style={styles.unit}>{unit && ` ${unit}`}</Text></Text>
+  </View>;
+}
+
+/** The day of the month large, the weekday under it: the list reads as a logbook. */
+function Day({ ms }: { ms: number }) {
+  const d = new Date(ms);
+  return <View style={styles.day}>
+    <Text style={styles.dayNumber}>{d.getDate()}</Text>
+    <Text style={s.caption}>{weekday(ms)}</Text>
+  </View>;
+}
+
 function Recovery({ row }: { row: RoadSession }) {
   const circuit = row.mode === 'circuit';
   const saved = circuit ? row.started_utc_ms + row.elapsed_ms : lastSavedUtc(row);
@@ -98,20 +125,23 @@ function RoadRow({ row }: { row: Journal }) {
   const { snapshot } = useJournalQuery(load);
   const vehicle = snapshot.status === 'ready' ? snapshot.data?.name ?? '차량 미지정'
     : snapshot.status === 'loading' ? '차량 확인 중' : '차량 정보 없음';
-  const status = row.outcome === 'early' ? '중간 종료' : row.outcome === 'arrival' ? '일지 저장' : '종료 지점 미확인';
-  const date = driveDate(row.started_utc_ms);
+  // An arrival is the normal end, so only the other two are worth a line of their own.
+  const status = row.outcome === 'early' ? '중간 종료' : row.outcome === 'arrival' ? '도착' : '종료 지점 미확인';
+  // The start time is in the label so two drives on one day read differently.
+  const date = driveDateTime(row.started_utc_ms);
   const elapsed = formatDuration(row.elapsed_ms);
   const distance = observedDistance(row.distance_m);
-  return <Pressable accessibilityRole="link" style={styles.record}
+  return <Pressable accessibilityRole="link" style={({ pressed }) => [styles.record, pressed && styles.pressed]}
     accessibilityLabel={`${row.courseName}, ${date}, ${vehicle}, ${status}, ${elapsedLabel(row)} ${elapsed}, 관측 거리 ${distance.spoken}`}
     onPress={() => router.push({ pathname: '/journal/[sessionId]', params: { sessionId: row.session_id } })}>
-    <Image source={mosaic.road} style={styles.photo} contentFit="cover" accessible={false} />
+    <Day ms={row.started_utc_ms} />
     <View style={styles.copy}>
-      <Text style={styles.place}>{row.courseName}</Text>
-      <Text style={s.caption}>{date}</Text>
+      <Text style={styles.place} numberOfLines={1}>{row.courseName}</Text>
+      <Text style={styles.figures}>{clock(row.started_utc_ms)} · {elapsed} · {distance.visual}</Text>
       <Text style={s.caption}>{vehicle}</Text>
-      <Text style={s.accent}>{status}</Text>
+      {row.outcome !== 'arrival' && <Text style={styles.flag}>{status}</Text>}
     </View>
+    <Text style={styles.chevron} accessible={false}>›</Text>
   </Pressable>;
 }
 
@@ -119,16 +149,17 @@ function TrackRow({ row }: { row: CircuitRecord }) {
   const name = trackName(row.venue_id, row.layout_id);
   const references = row.laps.filter(lap => lap.reason === 'REFERENCE').length;
   const status = row.status === 'interrupted' ? '중단됨' : row.gate_id ? `임시 참고 ${references}랩` : '랩 계측 없음';
-  const date = driveDate(row.started_utc_ms);
-  return <Pressable accessibilityRole="link" style={styles.record} accessibilityLabel={`${name}, ${date}, ${status}`}
+  const date = driveDateTime(row.started_utc_ms);
+  return <Pressable accessibilityRole="link" style={({ pressed }) => [styles.record, pressed && styles.pressed]}
+    accessibilityLabel={`${name}, ${date}, ${status}, ${elapsedLabel(row)} ${formatDuration(row.elapsed_ms)}`}
     onPress={() => router.push({ pathname: '/circuit/records', params: { sessionId: row.session_id } })}>
-    <Image source={art.pitStraight} style={styles.photo} contentFit="cover" accessible={false} />
+    <Day ms={row.started_utc_ms} />
     <View style={styles.copy}>
-      <Text style={styles.place}>{name}</Text>
-      <Text style={s.caption}>{date}</Text>
-      <Text style={s.caption}>{elapsedLabel(row)} {formatDuration(row.elapsed_ms)}</Text>
+      <Text style={styles.place} numberOfLines={1}>{name}</Text>
+      <Text style={styles.figures}>{clock(row.started_utc_ms)} · {formatDuration(row.elapsed_ms)}</Text>
       <Text style={s.accent}>{status}</Text>
     </View>
+    <Text style={styles.chevron} accessible={false}>›</Text>
   </Pressable>;
 }
 
@@ -143,11 +174,22 @@ const styles = StyleSheet.create({
   selectedTab: { backgroundColor: color.shared },
   tabLabel: { ...s.name, fontSize: font.secondary, textAlign: 'center' },
   selectedLabel: { color: color.ink },
-  record: { flexDirection: 'row', minHeight: 114, marginTop: space.sm, backgroundColor: color.panel,
+  totals: { flexDirection: 'row', gap: 1, backgroundColor: color.line, borderWidth: 1, borderColor: color.line },
+  total: { flex: 1, gap: 2, padding: space.sm, backgroundColor: color.panel },
+  totalValue: { color: color.paper, fontFamily: font.display, fontSize: 26, fontVariant: ['tabular-nums'] },
+  unit: { color: color.mutedText, fontSize: font.secondary, fontFamily: undefined },
+  month: { color: color.mutedText, fontSize: font.secondary, fontWeight: '700', marginTop: space.lg, letterSpacing: 0.5 },
+  record: { flexDirection: 'row', alignItems: 'center', minHeight: 88, marginTop: space.sm, backgroundColor: color.panel,
     borderWidth: 1, borderColor: color.line },
-  copy: { flex: 1, padding: space.md, gap: space.xs },
-  photo: { width: '29%', maxWidth: 150, alignSelf: 'stretch' },
-  place: { ...s.name, fontSize: 19 },
+  pressed: { opacity: 0.8 },
+  day: { width: 64, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', borderRightWidth: 1,
+    borderRightColor: color.line },
+  dayNumber: { color: color.paper, fontFamily: font.display, fontSize: 30, lineHeight: 34 },
+  copy: { flex: 1, paddingVertical: space.sm, paddingHorizontal: space.md, gap: 2 },
+  place: { ...s.name, fontSize: 18 },
+  figures: { color: color.paper, fontSize: font.secondary, fontVariant: ['tabular-nums'] },
+  flag: { color: color.shared, fontSize: font.secondary, fontWeight: '700' },
+  chevron: { color: color.mutedText, fontSize: 24, paddingHorizontal: space.md },
   empty: { gap: space.md, paddingVertical: space.lg },
   footer: { gap: space.md, paddingTop: space.lg },
   note: { ...s.caption, backgroundColor: color.panel, borderLeftColor: color.shared, borderLeftWidth: 3, padding: space.md },

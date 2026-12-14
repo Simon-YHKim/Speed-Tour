@@ -1,3 +1,4 @@
+import { boardStore, createBoard } from './board.mjs';
 import { UpstreamError } from './its-provider.mjs';
 import {
   kstMonth, memberRemoval, normalizeInvite, normalizeNickname, randomHex, readJson, readLimits, sendJson, sha256,
@@ -60,6 +61,7 @@ export function createSqlStore(db) {
     saveCache: (courseId, readings, expires) => q(`INSERT INTO traffic_cache (course_id, readings, expires) VALUES (?, ?, ?)
       ON CONFLICT(course_id) DO UPDATE SET readings = excluded.readings, expires = excluded.expires`,
       courseId, JSON.stringify(readings), expires).run(),
+    ...boardStore(db),
   };
 }
 
@@ -69,8 +71,11 @@ const errorStatus = { quota: 429, member_quota: 429, timeout: 504, not_registere
  * Members ask for live traffic by course ID. They join with an invite code from the admin page and
  * then authorize with their device token. The ITS key stays here; calls are counted per KST month
  * for the whole relay and per member, and a course's readings are reused for 5 minutes.
+ * The course suggestion board (server/board.mjs) is served here too, to the same members.
  */
 export function createTrafficRelay({ store, courses, queryIts, clock = Date.now }) {
+  const board = createBoard({ store, clock });
+
   async function view(member, now) {
     const month = kstMonth(now);
     const limits = await store.limits();
@@ -147,14 +152,17 @@ export function createTrafficRelay({ store, courses, queryIts, clock = Date.now 
     const path = url.pathname + url.search;
     if (path === '/v1/members') return request.method === 'POST' ? join(request) : sendJson(404, { error: 'not_found' });
 
+    const onBoard = board.match(request, url);
     const match = /^\/v1\/(me|traffic\/([A-Za-z0-9-]{1,64}))$/.exec(path);
     const allowed = match?.[1] === 'me' ? ['GET', 'PATCH', 'DELETE'] : ['GET'];
-    if (!match || !allowed.includes(request.method)) return sendJson(404, { error: 'not_found' });
+    if (!onBoard && (!match || !allowed.includes(request.method))) return sendJson(404, { error: 'not_found' });
     const credential = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('authorization') ?? '')?.[1];
     const member = credential ? await store.memberByDevice(await sha256(credential)) : null;
     if (!member) return sendJson(401, { error: 'not_registered' });
     const now = clock();
     await store.touch(member.id, now).catch(() => undefined);
+
+    if (onBoard) return member.status === 'active' ? onBoard(member) : sendJson(403, { error: 'suspended' });
 
     if (match[1] === 'me') {
       if (request.method === 'DELETE') {

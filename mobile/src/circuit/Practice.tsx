@@ -3,6 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { HudMap } from '@/features/drive/HudMap';
 import { color, font, space } from '@/theme';
+import { useHideBottomBar } from '@/ui/barRoutes';
 import { ActionButton } from '@/ui/ActionButton';
 import { Fact, s } from '@/winding/WindingPage';
 import { CircuitPage } from './CircuitPage';
@@ -17,6 +18,7 @@ type Scene = {
 
 // Static examples for the simulator only. No sensor, recorder or database is involved.
 export function Practice({ track, close }: { track: Track; close: () => void }) {
+  useHideBottomBar();
   const { width, height } = useWindowDimensions();
   const wide = width > height;
   const [index, setIndex] = useState(0);

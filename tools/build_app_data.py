@@ -4,9 +4,11 @@ Usage: python tools/build_app_data.py [--basemap-source ne_10m_roads.geojson]
 Writes the app catalogs and, with an input file, the offline basemap.
 """
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -244,6 +246,39 @@ def build_road(path, generated_at):
     }
 
 
+CITIES = ROOT / "data" / "cities.ko.json"
+OSM_DB = OUT / "korea-osm.db"
+
+
+def build_cities(cities_path, osm_path, generated_at):
+    """Board units with a representative point: the OSM place label of each city or county.
+
+    The point is only a hint for picking the nearest board; the key and the name come from the source list.
+    Two counties share a name (고성군); the one in 강원 is the northern label.
+    """
+    raw = cities_path.read_bytes()
+    units = json.loads(raw.decode("utf-8"))["cities"]
+    labels = {}
+    with contextlib.closing(sqlite3.connect(f"file:{osm_path.as_posix()}?mode=ro", uri=True)) as db:
+        for name, path in db.execute("SELECT name, path FROM features WHERE kind = 'place' AND rank >= 8 ORDER BY id"):
+            lon, lat = (int(v) / 1e4 for v in path.split()[:2])
+            labels.setdefault(name, []).append((lat, lon))
+    rows = []
+    for unit in units:
+        found = labels.get(unit.get("osm", unit["name"]))
+        if not found:
+            raise SystemExit(f"cities.ko.json: no OSM place label for {unit['key']}")
+        if len(found) > 1 and unit["name"] == "고성군":
+            lat, lon = max(found) if unit["sido"] == "강원" else min(found)
+        else:
+            lat, lon = found[0]
+        rows.append({"key": unit["key"], "sido": unit["sido"], "name": unit["name"], "lat": lat, "lon": lon})
+    return {
+        "_generated": f"생성물. 원본 data/cities.ko.json sha256 {hashlib.sha256(raw).hexdigest()[:12]} · 생성 {generated_at}",
+        "cities": rows,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--basemap-source", type=Path)
@@ -255,7 +290,8 @@ def main():
     archive, tracks = build_archive(KIT)
     files = {"archive.json": {"items": archive}, "trackRoutes.json": {"routes": tracks},
              "winding.json": winding, "migrations.json": build_migrations(KIT, generated_at),
-             "road.json": build_road(ROAD, generated_at), "missions.json": build_missions(KIT, winding)}
+             "road.json": build_road(ROAD, generated_at), "missions.json": build_missions(KIT, winding),
+             "cities.json": build_cities(CITIES, OSM_DB, generated_at)}
     if args.basemap_source:
         files["basemap.json"] = build_basemap(args.basemap_source)
     for name, data in files.items():

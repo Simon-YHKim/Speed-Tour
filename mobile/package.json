@@ -12,6 +12,8 @@
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
     "expo-image": "~58.0.19",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
     "expo-keep-awake": "~58.0.4",
     "expo-linking": "~58.0.17",
     "expo-location": "~58.0.24",
@@ -56,7 +58,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:data": "python -B -m unittest discover -s ../tools/tests",
-    "test:relay": "node --test ../server/traffic-relay.test.mjs ../admin/admin-api.test.mjs",
+    "test:relay": "node --test ../server/traffic-relay.test.mjs ../server/board.test.mjs ../admin/admin-api.test.mjs",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run test:data && npm run test:relay"
   },
   "private": true,

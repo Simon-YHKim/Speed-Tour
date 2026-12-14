@@ -6,7 +6,7 @@ import { createRoot } from 'test-renderer';
 import Records from '@/app/(tabs)/records';
 import Result from '@/app/drive/result/[sessionId]';
 import { TrialSummary } from '@/features/drive/TrialSummary';
-import { driveDate } from '@/features/journal/JournalSummary';
+import { driveDateTime } from '@/features/journal/JournalSummary';
 import JournalDetail from '@/app/journal/[sessionId]';
 import { trackFor } from '@/archive/catalog';
 import { beginCircuit, saveCircuit } from '@/circuit/storage';
@@ -186,7 +186,7 @@ it('shows recovery above winding records and exposes the empty-state route', asy
   await tap('주행 복구');
   expect(router.push).toHaveBeenCalledWith('/recovery');
   expect(text('공도 · 미완료 기록')).toHaveLength(1);
-  await tap(`미시령 옛길, ${driveDate(started)}, 차량 미지정, 중간 종료, 확인된 구간 합계 31분 12초, 관측 거리 5.4킬로미터`);
+  await tap(`미시령 옛길, ${driveDateTime(started)}, 차량 미지정, 중간 종료, 확인된 구간 합계 31분 12초, 관측 거리 5.4킬로미터`);
   expect(router.push).toHaveBeenCalledWith({ pathname: '/journal/[sessionId]', params: { sessionId: id } });
 });
 

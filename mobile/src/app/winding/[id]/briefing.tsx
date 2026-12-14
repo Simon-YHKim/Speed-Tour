@@ -10,6 +10,7 @@ import { RoadConditions } from '@/features/road/RoadConditions';
 import { TrafficBlock } from '@/features/road/TrafficBlock';
 import { useSaved } from '@/storage/useSaved';
 import { color, minTarget, mosaic, space } from '@/theme';
+import { useScreenFrame } from '@/ui/barRoutes';
 import { ActionButton } from '@/ui/ActionButton';
 import { SaveToggle } from '@/ui/SaveToggle';
 import { SunLine } from '@/ui/SunLine';
@@ -29,7 +30,7 @@ function Brief({ course, trip }: { course: WindingCourse; trip: ReturnType<typeo
   const browse = isBrowseOnly(course);
   const destination = saved.tripId === course.id;
   const storyLine = courseLine(course.id);
-  const insets = useSafeAreaInsets();
+  const { device: insets } = useScreenFrame(useSafeAreaInsets());
   const openSettings = () => router.navigate({ pathname: '/winding/[id]', params: trip.params });
   return <WindingPage title="코스 브리핑" footer={<>
     {browse ? <ActionButton label="코스 설정" onPress={openSettings} /> :

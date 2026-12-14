@@ -8,6 +8,8 @@ export class ForwardCoverage {
   private ranges: [number, number][] = [];
   fraction = 0;
 
+  get segments(): readonly (readonly [number, number])[] { return this.ranges; }
+
   add(start: number, end: number) {
     if (end <= start) return;
     let i = 0;
@@ -19,7 +21,8 @@ export class ForwardCoverage {
       start = Math.min(left, start);
       end = Math.max(right, end);
     }
-    this.ranges.splice(i, j - i, [start, end]);
+    // Already published HUD snapshots keep their own set of ranges.
+    this.ranges = [...this.ranges.slice(0, i), [start, end], ...this.ranges.slice(j)];
     this.fraction += end - start;
   }
 }

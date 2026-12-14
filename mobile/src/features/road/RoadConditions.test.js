@@ -137,7 +137,7 @@ test('opens the MET Norway attribution from G14 without requesting weather', asy
   expect(text('Based on data from MET Norway')).toHaveLength(1);
   await press('도로 자료 출처');
   expect(text('국가교통정보센터 실시간 교통소통정보')).toHaveLength(1);
-  expect(text('도로 상황의 교통 (등록된 기기에서 중계 서버로 조회)')).toHaveLength(1);
+  expect(text('교통 회원이 직접 조회한 시점의 자료예요. 수집 시각은 브리핑에서 확인하세요.')).toHaveLength(1);
   expect(fetchCourseWeather).not.toHaveBeenCalled();
 });
 
@@ -145,7 +145,8 @@ test('traffic is asked for only on tap and reads only the course links', async (
   const { router } = jest.requireMock('expo-router');
   await render(<Briefing />);
   expect(fetchLinkSpeeds).not.toHaveBeenCalled();
-  expect(text('회원 기기에서 이 코스만 골라 조회해요. 내 위치는 보내지 않아요.')).toHaveLength(1);
+  expect(text('설정 → 회원에서 초대 코드로 가입하면 교통을 볼 수 있어요.')).toHaveLength(0);
+  expect(text('교통 회원 전용')).toHaveLength(0);
   fetchLinkSpeeds.mockResolvedValueOnce([
     { linkId: 'a', speedKmh: 20, createdAt: '20261208103500' },
     { linkId: 'b', speedKmh: 30, createdAt: '20261208103000' },
@@ -161,6 +162,7 @@ test('traffic is asked for only on tap and reads only the course links', async (
   fetchLinkSpeeds.mockRejectedValueOnce(new TrafficError('not_registered'));
   await press('교통 확인');
   expect(text('설정 → 회원에서 초대 코드로 가입하면 교통을 볼 수 있어요.')).toHaveLength(1);
+  expect(text('가입 없이도 탐색과 일지 기록을 계속할 수 있어요.')).toHaveLength(1);
   await press('설정 열기');
   expect(router.push).toHaveBeenCalledWith('/settings');
 });
@@ -234,4 +236,12 @@ test('leaving the app mid-request offers the button again instead of a network e
   await refocus();
   expect(fetchCourseWeather).toHaveBeenCalledTimes(2);
   expect(text('비 예보 · 노면이 젖어 있을 수 있어요')).toHaveLength(1);
+});
+
+test('opens the sources for the briefing directly without contacting weather or traffic services', async () => {
+  useLocalSearchParams.mockReturnValue({ section: 'road' });
+  await render(<Sources />);
+  expect(text('MET Norway Locationforecast')).toHaveLength(1);
+  expect(text('국가교통정보센터 실시간 교통소통정보')).toHaveLength(1);
+  expect(fetchCourseWeather).not.toHaveBeenCalled();
 });

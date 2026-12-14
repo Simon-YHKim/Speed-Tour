@@ -27,6 +27,7 @@ export class TrackRun {
   private seen = -1;
   fix: Fix | null = null;
   inPit = false;
+  awaitingNewLap = false;
 
   constructor(readonly track: Track, optIn: boolean) {
     this.timed = optIn && canTime(track);
@@ -36,15 +37,26 @@ export class TrackRun {
       route.venueId === track.venueId && route.gateId === track.gateId).map(route => new DriveRoute(route.coords.map(point), null));
   }
 
-  loseSignal() {
+  private resetFix() {
     this.fix = null;
     this.previous = undefined;
+    this.lastGood = undefined;
     this.gate.reset();
   }
 
+  // End at the last observation, never the callback or the next received point.
+  signalGap() {
+    if (this.fix && this.timed) {
+      this.recorder.apply({ op: 'signalGap', t: this.fix.tick });
+      this.awaitingNewLap = true;
+    }
+    this.resetFix();
+  }
+
   boundary(t: number, op: 'pitEnter' | 'interrupt' | 'stop') {
-    this.loseSignal();
+    this.resetFix();
     this.recorder.apply({ op, t });
+    this.awaitingNewLap = this.timed;
     this.seen = Math.max(t, this.seen);
     this.inPit = op === 'pitEnter';
   }
@@ -65,11 +77,15 @@ export class TrackRun {
     if (!Number.isSafeInteger(t) || t < 0 || elapsed - t > 2500 || t <= this.seen) return;
     this.seen = t;
     const fix = { ...sample, tick: t };
-    if (!goodPosition(fix)) return this.loseSignal();
+    if (!goodPosition(fix)) return this.signalGap();
+    if (this.fix && t - this.fix.tick > 5000) this.signalGap();
     this.fix = fix;
     if (!this.timed) return;
     if (this.lastGood !== undefined && t - this.lastGood > 5000) {
-      this.recorder.apply({ op: 'continuityGap', t, durationMs: t - this.lastGood });
+      // Fresh positions outside the circuit do not establish lap continuity.
+      this.recorder.apply({ op: 'offTrack', t: this.lastGood });
+      this.awaitingNewLap = true;
+      this.lastGood = undefined;
       this.previous = undefined;
       this.gate.reset();
     }
@@ -77,6 +93,7 @@ export class TrackRun {
     const pitM = pitLane.project(fix).nearestM;
     if (pitM <= 12 && pitM + Math.max(4, 2 * fix.accuracy!) < nearestM) {
       this.boundary(t, 'pitEnter');
+      this.fix = fix;
       return;
     }
     const uncertain = pitM <= 30 && pitM - nearestM <= Math.max(4, 2 * fix.accuracy!);
@@ -131,6 +148,7 @@ export class TrackRun {
       const before = this.recorder.start;
       this.recorder.apply({ op: 'validForwardCross', t: crossing.at });
       if (this.recorder.start !== before) {
+        this.awaitingNewLap = false;
         this.coverage = new ForwardCoverage();
         this.next = 0;
       }

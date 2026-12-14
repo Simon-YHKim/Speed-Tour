@@ -4,7 +4,7 @@ import { MotionWindow } from '@/codriver/motion';
 import { Rehearsal, type TrialReport } from '@/codriver/rehearsal';
 import { DriveRecorder, emptyTotals, goodPosition, type DriveSummary } from '@/domain/drive';
 import { DriveRoute } from '@/domain/drive/route';
-import { bindSessionVehicle, clearSessionVehicle } from '@/profile/store';
+import { bindSessionVehicle, clearSessionVehicle, readSessionVehicle } from '@/profile/store';
 import * as store from '@/storage/sessions';
 import { readTracePreference } from '@/storage/tracePreference';
 import { findCourse, isBrowseOnly, selectDirection, type WindingCourse } from '@/winding/catalog';
@@ -12,12 +12,14 @@ import { findCourse, isBrowseOnly, selectDirection, type WindingCourse } from '@
 export type Phase = 'idle' | 'live' | 'rest' | 'recovery' | 'done';
 type Command = { venueId?: string; cmd?: string; direction?: string };
 type ViewState = {
+  vehicleName?: string;
+  pendingEndedAt: number | null;
   report: TrialReport | null;
   phase: Phase; row: store.RoadSession | null; course?: WindingCourse;
   metrics: ReturnType<DriveRecorder['snapshot']> | null;
   savedUtc: number | null; gapMs: number | null; notice: string; pausedAt: number | null;
 };
-const initial: ViewState = { phase: 'idle', row: null, metrics: null, savedUtc: null, gapMs: null,
+const initial: ViewState = { phase: 'idle', row: null, metrics: null, savedUtc: null, gapMs: null, pendingEndedAt: null,
   notice: '', pausedAt: null, report: null };
 
 function summary(row: store.RoadSession, recovered: boolean): DriveSummary {
@@ -32,6 +34,7 @@ export class DriveController {
   private state = initial;
   private listeners = new Set<() => void>();
   private recorder: DriveRecorder | null = null;
+  private pendingFinish?: { point: store.Checkpoint; endedAt: number };
   private arrivedBeforePause = false;
   private commands: Promise<unknown> = Promise.resolve();
   private generation = 0;
@@ -48,6 +51,7 @@ export class DriveController {
   private epochStart = 0;
   private lastObservationUtc: number | null = null;
   private requested?: { cmd: string; seconds: 4 | 6 | 9 };
+  private prepared?: Required<Command> & { expiresAt: number; starting?: Promise<Phase> };
   private trial?: Rehearsal;
   private motion = new MotionWindow();
   private motionSub?: { remove(): void };
@@ -57,6 +61,25 @@ export class DriveController {
   // command can enable motion capture for the lifetime of this one journal.
   prepareTrial(cmd: string, seconds: 4 | 6 | 9) {
     this.requested = { cmd, seconds };
+  }
+  /** A URL can reopen a journal, but only a manual start with a fresh W04 fix can create one. */
+  prepareStart(command: Required<Command>, expiresAt: number) {
+    this.prepared = { ...command, expiresAt };
+  }
+  async enterFromRoute(input: Command) {
+    const ready = this.prepared;
+    if (!ready || ready.cmd !== input.cmd || ready.venueId !== input.venueId || ready.direction !== input.direction ||
+      Date.now() >= ready.expiresAt || !gps.foreground()) return this.enter();
+    // React may redeliver the same route before the first storage operation resolves.
+    ready.starting ??= this.enter(input);
+    try {
+      const phase = await ready.starting;
+      if (this.prepared === ready) this.prepared = undefined;
+      return phase;
+    } catch (error) {
+      ready.starting = undefined;
+      throw error;
+    }
   }
   private resetTrial() {
     this.trial?.reset();
@@ -145,7 +168,10 @@ export class DriveController {
         if (this.state.row?.trace_opted_in && goodPosition(fix)) {
           // Keep the in-memory retry buffer bounded during prolonged storage failure.
           if (this.traces.length >= 600) this.traces.shift();
-          this.traces.push({ ...fix, epoch: this.epoch });
+          // A brief permission interruption or rejected GPS fix can last less than maxGapMs.
+          // Keep these portions separate in the optional journal trace as well.
+          const { traceSegment } = this.recorder.snapshot(tick);
+          this.traces.push({ ...fix, epoch: traceSegment ? this.epoch + '/' + traceSegment : this.epoch });
         }
         this.refresh(now);
       }, lost);
@@ -186,7 +212,7 @@ export class DriveController {
     this.writing = true;
     this.checkpointDue = gps.tickNow() + 10000;
     void this.queue(async () => {
-      if (this.state.phase === 'live' || this.state.phase === 'rest') await this.save('checkpoint');
+      if (!this.pendingFinish && (this.state.phase === 'live' || this.state.phase === 'rest')) await this.save('checkpoint');
     }).catch(() => this.publish({ notice: '체크포인트 저장 실패 · 다시 시도합니다.' }))
       .finally(() => { this.writing = false; });
   }
@@ -195,6 +221,7 @@ export class DriveController {
     if (row.mode !== 'road') throw new Error('다른 주행 기록이 열려 있어요.');
     this.stopResources();
     const course = findCourse(row.venue_id);
+    this.pendingFinish = undefined;
     const reverse = row.direction === 'BA';
     const points = course?.route ?? [];
     this.traces = [];
@@ -206,7 +233,13 @@ export class DriveController {
       ? new Rehearsal(this.recorder.route, seconds) : undefined;
     const savedUtc = store.lastSavedUtc(row);
     this.publish({ ...initial, row, course, phase: recovered ? 'recovery' : 'live', savedUtc,
+      vehicleName: undefined,
       gapMs: recovered && Date.now() >= savedUtc ? Date.now() - savedUtc : null, metrics: this.recorder.snapshot(tick) });
+    // Attach the primary vehicle once. A recovered journal only reads its existing snapshot.
+    const bound = recovered ? Promise.resolve() : bindSessionVehicle(row.session_id);
+    void bound.then(() => readSessionVehicle(row.session_id)).then(car => {
+      if (car && this.state.row?.session_id === row.session_id) this.publish({ vehicleName: car.name });
+    }).catch(() => undefined);
     if (!recovered) this.startResources();
   }
   enter(input: Command = {}) {
@@ -231,8 +264,6 @@ export class DriveController {
         layoutId: course.layoutId, direction: input.direction, startedUtcMs,
         traceOptedIn: await readTracePreference().catch(() => false) });
       if (saved.status === 'active') {
-        // The driver card's main car goes with a new journal. Best effort: the journal never waits on it.
-        if (saved.session_id === input.cmd) void bindSessionVehicle(saved.session_id).catch(() => undefined);
         if (saved.session_id !== owned?.session_id) {
           this.attach(saved, saved.session_id !== input.cmd || saved.started_utc_ms !== startedUtcMs, tick, request?.seconds);
         }
@@ -262,12 +293,19 @@ export class DriveController {
       totals: m.totals, distanceM: m.distanceM, complete: seal ? !!row.elapsed_complete : m.complete,
       lastFixUtcMs: m.lastFixUtcMs ?? row.last_fix_utc_ms, activity: m.activity };
     // Pausing clears the HUD suggestion. Keep the observed arrival with the checkpoint.
-    if (this.arrivedBeforePause && (kind === 'pause' || kind === 'finish')) point.endEvidence = 'arrival';
+    if (this.arrivedBeforePause || m.suggestEnd) point.endEvidence = 'arrival';
     else if (kind === 'finish') point.endEvidence = 'ended';
     let saved: store.RoadSession;
     try {
-      if (kind === 'finish') saved = await store.finishSession(point, seal ? this.state.savedUtc! : Date.now(), traces);
-      else if (kind === 'pause') saved = await store.pauseSession(point, traces);
+      if (kind === 'finish') {
+        if (!this.pendingFinish) {
+          this.stopResources();
+          const endedAt = seal ? this.state.savedUtc! : Date.now();
+          this.pendingFinish = { point, endedAt };
+          this.publish({ pendingEndedAt: endedAt, metrics: m });
+        }
+        saved = await store.finishSession(this.pendingFinish.point, this.pendingFinish.endedAt, traces);
+      } else if (kind === 'pause') saved = await store.pauseSession(point, traces);
       else if (kind === 'resume') saved = await store.resumeSession(point, traces);
       else saved = await store.applyCheckpoint(point, traces);
     } catch (error) {
@@ -278,7 +316,8 @@ export class DriveController {
       const acknowledged = new Set(traces);
       this.traces = this.traces.filter(fix => !acknowledged.has(fix));
     }
-    this.publish({ row: saved, savedUtc: store.lastSavedUtc(saved), notice: '' });
+    this.pendingFinish = undefined;
+    this.publish({ row: saved, savedUtc: store.lastSavedUtc(saved), notice: '', pendingEndedAt: null });
     if (saved.status !== 'active') {
       this.stopResources();
       this.traces = [];
@@ -330,7 +369,7 @@ export class DriveController {
       const tick = gps.tickNow();
       // A cold "save to here" seals exactly the stored totals, including zero new time.
       const seal = this.state.phase === 'recovery';
-      if (seal) this.attach(this.state.row!, true, tick);
+      if (seal && !this.pendingFinish) this.attach(this.state.row!, true, tick);
       return (await this.save('finish', tick, seal)).session_id;
     });
   }
@@ -350,8 +389,10 @@ export class DriveController {
   }
   private clear() {
     this.stopResources();
+    this.pendingFinish = undefined;
     this.trial = undefined;
     this.requested = undefined;
+    this.prepared = undefined;
     this.recorder = null;
     this.arrivedBeforePause = false;
     this.traces = [];

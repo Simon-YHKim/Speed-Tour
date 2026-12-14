@@ -13,11 +13,13 @@ export function useCourseParams() {
   return { course: findCourse(id), direction };
 }
 
-export function WindingPage({ section, children, footer }: { section: string; children: ReactNode; footer: ReactNode }) {
+export function WindingPage({ section, title, children, footer }: {
+  section?: string; title?: string; children: ReactNode; footer: ReactNode;
+}) {
   const insets = useSafeAreaInsets();
-  return <Screen winding>
+  return <Screen winding title={title} onBack={title ? () => router.canGoBack() ? router.back() : router.replace('/explore') : undefined}>
     <ScrollView contentContainerStyle={s.scroll}>
-      <SectionTitle winding>{section}</SectionTitle>
+      {section && <SectionTitle winding>{section}</SectionTitle>}
       <View style={s.content}>{children}</View>
     </ScrollView>
     <View style={[s.footer, { paddingBottom: Math.max(space.sm, insets.bottom) }]}>{footer}</View>
@@ -48,15 +50,15 @@ export function Choice({ label, accessibilityLabel = label, selected, disabled, 
 
 export const s = StyleSheet.create({
   scroll: { paddingBottom: space.lg },
-  content: { marginHorizontal: space.lg, marginTop: space.lg, gap: space.md },
-  footer: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm,
+  content: { marginHorizontal: space.md, marginTop: space.md, gap: space.md },
+  footer: { flexDirection: 'row', gap: space.md, paddingHorizontal: space.md, paddingTop: space.sm,
     borderTopWidth: 1, borderColor: color.line, backgroundColor: color.topRail },
-  row: { flexDirection: 'row', gap: space.sm },
+  row: { flexDirection: 'row', gap: space.md },
   choice: { minHeight: minTarget, minWidth: minTarget, justifyContent: 'center', alignItems: 'center',
     paddingHorizontal: space.lg, borderColor: color.line, borderWidth: 1, backgroundColor: color.panel },
   selected: { backgroundColor: color.winding, borderColor: color.winding },
-  panel: { gap: space.xs, padding: space.lg, backgroundColor: color.panel, borderColor: color.line,
-    borderWidth: 1, borderLeftWidth: 3, borderLeftColor: color.winding },
+  panel: { gap: space.xs, padding: space.lg, backgroundColor: color.panel, borderColor: color.line, borderWidth: 1 },
+  eyebrow: { color: color.paper, fontFamily: font.display, fontSize: 21, letterSpacing: 0.6 },
   title: { color: color.paper, fontSize: font.title, fontWeight: '800' },
   name: { color: color.paper, fontSize: font.body, fontWeight: '700' },
   caption: { color: color.mutedText, fontSize: font.secondary },

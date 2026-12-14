@@ -5,6 +5,9 @@ export type Activity = 'moving' | 'stopped' | 'unknown';
 export type Totals = { elapsedMs: number; movingMs: number; stoppedMs: number; unknownMs: number; lapCount: 0 };
 export const emptyTotals = (): Totals => ({ elapsedMs: 0, movingMs: 0, stoppedMs: 0, unknownMs: 0, lapCount: 0 });
 export const maxGapMs = 5000;
+export function stationarySpeed(speed: number | null) {
+  return speed !== null && speed >= 0 && speed <= 0.8;
+}
 /** GPS jitter may project a parked car slightly behind its previous position near the exit. */
 export const exitJitterM = 15;
 
@@ -31,7 +34,7 @@ export function normalizeLocation(sample: LocationSample): Observation {
 export type DriveSummary = { totals: Totals; distanceM: number; complete: boolean };
 export type Signal = 'waiting' | 'device' | 'offRoute' | 'demo';
 
-export function goodPosition(fix: Fix) {
+export function goodPosition(fix: Observation) {
   return fix.source === 'device' && fix.accuracy !== null && fix.accuracy >= 0 && fix.accuracy <= 15 &&
     Math.abs(fix.lat) <= 90 && Math.abs(fix.lon) <= 180;
 }
@@ -55,6 +58,8 @@ export class DriveRecorder {
   private arrived = false;
   private signal: Signal = 'waiting';
   private lastFixUtcMs: number | null = null;
+  private returned = false;
+  private traceSegment = 0;
   paused = false;
 
   constructor(private cursor: number, private summary: DriveSummary, readonly route: DriveRoute) {}
@@ -108,7 +113,7 @@ export class DriveRecorder {
       this.activity = 'unknown';
     }
     let totals = addInterval(this.summary.totals, this.activity, this.cursor, fix.tick);
-    const next = good && speed !== null ? (speed >= 1.5 ? 'moving' : speed <= 0.8 ? 'stopped' : null) : null;
+    const next = good && speed !== null ? (speed >= 1.5 ? 'moving' : stationarySpeed(speed) ? 'stopped' : null) : null;
     if (next && next !== this.activity) {
       if (this.candidate?.state !== next) this.candidate = { state: next, since: fix.tick };
       const span = fix.tick - this.candidate.since;
@@ -146,6 +151,8 @@ export class DriveRecorder {
     this.matched = along;
     this.signal = fix.source === 'demo' ? 'demo' : !good || speed === null || jump ? 'waiting' :
       along === null && this.route.lengthM > 0 ? 'offRoute' : 'device';
+    this.returned = good && this.lastFixUtcMs !== null && !adjacent;
+    if (this.returned) this.traceSegment++;
     if (good) this.lastFixUtcMs = fix.utcMs;
     this.previous = fix;
     this.cursor = fix.tick;
@@ -156,6 +163,8 @@ export class DriveRecorder {
     const fresh = this.previous !== null && tick - this.previous.tick <= maxGapMs;
     const position = fresh && this.previous && goodPosition(this.previous) ? this.previous : null;
     return { ...this.at(tick), paused: this.paused, progress: this.progress,
+      covered: this.coverage.segments, returned: !!position && this.returned, traceSegment: this.traceSegment,
+      stationary: !!position && stationarySpeed(position.speed),
       matched: !!fresh && this.matched !== null, suggestEnd: !this.paused && this.arrived,
       position: position ? { lat: position.lat, lon: position.lon } : null,
       speed: position ? speedKmh(position.speed) : null, signal: fresh ? this.signal : 'waiting' as Signal,

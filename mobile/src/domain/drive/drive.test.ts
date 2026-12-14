@@ -63,6 +63,22 @@ it('freezes route progress off course or without a fix and never bridges an obse
   expect(r.snapshot(8000)).toMatchObject({ distanceM: prior.distanceM, totals: { unknownMs: 8000 }, suggestEnd: false });
 });
 
+it('keeps distinct matched portions and marks only the first fix back after a GPS gap', () => {
+  const r = recorder();
+  r.observe(fix(0, 2));
+  r.observe(fix(3000, 2, { lon: 0.00025 }));
+  expect(r.snapshot(3000).returned).toBe(false);
+  expect(r.snapshot(9000)).toMatchObject({ speed: null, position: null, matched: false });
+  r.observe(fix(10000, 2, { lon: 0.00075 }));
+  expect(r.snapshot(10000)).toMatchObject({ returned: true, totals: { movingMs: 3000, unknownMs: 7000 } });
+  r.observe(fix(11000, 2, b));
+  const m = r.snapshot(11000);
+  expect(m.returned).toBe(false);
+  expect(m.covered).toHaveLength(2);
+  expect(m.covered[0][1]).toBeCloseTo(0.25);
+  expect(m.covered[1][0]).toBeCloseTo(0.75);
+});
+
 it('requires forward coverage and two consecutive fixes within 30 m of the exit', () => {
   const r = recorder();
   r.observe(fix(0, 2));

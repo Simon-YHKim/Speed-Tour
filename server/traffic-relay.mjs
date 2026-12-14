@@ -1,87 +1,128 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { createServer } from 'node:http';
-import { DatabaseSync } from 'node:sqlite';
-
 import { UpstreamError } from './its-provider.mjs';
 
 const FIVE_MINUTES = 300_000;
+const BODY_LIMIT = 1024;
 const PAIRING_CODE = /^[a-f0-9]{32}$/;
 const DEVICE_CREDENTIAL = /^[a-f0-9]{64}$/;
-const digest = value => createHash('sha256').update(value).digest();
-const same = (value, expected) => expected != null && timingSafeEqual(digest(value), expected);
+const encoder = new TextEncoder();
 
-export function openTrafficState(path) {
-  const db = new DatabaseSync(path);
-  db.exec(`
-    PRAGMA busy_timeout = 5000;
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS devices (code_hash BLOB PRIMARY KEY, device_hash BLOB NOT NULL, active INTEGER NOT NULL);
-    CREATE UNIQUE INDEX IF NOT EXISTS only_one_active_device ON devices(active) WHERE active = 1;
-    CREATE TABLE IF NOT EXISTS quotas (month TEXT PRIMARY KEY, calls INTEGER NOT NULL);
-  `);
-  return db;
+async function sha256(value) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function createTrafficRelay({ db, pairingCode, courses, queryIts, monthlyLimit = 100, clock = Date.now }) {
-  if (!PAIRING_CODE.test(pairingCode ?? '')) throw new Error('Set ITS_DEVICE_PAIRING_CODE to 32 lowercase hex characters');
+/** Compares two SHA-256 hex digests without stopping at the first difference. */
+function sameDigest(value, expected) {
+  if (typeof expected !== 'string' || value.length !== expected.length) return false;
+  let difference = 0;
+  for (let i = 0; i < value.length; i++) difference |= value.charCodeAt(i) ^ expected.charCodeAt(i);
+  return difference === 0;
+}
+
+/**
+ * Relay state in SQL (server/schema.sql). `db` is a Cloudflare D1 binding, or the local SQLite in
+ * server/local-d1.mjs, which offers the same prepare → bind → first/run calls.
+ */
+export function createSqlStore(db) {
+  const first = (sql, ...args) => db.prepare(sql).bind(...args).first();
+  return {
+    saveDevice: (codeHash, deviceHash) =>
+      db.prepare('INSERT OR IGNORE INTO devices (code_hash, device_hash, active) VALUES (?, ?, 1)').bind(codeHash, deviceHash).run(),
+    activeDevice: async () => (await first('SELECT device_hash FROM devices WHERE active = 1'))?.device_hash ?? null,
+    pairedDevice: async codeHash =>
+      (await first('SELECT device_hash FROM devices WHERE code_hash = ? AND active = 1', codeHash))?.device_hash ?? null,
+    spend: async (month, limit) => (await first(`INSERT INTO quotas (month, calls) VALUES (?, 1)
+      ON CONFLICT(month) DO UPDATE SET calls = calls + 1 WHERE calls < ? RETURNING calls`, month, limit)) != null,
+    cached: async (courseId, now) => {
+      const row = await first('SELECT readings FROM traffic_cache WHERE course_id = ? AND expires > ?', courseId, now);
+      return row ? JSON.parse(row.readings) : null;
+    },
+    saveCache: (courseId, readings, expires) => db.prepare(`INSERT INTO traffic_cache (course_id, readings, expires) VALUES (?, ?, ?)
+      ON CONFLICT(course_id) DO UPDATE SET readings = excluded.readings, expires = excluded.expires`)
+      .bind(courseId, JSON.stringify(readings), expires).run(),
+  };
+}
+
+async function readBody(request) {
+  if (Number(request.headers.get('content-length')) > BODY_LIMIT) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > BODY_LIMIT) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+const send = (status, body) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+});
+
+/**
+ * One registered device asks for live traffic by course ID. The ITS key stays with the relay, calls
+ * are counted per KST month, and a course's readings are reused for 5 minutes.
+ */
+export function createTrafficRelay({ store, pairingCode, courses, queryIts, monthlyLimit = 100, clock = Date.now }) {
+  const code = typeof pairingCode === 'string' ? pairingCode.trim() : '';
+  if (!PAIRING_CODE.test(code)) throw new Error('Set ITS_DEVICE_PAIRING_CODE to 32 lowercase hex characters');
   if (!Number.isInteger(monthlyLimit) || monthlyLimit < 1 || monthlyLimit > 1000) throw new Error('Invalid ITS_MONTHLY_LIMIT');
 
-  const pairingHash = digest(pairingCode);
-  const saveDevice = db.prepare('INSERT OR IGNORE INTO devices VALUES (?, ?, 1)');
-  const readDevice = db.prepare('SELECT device_hash FROM devices WHERE active = 1');
-  const readPair = db.prepare('SELECT device_hash FROM devices WHERE code_hash = ? AND active = 1');
-  const spend = db.prepare(`INSERT INTO quotas VALUES (?, 1) ON CONFLICT(month) DO UPDATE SET calls = calls + 1
-    WHERE calls < ? RETURNING calls`);
-  const cache = new Map();
-  const pending = new Map();
+  const pairingHash = sha256(code);
 
+  // No in-memory sharing of a request in flight: Workers do not let one request wait on another's I/O.
+  // The 5-minute reuse lives in SQL, so it also holds across Worker instances and restarts.
   async function load(courseId, course) {
     const now = clock();
-    const cached = cache.get(courseId);
-    if (cached && now < cached.expires) return cached.readings;
-    if (pending.has(courseId)) return pending.get(courseId);
+    const cached = await store.cached(courseId, now);
+    if (cached) return cached;
     const month = new Date(now + 9 * 3600_000).toISOString().slice(0, 7);
-    if (!spend.get(month, monthlyLimit)) throw new UpstreamError('quota');
-    const request = Promise.resolve().then(() => queryIts(course)).then(readings => {
-      cache.set(courseId, { readings, expires: clock() + FIVE_MINUTES });
-      return readings;
-    }).finally(() => pending.delete(courseId));
-    pending.set(courseId, request);
-    return request;
+    if (!(await store.spend(month, monthlyLimit))) throw new UpstreamError('quota');
+    const readings = await queryIts(course);
+    await store.saveCache(courseId, readings, clock() + FIVE_MINUTES);
+    return readings;
   }
 
-  return createServer({ requestTimeout: 15_000, headersTimeout: 10_000, maxHeaderSize: 8_192 }, async (req, res) => {
-    const send = (status, body) => {
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify(body));
-    };
+  async function handle(request) {
     try {
-      if (req.method === 'POST' && req.url === '/v1/device/register') {
-        let body = '';
-        for await (const chunk of req) {
-          body += chunk;
-          if (body.length > 1024) {
-            send(413, { error: 'invalid_request' });
-            return;
-          }
-        }
+      const url = new URL(request.url);
+      const path = url.pathname + url.search;
+      if (request.method === 'POST' && path === '/v1/device/register') {
+        const body = await readBody(request);
+        if (body === null) return send(413, { error: 'invalid_request' });
         let input;
         try { input = JSON.parse(body); } catch { return send(400, { error: 'invalid_request' }); }
-        const { code, deviceToken } = input ?? {};
-        if (typeof code !== 'string' || !PAIRING_CODE.test(code) || !same(code, pairingHash) ||
+        const { code: offered, deviceToken } = input ?? {};
+        if (typeof offered !== 'string' || !PAIRING_CODE.test(offered) || !sameDigest(await sha256(offered), await pairingHash) ||
             typeof deviceToken !== 'string' || !DEVICE_CREDENTIAL.test(deviceToken)) {
           return send(401, { error: 'pairing_rejected' });
         }
         // Repeating the same pair after a lost response is safe. A second device cannot claim the code.
-        saveDevice.run(pairingHash, digest(deviceToken));
-        return same(deviceToken, readPair.get(pairingHash)?.device_hash)
+        const deviceHash = await sha256(deviceToken);
+        await store.saveDevice(await pairingHash, deviceHash);
+        return sameDigest(deviceHash, await store.pairedDevice(await pairingHash))
           ? send(200, { registered: true }) : send(409, { error: 'pairing_rejected' });
       }
 
-      const route = req.method === 'GET' && /^\/v1\/traffic\/([A-Za-z0-9-]{1,64})$/.exec(req.url ?? '');
+      const route = request.method === 'GET' && /^\/v1\/traffic\/([A-Za-z0-9-]{1,64})$/.exec(path);
       if (!route) return send(404, { error: 'not_found' });
-      const credential = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization ?? '')?.[1];
-      if (!credential || !same(credential, readDevice.get()?.device_hash)) return send(401, { error: 'not_registered' });
+      const credential = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('authorization') ?? '')?.[1];
+      if (!credential || !sameDigest(await sha256(credential), await store.activeDevice())) {
+        return send(401, { error: 'not_registered' });
+      }
       const course = courses.get(route[1]);
       if (!course) return send(404, { error: 'not_found' });
       return send(200, { readings: await load(route[1], course) });
@@ -90,5 +131,7 @@ export function createTrafficRelay({ db, pairingCode, courses, queryIts, monthly
       const status = kind === 'quota' ? 429 : kind === 'timeout' ? 504 : 502;
       return send(status, { error: kind });
     }
-  });
+  }
+
+  return { handle };
 }

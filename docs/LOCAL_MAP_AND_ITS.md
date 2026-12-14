@@ -19,16 +19,41 @@ python tools/build_korea_basemap.py <south-korea.gpkg 경로>
 
 Natural Earth 배경을 재생성하려면 v5.1.2의 [`ne_10m_roads.geojson`](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_roads.geojson)을 저장소 밖에 받아 `python tools/build_app_data.py --basemap-source <경로>`를 실행한다. 생성기가 원본 SHA-256을 검사한다. 기본 `python tools/build_app_data.py`는 키트 카탈로그를 갱신하고 기존 지도 데이터를 사용한다.
 
-## ITS 중계
+## ITS 중계 (Cloudflare Workers)
 
-Node.js 24에서 `node --test server/traffic-relay.test.mjs`를 실행하면 가짜 ITS 응답으로 등록, 권한, 호출 한도, 코스 경계 필터링을 확인할 수 있다. 테스트는 실제 ITS 키를 읽거나 실시간 API를 호출하지 않는다.
+중계는 Cloudflare Workers 무료 플랜에서 돈다. 코드는 `server/worker.mjs`, 설정은 `server/wrangler.jsonc`, 상태는 D1 `speed-tour-its`다. 무료 플랜 한도는 하루 10만 요청이다. ITS 키와 기기 등록 코드는 Cloudflare 시크릿에만 둔다. 저장소, APK, 문서, 대화에는 적지 않는다. Worker 로그는 꺼 둔다.
 
-운영 준비 시 서버 환경에 `ITS_API_KEY`와 암호학적으로 생성한 16바이트의 32자리 소문자 16진수 `ITS_DEVICE_PAIRING_CODE`를 설정한다. 실제 값은 저장소 밖에 둔다. 서버는 저장소 루트에서 `node server/index.mjs`로 시작하며 루프백에만 바인딩한다. 외부에서 접속하는 경우 TLS를 종단하는 프록시와 보호된 영구 SQLite 경로가 필요하다. SQLite와 5분 캐시를 공유하는 단일 프로세스로 운영한다. 프록시는 등록 요청 본문과 `Authorization` 헤더를 로그로 남기지 않는다.
+**시험.** Node.js 24에서 `node --test server/traffic-relay.test.mjs`를 실행한다. 가짜 ITS 응답과 로컬 SQLite(`server/local-d1.mjs`)로 다음을 확인한다. 실제 키나 실시간 API는 쓰지 않는다.
 
-앱의 `EXPO_PUBLIC_ITS_RELAY_URL`에는 중계 주소만 넣는다. Android 개발 빌드에서는 `adb reverse`와 루프백 HTTP로 로컬 확인할 수 있다. 배포 빌드는 HTTPS 주소를 요구한다.
+- 기기 등록과 권한
+- 본문 크기 제한
+- 월 한도와 5분 재사용(Worker 인스턴스 사이 포함)
+- 코스 경계
+- Worker 진입점
 
-1. 앱에서 **설정 → 도로 정보 → 이 기기 등록**을 열고 운영자가 전달한 일회용 등록 코드를 입력한다.
-2. 브리핑에서 **교통 확인**을 누르면 등록된 기기 인증과 코스 ID로 조회한다. 설정 저장이나 지도 열기에서는 교통 요청을 보내지 않는다.
-3. 기기 분실이나 교체 시 같은 SQLite 경로에서 운영자가 `node server/index.mjs --revoke-device`를 실행하고 새 등록 코드로 서버를 시작한다. 월 호출 이력은 보존된다. 첫 등록의 응답을 받지 못했다면 같은 기기에서 같은 코드를 다시 시도할 수 있다.
+**처음 한 번.** Cloudflare 계정에 로그인한 뒤 `server/`에서 실행한다. 명령마다 `npx wrangler@4.173.1`로 버전을 고정한다.
 
-현재 기본 한도는 KST 기준 월 100회다. `ITS_MONTHLY_LIMIT`를 올리기 전에 사용 중인 키의 허용량을 확인한다. 운영 환경에서 중계 접속과 실제 키 조회는 배포 승인 후 확인한다.
+1. `npx wrangler@4.173.1 login`
+2. `npx wrangler@4.173.1 d1 create speed-tour-its`를 실행하고, 출력된 `database_id`를 `wrangler.jsonc`의 D1 항목에 넣는다.
+3. `npx wrangler@4.173.1 d1 execute speed-tour-its --remote --file schema.sql`
+4. `npx wrangler@4.173.1 deploy`를 실행한다. 출력된 `https://speed-tour-its.<계정>.workers.dev` 주소가 중계 주소다.
+5. ITS 키를 넣는다. its.go.kr 마이페이지에서 키를 복사한 뒤 `Get-Clipboard | npx wrangler@4.173.1 secret put ITS_API_KEY`를 실행한다. 키 앞뒤의 공백과 줄바꿈은 중계가 지운다.
+6. 등록 코드를 넣는다. 아래 PowerShell 명령은 32자리 코드를 만들어 시크릿에 넣고, 코드를 그 창에만 보여 준다.
+
+```powershell
+$b = New-Object byte[] 16; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $code = -join ($b | ForEach-Object { $_.ToString('x2') }); $code | npx wrangler@4.173.1 secret put ITS_DEVICE_PAIRING_CODE; "등록 코드: $code"
+```
+
+**앱.** `mobile/.env`의 `EXPO_PUBLIC_ITS_RELAY_URL`에 중계 주소를 넣고 빌드한다. 배포 빌드는 HTTPS 주소만 받는다. 앱에서 **설정 → 도로 정보 → 이 기기 등록**을 열고 등록 코드를 입력한다. 이후 브리핑에서 **교통 확인**을 누르면, 등록된 기기 인증과 코스 ID로만 조회한다. 설정 저장이나 지도 열기에서는 교통 요청을 보내지 않는다. 첫 등록의 응답을 받지 못했다면 같은 기기에서 같은 코드를 다시 시도할 수 있다.
+
+**기기 교체.** 먼저 기존 기기를 해제한다.
+
+```
+npx wrangler@4.173.1 d1 execute speed-tour-its --remote --command "UPDATE devices SET active = 0 WHERE active = 1"
+```
+
+그다음 6번을 다시 실행해 새 등록 코드를 넣는다. 월 호출 기록은 남는다.
+
+**한도.** 기본 한도는 KST 기준 월 100회이고, `wrangler.jsonc`의 `ITS_MONTHLY_LIMIT`로 정한다. 올리기 전에 사용 중인 키의 허용량을 확인한다. 개발용 키는 월 100건, 운영용 키는 월 1,000건이다. 같은 코스는 5분 동안 D1에 저장한 값을 다시 쓴다.
+
+**로컬 실행.** `node server/index.mjs`는 같은 중계를 루프백에서 돌린다. 환경 변수는 `server/.env.example`을 따른다. `node server/index.mjs --revoke-device`는 로컬 기기 등록을 해제한다. Android 개발 빌드에서는 `adb reverse`와 루프백 HTTP로 확인할 수 있다.

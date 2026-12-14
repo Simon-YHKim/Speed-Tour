@@ -1,0 +1,14 @@
+// Speed Tour ITS relay on Cloudflare Workers (free plan). docs/LOCAL_MAP_AND_ITS.md has the steps.
+// Secrets live only in Cloudflare: ITS_API_KEY and ITS_DEVICE_PAIRING_CODE (wrangler secret put).
+{
+  "name": "speed-tour-its",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Logs could hold request details; the relay keeps none.
+  "observability": { "enabled": false },
+  "vars": { "ITS_MONTHLY_LIMIT": "100" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "speed-tour-its" }
+  ]
+}

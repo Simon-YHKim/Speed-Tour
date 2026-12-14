@@ -1,43 +1,44 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { once } from 'node:events';
-import { mkdtempSync, rmSync, rmdirSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { createItsProvider, parseItsTraffic, trafficCourses, UpstreamError } from './its-provider.mjs';
-import { createTrafficRelay, openTrafficState } from './traffic-relay.mjs';
+import { openLocalDatabase } from './local-d1.mjs';
+import { createSqlStore, createTrafficRelay } from './traffic-relay.mjs';
+import worker from './worker.mjs';
 
 const randomHex = bytes => randomBytes(bytes).toString('hex');
+const origin = 'https://relay.test';
 
-async function harness(t, options) {
-  const server = createTrafficRelay(options);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const url = `http://127.0.0.1:${server.address().port}`;
-  t.after(() => new Promise(resolve => server.close(resolve)));
+function client(handle) {
   return {
-    pair: (code, deviceToken) => fetch(url + '/v1/device/register', {
+    pair: (code, deviceToken) => handle(new Request(origin + '/v1/device/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, deviceToken }),
-    }),
-    traffic: (id, deviceToken) => fetch(url + '/v1/traffic/' + id, {
+    })),
+    traffic: (id, deviceToken) => handle(new Request(origin + '/v1/traffic/' + id, {
       headers: deviceToken ? { Authorization: 'Bearer ' + deviceToken } : {},
-    }),
+    })),
   };
 }
 
+function relayOn(db, options) {
+  return client(createTrafficRelay({ store: createSqlStore(db), courses: trafficCourses(), ...options }).handle);
+}
+
 test('only one device can pair, a lost registration response can be retried, and coordinates are refused', async t => {
-  const db = openTrafficState(':memory:');
+  const db = openLocalDatabase(':memory:');
   t.after(() => db.close());
   const code = randomHex(16), owner = randomHex(32), other = randomHex(32);
   let calls = 0;
   const courses = trafficCourses();
-  const { pair, traffic } = await harness(t, { db, pairingCode: code, courses, queryIts: async course => {
-    assert.equal(course, courses.get('SS1'));
+  const { pair, traffic } = client(createTrafficRelay({ store: createSqlStore(db), pairingCode: code, courses, queryIts: async course => {
+    assert.deepEqual(course, courses.get('SS1'));
     calls++;
     return [];
-  } });
+  } }).handle);
   assert.equal((await traffic('SS1', owner)).status, 401);
   assert.equal((await pair(randomHex(16), owner)).status, 401);
   assert.equal((await pair(code, owner)).status, 200);
@@ -54,32 +55,73 @@ test('only one device can pair, a lost registration response can be retried, and
   assert.equal(calls, 1);
 });
 
-test('deduplicates concurrent requests and limits upstream calls across a restart and a KST month change', async t => {
+test('rejects oversized and malformed registrations', async t => {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  const { handle } = createTrafficRelay({ store: createSqlStore(db), pairingCode: randomHex(16), courses: trafficCourses(),
+    queryIts: async () => [] });
+  const post = body => handle(new Request(origin + '/v1/device/register', { method: 'POST', body }));
+  assert.equal((await post('x'.repeat(2048))).status, 413);
+  assert.equal((await post('{')).status, 400);
+  assert.equal((await post(JSON.stringify({ code: 'A'.repeat(32), deviceToken: randomHex(32) }))).status, 401);
+  assert.equal((await handle(new Request(origin + '/v1/device/register'))).status, 404);
+});
+
+test('reuses a course for 5 minutes and limits upstream calls across instances and a KST month change', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'speed-tour-its-'));
   const file = join(directory, 'relay.sqlite');
-  const db = openTrafficState(file);
-  const restarted = openTrafficState(file);
+  const db = openLocalDatabase(file);
+  const restarted = openLocalDatabase(file);
   t.after(() => {
     restarted.close();
     db.close();
-    rmSync(file, { force: true });
-    rmdirSync(directory);
+    rmSync(directory, { recursive: true, force: true });
   });
   const code = randomHex(16), credential = randomHex(32);
-  let now = Date.parse('2026-12-31T14:59:00Z');
+  let now = Date.parse('2026-12-31T14:50:00Z');
   let calls = 0;
-  const options = { db, pairingCode: code, courses: trafficCourses(), monthlyLimit: 1,
-    clock: () => now, queryIts: async () => { calls++; await new Promise(resolve => setTimeout(resolve, 40)); return []; } };
-  const first = await harness(t, options);
+  const options = { pairingCode: code, monthlyLimit: 1, clock: () => now,
+    queryIts: async () => { calls++; return [{ linkId: '2650024100', speedKmh: 64, createdAt: '20261231235000' }]; } };
+  const first = relayOn(db, options);
   assert.equal((await first.pair(code, credential)).status, 200);
-  assert.deepEqual((await Promise.all([first.traffic('SS1', credential), first.traffic('SS1', credential)])).map(r => r.status), [200, 200]);
-  assert.equal((await first.traffic('SS1', credential)).status, 200);
+  const response = await first.traffic('SS1', credential);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual((await response.json()).readings, [{ linkId: '2650024100', speedKmh: 64, createdAt: '20261231235000' }]);
+  // Another Worker instance on the same database reuses the course within 5 minutes.
+  const second = relayOn(restarted, options);
+  assert.equal((await second.traffic('SS1', credential)).status, 200);
   assert.equal(calls, 1);
-  const second = await harness(t, { ...options, db: restarted });
+  now += 6 * 60_000; // 23:56 KST, the month's single call is spent
   assert.equal((await second.traffic('SS1', credential)).status, 429);
-  now += 60_000;
+  now += 5 * 60_000; // 00:01 KST on 1 January
   assert.equal((await second.traffic('SS1', credential)).status, 200);
   assert.equal(calls, 2);
+});
+
+test('the Worker entry answers 503 without its secrets and relays with them', async t => {
+  const db = openLocalDatabase(':memory:');
+  const realFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = realFetch;
+    db.close();
+  });
+  const unconfigured = await worker.fetch(new Request(origin + '/v1/traffic/SS1'), { DB: db });
+  assert.equal(unconfigured.status, 503);
+  assert.deepEqual(await unconfigured.json(), { error: 'unavailable' });
+
+  const key = randomHex(16), code = randomHex(16), credential = randomHex(32);
+  const link = [...trafficCourses().get('SS1').linkIds][0];
+  globalThis.fetch = async address => {
+    assert.equal(new URL(address).searchParams.get('apiKey'), key);
+    return Response.json({ header: { resultCode: 0 }, body: { items: [{ linkId: link, speed: '39.5' }] } });
+  };
+  const env = { DB: db, ITS_API_KEY: key + '\n', ITS_DEVICE_PAIRING_CODE: code + '\n', ITS_MONTHLY_LIMIT: '100' };
+  const { pair, traffic } = client(request => worker.fetch(request, env));
+  assert.equal((await pair(code, credential)).status, 200);
+  const response = await traffic('SS1', credential);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).readings, [{ linkId: link, speedKmh: 39.5, createdAt: null }]);
 });
 
 test('uses the pinned course bounds and emits only its validated ITS readings', async () => {
@@ -93,12 +135,18 @@ test('uses the pinned course bounds and emits only its validated ITS readings', 
   const fetcher = async (address, options) => {
     const request = new URL(address);
     assert.equal(request.hostname, 'openapi.its.go.kr');
+    assert.equal(request.port, '9443');
     assert.equal(request.searchParams.get('apiKey'), key);
     assert.equal(Number(request.searchParams.get('minX')), course.box.minX);
     assert.equal(options.redirect, 'error');
     return Response.json(response);
   };
-  assert.deepEqual(await createItsProvider(key, fetcher)(course), [{ linkId: link, speedKmh: 42.5, createdAt: '20261209112316' }]);
+  assert.deepEqual(await createItsProvider(` ${key}\n`, fetcher)(course), [{ linkId: link, speedKmh: 42.5, createdAt: '20261209112316' }]);
+  await assert.rejects(createItsProvider(key, async () => { throw new TypeError('network'); })(course),
+    err => err instanceof UpstreamError && err.kind === 'upstream');
+  await assert.rejects(createItsProvider(key, async () => new Response('busy', { status: 429 }))(course),
+    err => err instanceof UpstreamError && err.kind === 'quota');
+  assert.throws(() => createItsProvider('  '), /ITS_API_KEY/);
   assert.throws(() => parseItsTraffic({ header: { resultCode: 4001 } }, course.linkIds), err => err instanceof UpstreamError && err.kind === 'quota');
   assert.throws(() => parseItsTraffic({ header: { resultCode: 4005 } }, course.linkIds), err => err instanceof UpstreamError && err.kind === 'upstream');
   assert.throws(() => parseItsTraffic({}, course.linkIds), err => err instanceof UpstreamError && err.kind === 'bad_response');

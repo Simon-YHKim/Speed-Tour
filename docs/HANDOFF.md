@@ -4,7 +4,14 @@
 
 **목적**은 근처 드라이브 코스와 서킷을 발견하고 개인 일지를 남길 수 있게 하는 것이다. Android 앱의 표시명은 스피드 투어다. 설계 원본은 `_source/RallyRoadbook_v2.1/`이다.
 
-## Latest — 2026-12-14 23:03 KST · Claude Code(Opus 5.5)
+## Latest — 2026-12-14 23:10 KST · Claude Code(Opus 5.5)
+
+- GitHub Releases의 Latest를 **v0.2.1-alpha.1**로 바꿨다(Simon 지시). 사전 릴리스 표시는 해제했다. 제목 'Alpha 1'과 APK는 그대로다. v0.1.4는 이전 릴리스로 남는다.
+- 그 밖의 상태는 아래 블록과 같다.
+  - 다음 1개: 실제 기기에서 위치 권한과 근접 알림을 확인한다.
+  - 막힌 것: ITS 중계를 서버로 할지, 무료로 할지에 대한 Simon의 결정을 기다린다.
+
+## 2026-12-14 23:03 KST · Claude Code(Opus 5.5)
 
 **저장소 정리 — 0.2.1 알파(main `e96f81f`) 기준**
 

@@ -34,9 +34,24 @@ Natural Earth 배경을 재생성하려면 v5.1.2의 [`ne_10m_roads.geojson`](ht
 
 **한도.** D1 `settings` 표에 있고 관리페이지 **한도**에서 바꾼다. 기본은 ITS 전체 월 100회(KST), 회원 기본 월 30회다. 회원마다 0~1000으로 따로 정할 수 있고, 0이면 정지 없이 실시간 조회만 막는다. 같은 코스는 5분 동안 D1에 저장한 값을 다시 쓰고, 이 재사용은 어느 한도에도 세지 않는다. ITS 개발용 키는 월 100건, 운영용 키는 월 1,000건이다. 전체 한도를 올리기 전에 키의 허용량을 확인한다.
 
-**관리페이지.** 관리자 키를 넣으면 8시간 세션 쿠키(HttpOnly·Secure·SameSite=Strict)를 받는다. 접속 주소마다 10분에 10번까지 시도할 수 있다. 동시에 보낸 시도도 이 수를 넘지 못한다. 주소는 관리자 키를 섞은 해시로만 두고 10분이 지나면 지운다. 그래서 남의 시도 때문에 관리자가 막히지 않는다. 최근 기록에는 닉네임을 적지 않는다. 회원과 코드를 가리키기만 하고, 화면에는 지금의 닉네임이나 메모를 보여 준다. 삭제된 회원은 '삭제된 회원'으로 보인다. 기록은 180일 뒤 지운다. 화면은 개요(이번 달 ITS 호출, 회원 수, 최근 기록), 초대(발급·취소), 회원(정지·재개, 회원별 한도, 기기 교체 코드, 삭제), 한도로 나뉜다. 초대 코드는 만들 때 한 번만 보이고 D1에는 해시만 남는다. Cloudflare Access(Zero Trust)는 무료 플랜도 결제수단 등록이 필요해 쓰지 않는다(DECISIONS 26.12.15 01:29).
+**관리페이지.** 관리자 키를 넣으면 8시간 세션 쿠키(HttpOnly·Secure·SameSite=Strict)를 받는다. 접속 주소마다 10분에 10번까지 시도할 수 있다. 동시에 보낸 시도도 이 수를 넘지 못한다. 주소는 관리자 키를 섞은 해시로만 두고 10분이 지나면 지운다. 그래서 남의 시도 때문에 관리자가 막히지 않는다. 최근 기록에는 닉네임을 적지 않는다. 회원과 코드를 가리키기만 하고, 화면에는 지금의 닉네임이나 메모를 보여 준다. 삭제된 회원은 '삭제된 회원'으로 보인다. 기록은 180일 뒤 지운다. 화면은 개요(이번 달 ITS 호출, 회원 수, 게시판 글·신고 수, 최근 기록), 초대(발급·취소), 회원(정지·재개, 회원별 한도, 기기 교체 코드, 삭제), 게시판, 한도로 나뉜다. 초대 코드는 만들 때 한 번만 보이고 D1에는 해시만 남는다. Cloudflare Access(Zero Trust)는 무료 플랜도 결제수단 등록이 필요해 쓰지 않는다(DECISIONS 26.12.15 01:29).
 
-**시험.** Node.js 24의 `mobile`에서 `npm run test:relay`를 실행하거나 `node --test server/traffic-relay.test.mjs admin/admin-api.test.mjs`를 실행한다. 가짜 ITS 응답과 로컬 SQLite(`server/local-d1.mjs`, `server/migrations` 적용)로 다음을 확인한다. 실제 키나 실시간 API는 쓰지 않는다.
+**코스 제안 게시판.** 회원이 시·군마다 코스를 올리고 읽는다(DECISIONS 26.12.15 04:12). 게시판 단위는 `data/cities.ko.json`의 167곳이고 `key`가 식별자다. 코드는 `server/board.mjs`, 표는 `server/migrations/0003_board.sql`에 있다. 읽기와 쓰기 모두 회원만 한다. 등록되지 않은 기기는 401 `not_registered`, 정지된 회원은 모든 게시판 요청에서 403 `suspended`를 받는다.
+
+- `GET /v1/board/cities` → `{ cities: [{ city, count }] }`. 보이는 글이 있는 시·군만, 목록 순서로 준다.
+- `GET /v1/board/posts?city=<key>&before=<next>` → `{ posts, next }`. 최신순 20개씩이다. `next`는 해석하지 않고 다음 요청에 그대로 넣는다.
+- `GET /v1/board/posts/<id>` → `{ post }`
+- `POST /v1/board/posts` `{ city, title, note?, points }` → 201 `{ post }`
+- `DELETE /v1/board/posts/<id>` → `{ ok: true }`. 작성자만 지운다.
+- `POST /v1/board/posts/<id>/report` `{ reason }` → `{ ok: true }`. 사유는 `spam`·`danger`·`privacy`·`other`다. 회원마다 글 하나에 한 번만 세고, 자기 글은 신고할 수 없다.
+
+글은 `{ id, city, title, note, points, distanceM, nickname, authorKey, mine, createdAt }`이다. 제목은 2~40자, 메모는 500자까지다. 메모만 줄바꿈을 받고, 다른 제어 문자와 U+FFFD는 둘 다 받지 않는다. 좌표는 `[위도, 경도]` 2~60개이고 위도 33~39, 경도 124~132 안이어야 한다. 소수 5자리로 반올림하고 연달아 같은 점은 하나로 줄인다. 길이는 서버가 계산하며 100m~300km여야 한다. 본문은 16KB까지다. 회원마다 KST 하루 5건까지 쓰고 넘으면 429 `board_quota`다. 하루 수는 그날 쓴 글 중 남아 있는 글로 센다. 입력이 틀리면 400 `bad_request`(JSON이 아니면 `invalid_request`), 숨겨졌거나 없는 글은 404 `not_found`다.
+
+관리페이지 **게시판**은 숨기지 않은 글 가운데 신고된 글을 먼저 보여 주고, 숨긴 글과 전체 글도 볼 수 있다. 관리자는 글을 숨기거나 다시 보이게 하거나 지운다. 지우기는 두 번 눌러야 하고, 지우면 신고도 함께 지운다. 숨긴 글은 회원에게 보이지 않지만 작성자는 지울 수 있다. 관리 기록에는 작성자와 글 번호만 남기고 제목과 닉네임은 적지 않는다.
+
+개인정보: 글에는 작성자의 지금 닉네임만 보인다. `authorKey`는 회원 ID로 만든 해시의 앞 16자다. 회원 ID를 드러내지 않고, 앱은 이 값으로 특정 작성자의 글을 숨긴다. 회원이 탈퇴하거나 관리자가 회원을 지우면 그 회원의 글, 그 글에 달린 신고, 그 회원이 한 신고를 함께 지운다.
+
+**시험.** Node.js 24의 `mobile`에서 `npm run test:relay`를 실행하거나 `node --test server/traffic-relay.test.mjs server/board.test.mjs admin/admin-api.test.mjs`를 실행한다. 가짜 ITS 응답과 로컬 SQLite(`server/local-d1.mjs`, `server/migrations` 적용)로 다음을 확인한다. 실제 키나 실시간 API는 쓰지 않는다.
 
 - 원격에 먼저 적용된 0001 위에 마이그레이션 적용
 - 초대 가입, 재시도, 1회 사용, 기기 교체, 정지, 탈퇴
@@ -44,10 +59,11 @@ Natural Earth 배경을 재생성하려면 v5.1.2의 [`ne_10m_roads.geojson`](ht
 - 관리자 로그인, 세션 만료, 잘못된 키 제한(동시 시도 포함, 주소별), 출처가 없거나 다른 요청 차단
 - 관리페이지가 만든 코드로 중계 가입, 한도 변경이 중계에 반영
 - 본문 크기 제한, 코스 경계, Worker 진입점
+- 게시판: 0002 위에 0003 적용, 글 쓰기·읽기·페이지, 입력 검증, 하루 5건(KST 경계, 동시 6건 중 5건), 미등록·정지, 작성자 삭제, 신고 1회, 숨김, 관리 목록·숨김·삭제와 기록, 탈퇴·회원 삭제 때 글과 신고 삭제
 
 **처음 한 번.** 명령마다 `npx wrangler@4.173.1`로 버전을 고정한다. 로그인(`npx wrangler@4.173.1 login`)과 D1 생성(`d1 create speed-tour-its --location apac`)은 26.12.15에 끝났고, `database_id`는 두 `wrangler.jsonc`에 들어 있다.
 
-1. `server/`에서 `npx wrangler@4.173.1 d1 migrations apply speed-tour-its --remote`를 실행한다. 0001은 이미 적용된 표와 같아서 그대로 지나가고, 0002가 회원 표를 만든다.
+1. `server/`에서 `npx wrangler@4.173.1 d1 migrations apply speed-tour-its --remote`를 실행한다. 0001은 이미 적용된 표와 같아서 그대로 지나가고, 0002가 회원 표를, 0003이 게시판 표를 만든다.
 2. `server/`에서 `npx wrangler@4.173.1 deploy`를 실행한다. 출력된 주소가 중계 주소다.
 3. ITS 키를 넣는다. its.go.kr 마이페이지에서 키를 복사한 뒤 `server/`에서 `Get-Clipboard | npx wrangler@4.173.1 secret put ITS_API_KEY`를 실행한다. 앞뒤 공백과 줄바꿈은 중계가 지운다.
 4. `admin/`에서 `npx wrangler@4.173.1 deploy`를 실행한다. 출력된 주소가 관리페이지다.

@@ -40,7 +40,11 @@ caption { text-align: left; padding-bottom: 6px; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 td .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 td input[type=number] { width: 90px; }
-.state-suspended, .state-expired, .state-revoked { color: var(--warn); }
+.state-suspended, .state-expired, .state-revoked, .state-reported { color: var(--warn); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.scroll { overflow-x: auto; }
+.scroll table { word-break: keep-all; }
 .message { position: sticky; bottom: 12px; background: var(--panel); border: 1px solid var(--warn); padding: 12px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media print { .tabs, button, .message { display: none; } }

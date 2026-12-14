@@ -30,7 +30,7 @@ export default function Archive() {
 
   return <Screen circuit={circuit} title={circuit ? '서킷' : '전체 자료'}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/explore')}>
-    <FlatList data={results} keyExtractor={v => v.id} keyboardShouldPersistTaps="handled"
+    <FlatList data={results} keyExtractor={v => v.id} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       contentContainerStyle={{ paddingBottom: bottom + space.lg }}
       ListHeaderComponent={<>
         <SectionTitle circuit={circuit}>{circuit ? 'CIRCUIT SELECT' : 'ARCHIVE'}</SectionTitle>

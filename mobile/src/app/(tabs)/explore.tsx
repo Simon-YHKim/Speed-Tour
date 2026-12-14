@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { kit } from '@/kit';
@@ -155,7 +155,9 @@ export default function Explore() {
       </View>
     </ScrollView>
     <Modal visible={sheet === 'region' || (!!center && sheet !== null)} transparent animationType="slide" onRequestClose={closeSheet}>
-      <View style={[styles.backdrop, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
+      {/* On iOS the keyboard covers the sheet's search field and list unless the sheet moves up. */}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.backdrop, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(device.bottom, space.md) }]}>
           <View style={styles.row}>
             <Text accessibilityRole="header" style={styles.heading}>{sheet === 'region' ? '탐색 기준' :
@@ -172,7 +174,7 @@ export default function Explore() {
                 distance={manual?.id === venue.id ? '기준점' : describeDistance(km, bearing)} onPress={() => select(venue)} />)}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   </View>;
 }

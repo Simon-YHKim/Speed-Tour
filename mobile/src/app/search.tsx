@@ -43,6 +43,7 @@ export default function Search() {
         data={waitingForSaved ? [] : result.courses}
         keyExtractor={({ id }) => id}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.list}
         ListHeaderComponent={<>
           <SectionTitle>FIND A PLACE</SectionTitle>

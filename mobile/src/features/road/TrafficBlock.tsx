@@ -5,7 +5,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { fetchLinkSpeeds, TrafficError } from '@/adapters/traffic';
 import { getCourseRoad } from '@/data/road';
 import { courseTraffic, trafficLabel, type CourseTraffic } from '@/domain/road/traffic';
-import type { Coordinate } from '@/geo/nearby';
 import { color, space } from '@/theme';
 import { CatalogOption } from '@/ui/CatalogOption';
 import { s } from '@/winding/WindingPage';
@@ -17,17 +16,17 @@ type State = { status: 'idle' | 'loading' } | { status: 'ready'; traffic: Course
  * Live traffic on the course's own node-link links. Only on tap: a development ITS key allows 100 calls
  * a month, and the kit sends data out only in a feature the user chooses.
  */
-export function TrafficBlock({ courseId, route }: { courseId: string; route: readonly Coordinate[] }) {
+export function TrafficBlock({ courseId }: { courseId: string }) {
   const road = getCourseRoad(courseId);
   const [state, setState] = useState<State>({ status: 'idle' });
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
-  if (!road || route.length < 2) return null;
+  if (!road) return null;
   const load = async () => {
     setState({ status: 'loading' });
     let next: State;
     try {
-      next = { status: 'ready', traffic: courseTraffic(road, await fetchLinkSpeeds(route)) };
+      next = { status: 'ready', traffic: courseTraffic(road, await fetchLinkSpeeds(courseId)) };
     } catch (error) {
       next = { status: 'error', error };
     }
@@ -37,7 +36,7 @@ export function TrafficBlock({ courseId, route }: { courseId: string; route: rea
     <Text style={s.accent}>교통</Text>
     {state.status === 'idle' && <>
       <CatalogOption label="교통 확인" onPress={() => void load()} />
-      <Text style={s.caption}>코스 범위만 보내요. 내 위치는 보내지 않아요. 국가교통정보센터 인증키가 필요해요.</Text>
+      <Text style={s.caption}>등록된 기기에서 코스만 선택해 조회해요. 내 위치는 보내지 않아요.</Text>
     </>}
     {state.status === 'loading' && <Text style={s.caption}>교통 정보를 받는 중…</Text>}
     {state.status === 'ready' && (state.traffic
@@ -62,20 +61,23 @@ function TrafficLine({ traffic }: { traffic: CourseTraffic }) {
 
 function TrafficFailure({ error, retry }: { error: unknown; retry: () => void }) {
   const kind = error instanceof TrafficError ? error.kind : 'offline';
-  if (kind === 'no_key') return <>
-    <Text style={s.body}>설정에서 국가교통정보센터 인증키를 넣으면 볼 수 있어요.</Text>
+  if (kind === 'not_registered') return <>
+    <Text style={s.body}>설정에서 이 기기를 한 번 등록하면 교통을 볼 수 있어요.</Text>
     <CatalogOption label="설정 열기" onPress={() => router.push('/settings')} />
+    <CatalogOption label="교통 다시 확인" onPress={retry} />
   </>;
   const message = {
     offline: '교통 정보를 받지 못했어요. 네트워크를 확인해 주세요.',
     timeout: '교통 정보 응답이 늦어요. 잠시 뒤 다시 확인해 주세요.',
     quota: '이번 달 교통 정보 조회 한도를 다 썼어요.',
-    rejected: `교통 정보 서비스가 요청을 받지 않았어요${error instanceof TrafficError && error.code ? ` (${error.code})` : ''}. 인증키를 확인해 주세요.`,
+    not_configured: '이 빌드에는 교통 중계 서버가 설정되지 않았어요.',
+    pairing_rejected: '기기 등록 상태를 확인해 주세요.',
+    upstream: '교통 정보 서비스에 연결할 수 없어요.',
     bad_response: '받은 교통 정보를 읽을 수 없어요.',
   }[kind];
   return <>
     <Text accessibilityRole="alert" style={s.body}>{message}</Text>
-    {kind !== 'quota' && <CatalogOption label="교통 다시 확인" onPress={retry} />}
+    {kind !== 'quota' && kind !== 'not_configured' && <CatalogOption label="교통 다시 확인" onPress={retry} />}
   </>;
 }
 

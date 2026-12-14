@@ -7,13 +7,14 @@ import { ActionButton } from '@/ui/ActionButton';
 import { Screen, SectionTitle } from '@/ui/Screen';
 import { s } from '@/winding/WindingPage';
 
-export function JournalPage({ section, children, footer }: {
+export function JournalPage({ section, children, footer, circuit = false }: {
+  circuit?: boolean;
   section: string; children: ReactNode; footer: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  return <Screen winding>
+  return <Screen winding={!circuit} circuit={circuit}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
-      <SectionTitle winding>{section}</SectionTitle>
+      <SectionTitle winding={!circuit} circuit={circuit}>{section}</SectionTitle>
       <View style={s.content}>{children}</View>
     </ScrollView>
     <View style={[s.footer, { paddingBottom: Math.max(space.sm, insets.bottom) }]}>{footer}</View>

@@ -10,6 +10,7 @@ type Props = {
   id: string;
   name: string;
   detail: string;
+  circuit?: boolean;
   badges?: readonly string[];
   unavailable?: boolean;
   saved: boolean;
@@ -21,7 +22,7 @@ type Props = {
 };
 
 export function CatalogCourseRow({
-  id, name, detail, badges = [], unavailable = false, saved, trip, canSetTrip, disabled, onSave, onTrip,
+  id, name, detail, circuit = false, badges = [], unavailable = false, saved, trip, canSetTrip, disabled, onSave, onTrip,
 }: Props) {
   const tags = trip ? ['이번 목적지', ...badges] : badges;
   const content: ReactNode = <>
@@ -39,7 +40,7 @@ export function CatalogCourseRow({
       {unavailable ? <View style={styles.main}>{content}</View> : (
         <Pressable accessibilityRole="link" accessibilityLabel={[name, detail, ...tags].join(', ')}
           accessibilityState={{ disabled: false }}
-          onPress={() => router.push({ pathname: '/winding/[id]', params: { id } })}
+          onPress={() => router.push({ pathname: circuit ? '/circuit/[id]' : '/winding/[id]', params: { id } })}
           style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
           {content}
         </Pressable>

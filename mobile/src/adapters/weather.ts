@@ -117,7 +117,7 @@ async function requestForecast(query: string, cached: CacheEntry | null): Promis
   const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 10_000);
   try {
     const headers: Record<string, string> = {
-      'User-Agent': `RallyRoadbook/${Constants.expoConfig?.version ?? 'unknown'} github.com/Simon-YHKim/Speed-Tour`,
+      'User-Agent': `SpeedTour/${Constants.expoConfig?.version ?? 'unknown'} github.com/Simon-YHKim/Speed-Tour`,
     };
     if (cached?.lastModified) headers['If-Modified-Since'] = cached.lastModified;
     const response = await fetch(`${endpoint}?${query}`, { headers, signal: controller.signal });

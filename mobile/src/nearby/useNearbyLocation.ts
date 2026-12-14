@@ -1,19 +1,21 @@
 import * as Location from 'expo-location';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 const FRESH_MS = 20_000;
 type NearbyFix = Location.LocationObject & { approximate: boolean };
 
-/** Only the button starts a foreground watch. A manual choice or navigation cancels pending work too. */
-export function useNearbyLocation() {
+/** The map home can start a watch with an existing grant without opening a permission prompt. */
+export function useNearbyLocation(startIfGranted = false) {
   const [fix, setFix] = useState<NearbyFix | null>(null);
   const [lastReceived, setLastReceived] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const generation = useRef(0);
   const watch = useRef<Location.LocationSubscription | null>(null);
   const expiry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const auto = useRef(startIfGranted);
+  useEffect(() => { auto.current = startIfGranted; }, [startIfGranted]);
 
   const stop = useCallback(() => {
     generation.current++;
@@ -24,27 +26,16 @@ export function useNearbyLocation() {
     setMessage('');
   }, []);
 
-  useFocusEffect(useCallback(() => {
-    // Foreground timers may have been suspended while the app was backgrounded.
-    const listener = AppState.addEventListener('change', state => {
-      if (state !== 'active') setFix(null);
-    });
-    return () => {
-      listener.remove();
-      stop();
-    };
-  }, [stop]));
-
-  async function find() {
+  const find = useCallback(async (prompt = true) => {
     stop();
     const request = generation.current;
     const active = () => request === generation.current;
-    setMessage('위치 권한 확인 중');
+    if (prompt) setMessage('위치 권한 확인 중');
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
+      const permission = await (prompt ? Location.requestForegroundPermissionsAsync() : Location.getForegroundPermissionsAsync());
       if (!active()) return;
       if (!permission.granted) {
-        setMessage(permission.canAskAgain ? '위치 권한이 필요해요. 지역을 선택할 수 있어요.' : '위치 권한이 제한됐어요. 지역을 선택하거나 기기 설정에서 허용하세요.');
+        if (prompt) setMessage(permission.canAskAgain ? '위치 권한이 필요해요. 지역을 선택할 수 있어요.' : '위치 권한이 제한됐어요. 지역을 선택하거나 기기 설정에서 허용하세요.');
         return;
       }
       if (permission.android?.accuracy === 'none' || permission.ios?.scope === 'none') {
@@ -95,6 +86,18 @@ export function useNearbyLocation() {
         setMessage('위치를 확인할 수 없어요. 지역을 선택할 수 있어요.');
       }
     }
-  }
+  }, [stop]);
+
+  useFocusEffect(useCallback(() => {
+    if (auto.current) void find(false);
+    const listener = AppState.addEventListener('change', state => {
+      if (state !== 'active') setFix(null);
+      else if (auto.current) void find(false);
+    });
+    return () => {
+      listener.remove();
+      stop();
+    };
+  }, [find, stop]));
   return { fix, lastReceived, message, find, stop };
 }

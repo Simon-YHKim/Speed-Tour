@@ -55,6 +55,10 @@ export function JournalSummary({ row, large = false }: { row: RoadSession; large
     </View>}
     <View>
       {!large && <JournalFact label={elapsedLabel(row)} value={elapsed} />}
+      {times.elapsed > 0 && <View style={{ height: 7, flexDirection: 'row', marginVertical: space.sm }} accessible={false}>
+        {parts.map(({ label, ms }, index) => ms > 0 && <View key={label}
+          style={{ flex: ms, backgroundColor: [color.winding, color.paper, color.disabled][index] }} />)}
+      </View>}
       {parts.map(({ label, ms }) => <JournalFact key={label} label={label}
         value={large ? duration(ms) : formatDuration(ms)} spoken={formatDuration(ms)} />)}
       <JournalFact label="관측 거리" value={distance.visual} spoken={distance.spoken} />

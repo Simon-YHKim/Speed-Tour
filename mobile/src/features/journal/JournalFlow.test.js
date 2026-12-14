@@ -154,7 +154,8 @@ it('shows recovery above winding records and exposes the empty-state route', asy
   await screen(<Records />);
   await tap('주행 복구');
   expect(router.push).toHaveBeenCalledWith('/recovery');
-  expect(all('서킷, 다음 업데이트').some(node => node.props.accessibilityState?.disabled)).toBe(true);
+  await tap('서킷 기록');
+  expect(router.push).toHaveBeenCalledWith('/circuit/records');
   await tap('미시령 옛길, 중단, 확인된 구간 합계 31분 12초, 관측 거리 5.4킬로미터');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/journal/[sessionId]', params: { sessionId: id } });
 });
@@ -219,4 +220,13 @@ it('explains where the review comes from when the drive kept only a summary', as
   await screen(<JournalDetail />);
   expect(root.container.queryAll(node => node.children.includes(
     "구간별 시간과 속도는 '정밀 궤적 보관'을 켜고 달린 일지에서 볼 수 있어요."))).toHaveLength(1);
+});
+
+it('uses the vehicle from the saved drive on its visit ticket', async () => {
+  await start();
+  await finish();
+  await setSessionVehicle(id, { id: 'v1', name: 'MX-5', kind: 'roadster' });
+  await screen(<JournalDetail />);
+  expect(all('미시령 옛길, 첫 일지, MX-5').length).toBeGreaterThan(0);
+  expect(all('확인된 구간 합계, 31분 12초').length).toBeGreaterThan(0);
 });

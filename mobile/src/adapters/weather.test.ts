@@ -57,7 +57,7 @@ test('truncates positive and negative coordinates and sends the identifying User
   await expect(fetchCourseWeather(point)).resolves.toEqual(forecast);
   expect(request).toHaveBeenCalledWith(
     'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=37.1234&lon=-127.9876',
-    { headers: { 'User-Agent': 'RallyRoadbook/0.1.3 github.com/Simon-YHKim/Speed-Tour' }, signal: expect.any(AbortSignal) },
+    { headers: { 'User-Agent': 'SpeedTour/0.1.3 github.com/Simon-YHKim/Speed-Tour' }, signal: expect.any(AbortSignal) },
   );
   expect(Storage.setItemAsync).toHaveBeenCalledWith('road.weather.lat=37.1234&lon=-127.9876', expect.any(String));
 });

@@ -33,6 +33,7 @@ export function startRoadSession(input: StartRoad) {
       select + ' JOIN session_applied_event e ON e.session_id = s.session_id WHERE e.event_key = ?', key);
     if (seen) return seen;
     const existing = await active(tx);
+    if (existing?.mode === 'circuit') throw new Error('서킷 세션이 열려 있어요.');
     if (existing) {
       await tx.runAsync(`INSERT INTO session_applied_event(session_id, event_key) VALUES (?, ?)
         ON CONFLICT(session_id,event_key) DO NOTHING`, existing.session_id, key);

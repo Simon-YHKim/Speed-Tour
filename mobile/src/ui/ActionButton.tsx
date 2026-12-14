@@ -6,7 +6,7 @@ type Props = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'winding';
+  variant?: 'primary' | 'secondary' | 'winding' | 'circuit';
   /** Forward chevron; off for 돌아가기 and other non-forward actions. */
   forward?: boolean;
 };
@@ -29,7 +29,8 @@ export function ActionButton({ label, onPress, disabled, variant = 'primary', fo
     >
       <View style={[styles.lip, primary ? styles.lipPrimary : styles.lipSecondary]} />
       <View style={[styles.plate, primary ? styles.platePrimary : styles.plateSecondary,
-        variant === 'winding' && { backgroundColor: color.winding }]}>
+        variant === 'winding' && { backgroundColor: color.winding },
+        variant === 'circuit' && { backgroundColor: color.circuit }]}>
         <Text style={[styles.label, { color: ink }]}>{label}</Text>
         {forward && (
           <Text style={[styles.chevron, { color: ink }]} accessible={false}>

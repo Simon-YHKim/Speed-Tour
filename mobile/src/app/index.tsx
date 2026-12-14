@@ -1,14 +1,18 @@
 import { Image } from 'expo-image';
+import * as Location from 'expo-location';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import winding from '@/data/generated/winding.json';
+import { configureNearby } from '@/adapters/geofence';
+import { readPermissions, requestNearbyPermissions } from '@/adapters/proximityPermissions';
+import app from '../../app.json';
+import { catalog, catalogTotals } from '@/archive/catalog';
 import { art } from '@/kit';
 import { completeStart, hasCompletedStart } from '@/storage/firstRun';
 import { getActiveSession } from '@/storage/sessions';
-import { color, font, space } from '@/theme';
+import { color, font, minTarget, space } from '@/theme';
 import { ActionButton } from '@/ui/ActionButton';
 import { Eyebrow, Screen, SectionTitle, Title } from '@/ui/Screen';
 
@@ -19,16 +23,17 @@ export default function Start() {
   const insets = useSafeAreaInsets();
   const wide = width > height || width >= 720;
   const [state, setState] = useState<StartState>('loading');
-  const [recoverable, setRecoverable] = useState(false);
+  const [recoverable, setRecoverable] = useState<string | null>(null);
+  const [nearby, setNearby] = useState(false);
+  const started = useRef(false);
 
   useEffect(() => {
     let active = true;
     Promise.all([hasCompletedStart(), getActiveSession().catch(() => null)]).then(
       ([complete, session]) => {
         if (!active) return;
-        const road = session?.mode === 'road';
-        setRecoverable(road);
-        setState(complete ? (road ? 'returning' : 'complete') : 'first');
+        setRecoverable(session?.mode ?? null);
+        setState(complete ? (session ? 'returning' : 'complete') : 'first');
       },
       () => { if (active) setState('read-error'); },
     );
@@ -45,11 +50,24 @@ export default function Start() {
     : '';
 
   async function start() {
+    if (started.current) return;
+    started.current = true;
     setState('saving');
     try {
+      if (Platform.OS !== 'web') {
+        const foreground = await Location.getForegroundPermissionsAsync();
+        if (!foreground.granted && foreground.canAskAgain) await Location.requestForegroundPermissionsAsync();
+        if (nearby) {
+          await requestNearbyPermissions();
+          if ((await readPermissions()).ready) await configureNearby(true, 1000);
+        }
+      }
+    } catch {
+      // Manual region selection remains available if a system permission API is unavailable.
+    }
+    try {
       await completeStart();
-      // Kit G01 → G02: offer location and nearby alerts before the home screen (they default to off).
-      router.replace('/permissions');
+      router.replace('/explore');
     } catch {
       setState('save-error');
     }
@@ -57,24 +75,37 @@ export default function Start() {
 
   return (
     <Screen>
-      <SectionTitle>ROADBOOK</SectionTitle>
-      <View style={[styles.body, wide && styles.bodyWide]}>
+      <SectionTitle>WELCOME</SectionTitle>
+      <ScrollView style={styles.body} contentContainerStyle={[styles.content, wide && styles.bodyWide]}>
         <View style={[styles.hero, wide && styles.column]}>
           <Image source={art.garage} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
           <View style={styles.heroShade} />
           <View style={styles.heroText}>
-            <Text style={styles.heroTag}>RALLY ROADBOOK</Text>
-            <Text style={styles.heroTitle}>랠리 로드북</Text>
+            <Text style={styles.heroTag}>WINDING  /  CIRCUIT</Text>
+            <Text style={styles.heroTitle}>{app.expo.name}</Text>
           </View>
         </View>
         <View style={wide && styles.column}>
           <Eyebrow>드라이브 카드</Eyebrow>
           <Title>오늘은 어떤 길로 갈까요?</Title>
-          <Row label="카탈로그" value={`와인딩 ${winding.venues.length}곳 · 기기에 저장됨`} />
+          <Row label="지도 탐색" value={`와인딩 ${catalogTotals.winding}곳 · 서킷 ${catalogTotals.circuit}곳`} />
+          <Row label="전체 아카이브" value={`${catalog.length}개 항목`} />
           <Row label="세션 상태" value={recoverable ? '기록 보존됨' : '대기'} />
-          {recoverable && <ActionButton label="주행 기록 복구" onPress={() => router.push('/recovery')} />}
+          {recoverable && <ActionButton label="주행 기록 복구" onPress={() => router.push(recoverable === 'circuit' ? '/circuit/records' : '/recovery')} />}
+          {(state === 'first' || state === 'saving') && Platform.OS !== 'web' && <View style={styles.permissions}>
+            <Text style={styles.permissionNote}>앱 사용 중 위치로 주변 코스를 찾습니다. 위치 권한 없이도 지역을 선택할 수 있어요.</Text>
+            <Pressable accessibilityRole="checkbox" accessibilityLabel="근접 알림 켜기"
+              accessibilityState={{ checked: nearby, disabled: state === 'saving' }}
+              disabled={state === 'saving'} onPress={() => setNearby(!nearby)} style={styles.preference}>
+              <Text style={styles.preferenceLabel}>근접 알림 켜기</Text>
+              <Text style={styles.preferenceValue}>{nearby ? '켜짐' : '꺼짐'}</Text>
+            </Pressable>
+            {nearby && <Text style={styles.permissionNote}>근처 코스에 도착하면 알려드려요. 알림과 백그라운드 위치를 허용해 주세요.
+              {Platform.OS === 'android' && Number(Platform.Version) >= 30 ? ' 기기 설정이 열리면 위치를 ‘항상 허용’으로 선택할 수 있어요.' : ''}
+            </Text>}
+          </View>}
         </View>
-      </View>
+      </ScrollView>
       {warning && <Text accessibilityRole="alert" style={styles.warning}>{warning}</Text>}
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.lg }]}>
         {warning ? (
@@ -82,7 +113,7 @@ export default function Start() {
         ) : state === 'returning' ? (
           <ActionButton label="둘러보기" onPress={() => setState('complete')} />
         ) : (
-          <ActionButton label={state === 'saving' ? '저장 중…' : '시작하기'} disabled={state === 'saving'} onPress={start} />
+          <ActionButton label={state === 'saving' ? '권한 확인 중…' : '시작하기'} disabled={state === 'saving'} onPress={start} />
         )}
       </View>
     </Screen>
@@ -102,6 +133,7 @@ const styles = StyleSheet.create({
   loading: { flex: 1 },
   warning: { color: color.shared, fontSize: font.secondary, padding: space.md },
   body: { flex: 1 },
+  content: { flexGrow: 1, paddingBottom: space.md },
   bodyWide: { flexDirection: 'row', gap: space.lg },
   column: { flex: 1 },
   hero: {
@@ -138,6 +170,12 @@ const styles = StyleSheet.create({
   },
   rowLabel: { fontSize: font.secondary, color: color.mutedText },
   rowValue: { flexShrink: 1, fontSize: font.body, fontWeight: '700', color: color.paper, textAlign: 'right' },
+  permissions: { marginHorizontal: space.lg, marginTop: space.md, gap: space.xs },
+  permissionNote: { color: color.mutedText, fontSize: font.secondary },
+  preference: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: minTarget,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  preferenceLabel: { color: color.paper, fontSize: font.body, fontWeight: '700' },
+  preferenceValue: { color: color.shared, fontSize: font.secondary },
   footer: {
     flexDirection: 'row',
     paddingTop: space.lg,

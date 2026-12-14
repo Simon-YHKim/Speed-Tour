@@ -1,7 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
-import { getWindingCourse } from '@/data/winding';
+import app from '../../app.json';
+import { getAlertPlace } from '@/data/alerts';
 import { createResponseHandler, nearbyId, type NearbyData } from '@/domain/proximity/response';
 import { withSubject } from '@/format/particle';
 import { claimOpen, finishRequest, muteVisit, suppressPendingRequests, type Receipt } from '@/storage/proximity';
@@ -11,7 +12,7 @@ export const channelId = 'nearby-courses';
 const silentChannelId = 'nearby-courses-silent';
 export async function ensureChannel() {
   if (Platform.OS === 'android' && Number(Platform.Version) >= 26) {
-    await Notifications.setNotificationChannelAsync(channelId, { name: '근처 고갯길',
+    await Notifications.setNotificationChannelAsync(channelId, { name: '근처 코스',
       importance: AndroidImportance.DEFAULT, sound: 'nearby.wav',
       lockscreenVisibility: AndroidNotificationVisibility.PRIVATE });
   }
@@ -43,7 +44,7 @@ if (Platform.OS !== 'web') Notifications.setNotificationHandler({
   handleNotification: async ({request}) => {
     const data = request.content.data ?? {};
     const inApp = AppState.currentState === 'active' && data.kind === 'nearby' &&
-      typeof data.venueId === 'string' && !!getWindingCourse(data.venueId)?.alert;
+      typeof data.venueId === 'string' && !!getAlertPlace(data.venueId)?.alert;
     // The app may have returned between scheduling and the OS presentation callback.
     if (inApp) showBanner({ venueId: String(data.venueId), identifier: request.identifier });
     return { shouldShowBanner: !inApp, shouldShowList: !inApp,
@@ -63,12 +64,12 @@ export async function deliver(receipt: Receipt) {
     const quiet = setting === null || isQuietHour(setting, new Date());
     const android = Platform.OS === 'android';
     if (quiet && android && Number(Platform.Version) >= 26) {
-      await Notifications.setNotificationChannelAsync(silentChannelId, { name: '근처 고갯길 · 방해 금지 시간',
+      await Notifications.setNotificationChannelAsync(silentChannelId, { name: '근처 코스 · 방해 금지 시간',
         importance: AndroidImportance.LOW, sound: null, enableVibrate: false,
         lockscreenVisibility: AndroidNotificationVisibility.PRIVATE });
     }
     await Notifications.scheduleNotificationAsync({ identifier: receipt.identifier,
-      content: { title: receipt.privateContent ? '랠리 로드북' : `${withSubject(getWindingCourse(receipt.id)?.name ?? '코스')} 근처에 있어요`,
+      content: { title: receipt.privateContent ? app.expo.name : `${withSubject(getAlertPlace(receipt.id)?.name ?? '코스')} 근처에 있어요`,
         body: receipt.privateContent ? '앱에서 근처 코스를 확인하세요.' : '코스와 진입점을 확인하세요.',
         data, sound: quiet ? false : 'nearby.wav' },
       trigger: android ? { channelId: quiet ? silentChannelId : channelId } : null });
@@ -106,7 +107,7 @@ export function listenForTaps(open: (id: string | null) => void) {
   navigate = open;
   if (waiting !== undefined) { const id = waiting; waiting = undefined; open(id); }
   const handle = createResponseHandler(Notifications.DEFAULT_ACTION_IDENTIFIER,
-    id => !!getWindingCourse(id)?.alert, claimOpen, openWhenReady);
+    id => !!getAlertPlace(id)?.alert, claimOpen, openWhenReady);
   const receive = (response: Notifications.NotificationResponse) => {
     const r = response.notification.request;
     void handle({ identifier: r.identifier, action: response.actionIdentifier, data: r.content.data ?? {} })

@@ -1,8 +1,9 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Location from 'expo-location';
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { getCircuitAccess } from '@/data/alerts';
 import { bearingDegrees, compass8, haversineKm } from '@/geo/nearby';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
 import { color, space } from '@/theme';
@@ -35,10 +36,12 @@ function useHeading(enabled: boolean) {
 
 export default function EntryGuide() {
   const focus = useIsFocused();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const circuit = getCircuitAccess(id);
   const { course, direction } = useCourseParams();
   const { fix, message } = useWindingLocation();
   const trip = course ? selectDirection(course, direction) : null;
-  const target = trip?.entry;
+  const target = circuit?.alert ?? trip?.entry;
   const point = fix && isFreshFix(fix) ? { lat: fix.coords.latitude, lon: fix.coords.longitude } : null;
   const heading = useHeading(!!point && !!target);
   const distance = point && target ? haversineKm(point, target) : null;
@@ -47,12 +50,13 @@ export default function EntryGuide() {
   const status = !target ? '확인된 진입점이 없어요.' : !point ? message || '신호 대기' :
     arrived ? '도착 후보 · 진입점을 확인하세요.' : '진입점까지의 직선 방향입니다.';
   return <NearbyPage section="APPROACH" footer={<>
+    {circuit && <ActionButton label="서킷 살펴보기" onPress={() => router.push({ pathname: '/circuit/[id]', params: { id } })} />}
     {arrived && course && !isBrowseOnly(course) && trip && <ActionButton label="와인딩 준비로"
       onPress={() => { if (isFreshFix(fix)) router.push({ pathname: '/winding/[id]/ready', params: trip.params }); }} />}
     <ActionButton label="지도 다시 보기" variant="secondary" onPress={() => router.replace('/nearby')} />
   </>}>
     {focus && <Awake />}
-    <Text style={s.caption}>{course?.name ?? '코스 미확인'}</Text>
+    <Text style={s.caption}>{circuit?.name ?? course?.name ?? '코스 미확인'}</Text>
     <Text accessibilityRole="header" style={s.title}>진입점으로 이동</Text>
     <View style={styles.instrument}>
       <Text style={s.caption}>{heading === null ? '북쪽 기준' : '기기 방향 기준'}</Text>
@@ -63,7 +67,7 @@ export default function EntryGuide() {
       <Text style={s.name}>{distance === null ? '—' : formatDistance(distance)} · 직선거리</Text>
     </View>
     <Row label="진입점" value={target?.label ?? '지점 미확인'} />
-    <Row label="좌표 출처" value={course?.credit ?? '자료 없음'} />
+    <Row label="좌표 출처" value={circuit?.credit ?? course?.credit ?? '자료 없음'} />
     <Text accessibilityLiveRegion="polite" style={s.note}>{status}</Text>
     <CatalogOption label="위치 사용" onPress={() => router.push('/permissions')} />
   </NearbyPage>;

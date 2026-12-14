@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { startNearbyLifecycle } from '@/adapters/geofence';
 import { currentBanner, listenForTaps, setBanner, subscribeBanner } from '@/adapters/notifications';
-import { getWindingCourse } from '@/data/winding';
+import { getAlertPlace } from '@/data/alerts';
 import { withSubject } from '@/format/particle';
 import { color, minTarget, space } from '@/theme';
 
@@ -23,10 +23,10 @@ export function NearbyRuntime() {
     const unsubscribe = listenForTaps(open);
     return () => { unsubscribe(); stop(); };
   }, [ready]);
-  if (!banner || pathname === '/drive') return null;
+  if (!banner || pathname === '/drive' || pathname === '/circuit/briefing') return null;
   return <View style={[s.banner, { top: top + space.sm }]} accessibilityLiveRegion="polite">
     <Pressable accessibilityRole="button" style={s.open} onPress={() => { setBanner(null); open(banner.venueId); }}>
-      <Text style={s.text}>{withSubject(getWindingCourse(banner.venueId)?.name ?? '코스')} 근처에 있어요 ›</Text>
+      <Text style={s.text}>{withSubject(getAlertPlace(banner.venueId)?.name ?? '코스')} 근처에 있어요 ›</Text>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="닫기" style={s.close} onPress={() => setBanner(null)}>
       <Text style={s.text}>닫기</Text>

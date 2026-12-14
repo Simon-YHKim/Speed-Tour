@@ -56,19 +56,18 @@ function RecordsHeader({ active, profile }: { active?: RoadSession | null; profi
   return <View style={styles.header}>
     {profile && <DriverCardLink profile={profile} />}
     {!!active && <View style={s.panel}>
-      <ActionButton label="주행 복구" variant="winding" onPress={() => router.push('/recovery')} />
-      <Text style={s.caption}>마지막 저장 · {driveDateTime(lastSavedUtc(active))}</Text>
+      <ActionButton label="주행 복구" variant="winding" onPress={() => router.push(active.mode === 'circuit' ? '/circuit/records' : '/recovery')} />
+      <Text style={s.caption}>마지막 저장 · {driveDateTime(active.mode === 'circuit' ? active.started_utc_ms + active.elapsed_ms : lastSavedUtc(active))}</Text>
     </View>}
     <View>
       <Text style={s.caption}>이 기기(와 기기 백업)에 저장</Text>
       <Text accessibilityRole="header" style={s.title}>내 주행 기록</Text>
     </View>
     <View style={s.row} accessibilityRole="tablist">
-      <View accessible accessibilityRole="tab" accessibilityLabel="서킷, 다음 업데이트"
-        accessibilityState={{ disabled: true, selected: false }} style={styles.tab}>
-        <Text style={s.caption}>서킷</Text>
-        <Text style={s.caption}>다음 업데이트</Text>
-      </View>
+      <Pressable accessibilityRole="tab" accessibilityLabel="서킷 기록" onPress={() => router.push('/circuit/records')}
+        accessibilityState={{ selected: false }} style={styles.tab}>
+        <Text style={[s.name, { color: color.circuit }]}>서킷</Text>
+      </Pressable>
       <View accessible accessibilityRole="tab" accessibilityLabel="와인딩"
         accessibilityState={{ selected: true }} style={[styles.tab, styles.selectedTab]}>
         <Text style={s.accent}>와인딩</Text>

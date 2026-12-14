@@ -7,8 +7,9 @@ import { Storage } from 'expo-sqlite/kv-store';
 import { act } from 'react';
 import { AppState, Linking, StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer';
-import Explore from '@/app/(tabs)/explore';
+import Explore from '@/app/modes';
 import Settings from '@/app/(tabs)/settings';
+import { registerTrafficDevice } from '@/adapters/traffic';
 import Guide from '@/app/guide/[id]';
 import Permissions from '@/app/permissions';
 import Venue from '@/app/venue/[id]';
@@ -37,11 +38,9 @@ jest.mock('@/adapters/geofence', () => ({ configureNearby: jest.fn(), refreshReg
 jest.mock('@/adapters/notifications', () => ({ ensureChannel: jest.fn(), closeVisitAlert: jest.fn() }));
 jest.mock('@/storage/proximity', () => ({ readPreferences: jest.fn(), writeDisplay: jest.fn(), hasActiveSession: jest.fn(), readVisit: jest.fn() }));
 jest.mock('@/storage/tracePreference', () => ({ writeTracePreference: jest.fn() }));
-const mockSecure = new Map();
-jest.mock('expo-secure-store', () => ({
-  getItemAsync: async key => mockSecure.get(key) ?? null,
-  setItemAsync: async (key, value) => { mockSecure.set(key, value); },
-  deleteItemAsync: async key => { mockSecure.delete(key); },
+jest.mock('@/adapters/traffic', () => ({
+  trafficDeviceStatus: jest.fn(async () => 'not_registered'),
+  registerTrafficDevice: jest.fn(async () => undefined),
 }));
 jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemAsync: jest.fn(), setItemAsync: jest.fn() } }));
 jest.mock('@/storage/useSaved', () => ({ useSaved: jest.fn() }));
@@ -147,6 +146,23 @@ it('prioritizes recovery for an active session and offers a list for an unknown 
   await click('돌아가기');
   expect(router.replace).toHaveBeenCalledWith('/nearby');
 });
+it('never implies an arrival from an old link without a fix or a visit', async () => {
+  useLocalSearchParams.mockReturnValue({ id: 'KR-INJE', source: 'nearby' });
+  readVisit.mockResolvedValueOnce(null);
+  await render(Venue);
+  expect(text('인제 스피디움')).toHaveLength(1);
+  expect(text('현재 위치를 확인하지 못했어요.')).toHaveLength(1);
+  expect(text('방문 시각 없음')).toHaveLength(1);
+});
+
+it('opens the Inje venue from a nearby notification without starting a session', async () => {
+  useLocalSearchParams.mockReturnValue({ id: 'KR-INJE', source: 'nearby' });
+  await render(Venue);
+  await click('서킷 살펴보기');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/circuit/[id]', params: { id: 'KR-INJE' } });
+  expect(router.push).toHaveBeenCalledTimes(1);
+});
+
 it('opens details and closes only the displayed visit', async () => {
   await render(Venue);
   await click('와인딩 살펴보기');
@@ -224,22 +240,15 @@ it('keeps weather auto-check off by default and saves both choices across remoun
   expect(button(`${setting}, 꺼짐`).props.accessibilityState.selected).toBe(false);
 });
 
-it('keeps the ITS key in secure storage and never shows it back', async () => {
-  mockSecure.clear();
+it('accepts a one-time device registration and clears the entry after pairing', async () => {
   await render(Settings);
-  expect(text('없음')).toHaveLength(1);
-  const input = root.container.queryAll(n => n.props.accessibilityLabel === '국가교통정보센터 인증키' && n.props.onChangeText)[0];
+  const input = root.container.queryAll(n => n.props.accessibilityLabel === '기기 등록 코드' && n.props.onChangeText)[0];
   expect(input.props.secureTextEntry).toBe(true);
-  await act(async () => input.props.onChangeText('  its-key-123  '));
-  await click('인증키 저장');
-  expect(mockSecure.get('road.itsKey')).toBe('its-key-123');
-  expect(text('저장됨 · 브리핑에서 교통 확인을 쓸 수 있어요')).toHaveLength(1);
-  expect(root.container.queryAll(n => n.props.accessibilityLabel === '국가교통정보센터 인증키' && n.props.onChangeText)[0]
-    .props.value).toBe('');
-  expect(root.container.queryAll(n => n.children?.includes?.('its-key-123'))).toHaveLength(0);
-  await click('인증키 지우기');
-  expect(mockSecure.has('road.itsKey')).toBe(false);
-  expect(text('없음')).toHaveLength(1);
+  await act(async () => input.props.onChangeText('등록 코드 입력'));
+  await click('이 기기 등록');
+  expect(registerTrafficDevice).toHaveBeenCalledWith('등록 코드 입력');
+  expect(text('등록됨 · 브리핑에서 교통 확인을 쓸 수 있어요')).toHaveLength(1);
+  expect(root.container.queryAll(n => n.props.accessibilityLabel === '기기 등록 코드')).toHaveLength(0);
 });
 
 it('shows the straight-line distance and direction to the entry, the course and a sun line on G07', async () => {

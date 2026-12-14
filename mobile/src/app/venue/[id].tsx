@@ -3,10 +3,10 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { closeVisitAlert } from '@/adapters/notifications';
-import { getWindingCourse } from '@/data/winding';
+import { art } from '@/kit';
+import { getAlertPlace, getCircuitAccess } from '@/data/alerts';
 import { passArt } from '@/art';
 import { passLight } from '@/domain/sun/copy';
-import { withSubject } from '@/format/particle';
 import { bearingDegrees, compass8, haversineKm } from '@/geo/nearby';
 import { useLastKnownPosition } from '@/geo/useLastKnownPosition';
 import { NearbyPage, Row, s } from '@/proximity/NearbyPage';
@@ -20,7 +20,7 @@ import { formatDistance } from '@/winding/catalog';
 
 export default function VenueAlert() {
   const { id, source } = useLocalSearchParams<{ id: string; source?: string }>();
-  const course = typeof id === 'string' && (!source || source === 'nearby') ? getWindingCourse(id) : undefined;
+  const course = typeof id === 'string' && (!source || source === 'nearby') ? getAlertPlace(id) : undefined;
   const [check, setCheck] = useState<{ id: string; active: boolean; visit: Awaited<ReturnType<typeof readVisit>> } | null>(null);
   const [message, setMessage] = useState('');
   const position = useLastKnownPosition();
@@ -46,6 +46,7 @@ export default function VenueAlert() {
   </NearbyPage>;
   const verified = check?.id === id ? check : null;
   const visit = verified?.visit;
+  const circuit = !!getCircuitAccess(id);
   const target = course.alert;
   const away = position ? haversineKm(position, target) : null;
   const bearing = position ? bearingDegrees(position, target) : null;
@@ -59,22 +60,24 @@ export default function VenueAlert() {
   return <NearbyPage section="NEARBY" footer={verified?.active ? <>
     <ActionButton label="진행 중인 주행 확인" onPress={() => router.replace('/recovery')} />{back}
   </> : <>
-    <ActionButton label="와인딩 살펴보기" disabled={!verified} onPress={() => router.push({ pathname: '/winding/[id]', params: { id } })} />
+    <ActionButton label={circuit ? '서킷 살펴보기' : '와인딩 살펴보기'} disabled={!verified}
+      onPress={() => router.push({ pathname: circuit ? '/circuit/[id]' : '/winding/[id]', params: { id } })} />
     <ActionButton label="진입점 길안내" variant="secondary" disabled={!verified}
       onPress={() => router.push({ pathname: '/guide/[id]', params: { id } })} />
   </>}>
     <View style={styles.hero}>
-      <Image source={passArt[passLight(sun?.state.phase ?? null)]} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
+      <Image source={circuit ? art.pitStraight : passArt[passLight(sun?.state.phase ?? null)]} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
       <View style={styles.legend}>
-        <Text style={s.accent}>근처 코스 알림 · 와인딩</Text>
-        <Text accessibilityRole="header" style={s.title}>{withSubject(course.name)} 근처에 있어요</Text>
+        <Text style={s.accent}>근처 코스 알림 · {circuit ? '서킷' : '와인딩'}</Text>
+        <Text accessibilityRole="header" style={s.title}>{course.name}</Text>
       </View>
     </View>
+    <Text style={s.caption}>{away === null ? '현재 위치를 확인하지 못했어요.' : '최근 확인한 위치 기준입니다.'}</Text>
     <SunLine at={target} />
     <Row label="진입점" value={course.alert.label} />
     <Row label="진입점까지 직선" value={away === null ? '— · 위치 없음'
       : `${formatDistance(away)}${bearing === null ? '' : ` · ${compass8(bearing)}쪽`}`} />
-    <Row label="코스" value={`${course.region} · ${course.km === null ? '길이 미확인' : formatDistance(course.km)}`} />
+    <Row label="코스" value={circuit ? course.region + ' · 시설 입구' : `${course.region} · ${course.km === null ? '길이 미확인' : formatDistance(course.km)}`} />
     <Row label="마지막 확인" value={visit ? new Date(visit.updated_at_utc_ms).toLocaleString('ko-KR') : verified ? '방문 시각 없음' : message ? '확인 불가' : '확인 중'} />
     {verified?.active && <Text style={s.note}>기록 중인 주행이 있어요. 주행 복구 화면에서 먼저 확인하세요.</Text>}
     {!!message && <Text style={s.note} accessibilityRole="alert">{message}</Text>}

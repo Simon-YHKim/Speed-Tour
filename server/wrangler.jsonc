@@ -6,6 +6,9 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // ITS answers only from Korea: from the default edge (often Singapore) every call timed out.
+  // Run the Worker in Seoul (26.12.15 probe: Cf-Placement remote-ICN, ITS replied in under 200 ms).
+  "placement": { "region": "aws:ap-northeast-2" },
   // Logs could hold request details; the relay keeps none.
   "observability": { "enabled": false },
   "d1_databases": [

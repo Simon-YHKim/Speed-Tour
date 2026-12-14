@@ -9,7 +9,29 @@
 
 **목적**은 근처 드라이브 코스와 서킷을 발견하고 개인 일지를 남길 수 있게 하는 것이다. Android 앱의 표시명은 스피드 투어다. 설계 원본은 `_source/RallyRoadbook_v2.1/`이다.
 
-## Latest — 2026-12-15 02:13 KST · Claude Code(Opus 5.5) · /vibe
+## Latest — 2026-12-15 02:59 KST · Claude Code(Opus 5.5) · /vibe
+
+- PR #12(중계·회원·관리)를 `81e89ef`로, PR #14(0.2.2(8))를 `c71313f`로 main에 머지했다(Simon: "그냥 진행"). 0.2.2에는 PR #13(근처 코스 한 줄 소개)도 들어 있다.
+- 중계 주소는 지금 workers.dev 하위 도메인을 그대로 쓴다(DECISIONS 26.12.15 02:40, Simon "지금대로 가자"). 주소는 `E:/st-wt/v011/mobile/.env`(무시됨)에만 있고 저장소에는 적지 않는다.
+- APK 빌드: `E:/SpeedTour-Design/SpeedTour-0.2.2/SpeedTour-v0.2.2-alpha.1.apk`
+  - 105 MB, 0.2.2(8), SHA-256 `fc603c02e9f393ab18e1eacbcaa2da0975297e9df22de3b7262efa4512b606af`
+  - 서명 인증서 SHA-256은 `fac61745…033b9c`로, 0.2.1과 같다.
+  - 번들에 중계 주소와 회원 패널 문구가 있고, 옛 기기 등록 문구는 없다.
+- 에뮬레이터 확인
+  - 공개된 0.2.1 APK(SHA 일치) 위에 덮어 설치됐다.
+  - 설정 → 회원 · 실시간 교통이 뜬다.
+  - 가짜 코드로 가입을 누르면 실제 중계가 503으로 답하고 "서버가 요청을 처리하지 못했어요"가 나온다. 비밀값이 아직 없어서다.
+  - 화면은 같은 폴더의 `emulator-settings-member.png`.
+- GitHub 릴리스는 아직 만들지 않았다. 초안은 `E:/SpeedTour-Design/SpeedTour-0.2.2/RELEASE-NOTES.md`.
+
+**다음 1개**: Simon이 REQ-261215-01을 한다(비밀값 2개를 넣는 명령 한 줄). 그다음 Claude가 다음을 한다.
+1. 두 API 응답을 확인한다.
+2. 시험 회원으로 실제 ITS를 한 번 호출해 Cloudflare에서 ITS를 부를 수 있는지 확인하고, 시험 회원을 지운다.
+3. Simon의 허락을 받아 v0.2.2-alpha.1 릴리스를 공개한다.
+
+**막힌 것**: 비밀값을 넣기 전에는 회원 가입과 교통 조회가 모두 503이다.
+
+## 2026-12-15 02:13 KST · Claude Code(Opus 5.5) · /vibe
 
 - Simon이 원격 세 단계를 허락했다.
   - `d1 migrations apply --remote`로 0001과 0002를 적용했다. 원격 표는 회원·초대·조회 수·설정·관리 표다. 옛 `devices`는 지웠다.

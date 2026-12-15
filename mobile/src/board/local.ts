@@ -52,7 +52,7 @@ export async function currentStopPoint(): Promise<HereResult> {
   if (!permission.granted || permission.android?.accuracy === 'coarse' || permission.ios?.accuracy === 'reduced') {
     return { problem: 'permission' };
   }
-  const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null);
+  const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: false }).catch(() => null);
   if (!position || !isFreshFix(position)) return { problem: 'unavailable' };
   const { latitude: lat, longitude: lon, speed, accuracy } = position.coords;
   if (!stationarySpeed(speed)) return { problem: 'moving' };

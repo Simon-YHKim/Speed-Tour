@@ -1,5 +1,5 @@
 import windingData from '@/data/generated/winding.json';
-import { withSubject } from './particle';
+import { withObject, withSubject } from './particle';
 
 describe('withSubject', () => {
   it('uses 이 after a final consonant and 가 after a vowel', () => {
@@ -16,5 +16,18 @@ describe('withSubject', () => {
 
   it('gives every catalog course a definite particle', () => {
     for (const venue of windingData.venues) expect(withSubject(venue.name)).not.toMatch(/\(가\)$/);
+  });
+});
+
+describe('withObject', () => {
+  it('uses 을 after a final consonant and 를 after a vowel', () => {
+    expect(withObject('일지')).toBe('일지를');
+    expect(withObject('코스')).toBe('코스를');
+    expect(withObject('차량')).toBe('차량을');
+    expect(withObject('정밀 궤적')).toBe('정밀 궤적을');
+  });
+
+  it('falls back to 을(를) when the last character is not a Hangul syllable', () => {
+    expect(withObject('Route 66')).toBe('Route 66을(를)');
   });
 });

@@ -83,8 +83,8 @@ export function MemberPanel({ busy }: { busy: boolean }) {
   if (state.kind === 'loading') body = <Text style={s.caption}>회원 상태 확인 중</Text>;
   else if (state.kind === 'not_configured') body = <Text style={s.caption}>{failure.not_configured}</Text>;
   else if (state.kind === 'guest') body = <>
-    <Text style={s.caption}>교통을 조회할 때만 가입이 필요해요. 탐색과 일지 기록, 차량 등록은 가입 없이 사용할 수 있어요.</Text>
-    <Text style={s.caption}>초대 코드로 가입하면 서버에 교통 닉네임, 무작위 기기 식별값, 가입·마지막 접속 시각, 월 조회 수를 저장해요. 위치와 주행 기록은 보내지 않아요.</Text>
+    <Text style={s.caption}>실시간 교통과 코스 게시판을 쓸 때만 가입이 필요해요. 탐색과 일지 기록, 차량 등록은 가입 없이 사용할 수 있어요.</Text>
+    <Text style={s.caption}>초대 코드로 가입하면 서버에 교통 닉네임, 무작위 기기 식별값, 가입·마지막 접속 시각, 월 조회 수를 저장해요. 게시판에 직접 올린 코스 말고는 위치와 주행 기록을 보내지 않아요.</Text>
     <TextInput accessibilityLabel="초대 코드" value={invite} editable={!locked} autoCapitalize="characters" autoCorrect={false}
       placeholder="XXXX-XXXX-XXXX-XXXX" placeholderTextColor={color.mutedText} onChangeText={setInvite} style={input} />
     <TextInput accessibilityLabel="닉네임, 기기 교체 코드면 비워도 돼요" value={nickname} editable={!locked} maxLength={20}
@@ -119,7 +119,7 @@ export function MemberPanel({ busy }: { busy: boolean }) {
         </View>
       </>}
       {mode === 'leave' && <>
-        <Text accessibilityRole="alert" style={s.caption}>탈퇴하면 서버의 회원 정보와 조회 수를 지워요. 다시 쓰려면 새 초대 코드가 필요해요.</Text>
+        <Text accessibilityRole="alert" style={s.caption}>탈퇴하면 서버의 회원 정보와 조회 수, 게시판에 올린 코스와 신고를 지워요. 다시 쓰려면 새 초대 코드가 필요해요.</Text>
         <Text style={s.caption}>이 기기의 드라이버 카드와 차량, 일지는 그대로 남아요.</Text>
         <View style={s.choices}>
           <CatalogOption label="탈퇴 확정" disabledLabel="탈퇴 중" disabled={locked} onPress={() => void run(async () => {

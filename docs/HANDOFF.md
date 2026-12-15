@@ -1,6 +1,16 @@
 # HANDOFF — 스피드 투어 (Speed Tour)
 
-## Latest — 2026-12-15 08:51 KST · v0.2.2-alpha.1 릴리스
+## Latest — 2026-12-15 12:11 KST · v0.2.2-alpha.2 릴리스
+
+- [v0.2.2-alpha.2](https://github.com/Simon-YHKim/Speed-Tour/releases/tag/v0.2.2-alpha.2) Latest. main `1d1b6b5`(PR #24) 빌드, 버전 코드 9, 서명 인증서 `fac61745…`(이전 알파와 같음), APK SHA-256 `72ceac2e…cbdf`(GitHub digest 일치).
+- 알파 1 배포 APK를 에뮬레이터(포트 5640, `tool-quirks.md` 참고)에 깔아 실서버와 끝까지 돌렸다: 시험용 초대 코드로 가입 → 인제군 게시판 목록 → 지도 탭 4점(3,532 m) 올리기(D1 행 일치) → 삭제 → 탈퇴. 시험 데이터(회원·글·신고·시험 코드)는 모두 지웠다.
+- 찾은 3건(PR #24): `currentStopPoint`만 `mayShowUserSettingsDialog: false`가 없어 Google 위치 정확도가 꺼진 폰에서 동의 창이 뜨고 거절하면 실패 / 삭제 확인 '코스을' 조사(`withObject`) / 회원·탈퇴 안내가 게시판을 빠뜨림. alpha.2를 알파 1 위에 업데이트 설치해 GPS만으로 현재 위치 2점(1.3 km)이 찍히는 것을 확인했다.
+- Simon에게 휴대폰 시험용 초대 코드 1개를 줬다(2026-12-16 09:40 KST 만료, 1회용). 코드는 문서에 적지 않는다.
+- **다음 1개** — Simon이 휴대폰에 alpha.2를 업데이트 설치하고 초대 코드로 가입해 게시판 글 올리기·현재 위치 추가를 해 본다. 알려 오면 D1에서 들어온 글을 확인한다.
+- **막힌 것** — 실기기 확인(Simon 휴대폰). iOS 화면 실행(Mac).
+
+
+## 이전 기록 — 2026-12-15 08:51 KST · v0.2.2-alpha.1 릴리스
 
 - [v0.2.2-alpha.1](https://github.com/Simon-YHKim/Speed-Tour/releases/tag/v0.2.2-alpha.1) Latest. main `7afdbbf`에서 `CI=1 npx expo prebuild --platform android --clean` → `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64`(5분 9초). 0.2.2(코드 8), 서명 인증서 SHA-256 `fac61745…`(0.2.1 알파와 같음), APK SHA-256 `0ed22e45…941a`(GitHub 자산 digest와 일치). 중계 주소가 번들에 들어 있다.
 - 릴리스 노트는 기존 0.2.2 초안에 이번 기능을 더해 쓰고 `humanize-korean` light로 다듬었다(게이트 OK, 변경률 0.3%, 쉼표 5개·문장 1개 분리만).

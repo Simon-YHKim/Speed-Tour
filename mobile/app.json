@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.speedtour.rallyroadbook",
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "backgroundColor": "#101722",
         "foregroundImage": "./assets/brand/adaptive.png",

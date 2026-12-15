@@ -1,6 +1,16 @@
 # HANDOFF — 스피드 투어 (Speed Tour)
 
-## Latest — 2026-12-15 12:11 KST · v0.2.2-alpha.2 릴리스
+## Latest — 2026-12-15 12:29 KST · iOS 권한 설명 점검
+
+- Windows에서는 `expo prebuild --platform ios`가 막혀 있어 `CI=1 npx expo config --type introspect --json`으로 플러그인이 만드는 Info.plist를 봤다.
+- 위치(사용 중·항상)와 사진 설명은 app.json의 한국어 문구다. DeviceMotion은 Android에서만 켜므로(`adapters/motion.ts`) expo-sensors `motionPermission: false`는 안전하다.
+- 안 쓰는 영어 기본 설명 3개를 껐다(PR #26): expo-secure-store `faceIDPermission: false`, expo-location `motionUsagePermission: false`(pod에서 동작 활동 코드도 빠짐)·`locationFullAccuracyPermission: false`. 전후 비교에서 Android mod 결과는 같다.
+- EAS iOS 시뮬레이터 빌드 `033082f6`(커밋 `58d977c`) 성공. Android 산출물이 같아 새 알파는 내지 않았다(Latest는 v0.2.2-alpha.2 그대로).
+- **다음 1개** — Simon 휴대폰에서 alpha.2 설치·가입·게시판 글 올리기(HANDOFF 아래 블록 참고).
+- **막힌 것** — 실기기 확인(Simon 휴대폰). iOS 화면 실행(Mac).
+
+
+## 이전 기록 — 2026-12-15 12:11 KST · v0.2.2-alpha.2 릴리스
 
 - [v0.2.2-alpha.2](https://github.com/Simon-YHKim/Speed-Tour/releases/tag/v0.2.2-alpha.2) Latest. main `1d1b6b5`(PR #24) 빌드, 버전 코드 9, 서명 인증서 `fac61745…`(이전 알파와 같음), APK SHA-256 `72ceac2e…cbdf`(GitHub digest 일치).
 - 알파 1 배포 APK를 에뮬레이터(포트 5640, `tool-quirks.md` 참고)에 깔아 실서버와 끝까지 돌렸다: 시험용 초대 코드로 가입 → 인제군 게시판 목록 → 지도 탭 4점(3,532 m) 올리기(D1 행 일치) → 삭제 → 탈퇴. 시험 데이터(회원·글·신고·시험 코드)는 모두 지웠다.

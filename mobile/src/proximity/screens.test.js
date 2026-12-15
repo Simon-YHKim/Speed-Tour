@@ -270,7 +270,7 @@ it('joins with an invite code and a nickname, then shows the member and leaves o
   expect(field('초대 코드')).toBeUndefined();
   await click('회원 탈퇴');
   expect(leaveMember).not.toHaveBeenCalled();
-  expect(text('탈퇴하면 서버의 회원 정보와 조회 수를 지워요. 다시 쓰려면 새 초대 코드가 필요해요.')).toHaveLength(1);
+  expect(text('탈퇴하면 서버의 회원 정보와 조회 수, 게시판에 올린 코스와 신고를 지워요. 다시 쓰려면 새 초대 코드가 필요해요.')).toHaveLength(1);
   expect(text('이 기기의 드라이버 카드와 차량, 일지는 그대로 남아요.')).toHaveLength(1);
   await click('탈퇴 확정');
   expect(leaveMember).toHaveBeenCalledTimes(1);

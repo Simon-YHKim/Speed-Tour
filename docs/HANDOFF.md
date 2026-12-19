@@ -1,6 +1,15 @@
 # HANDOFF — 스피드 투어 (Speed Tour)
 
-## Latest — 2026-12-15 12:29 KST · iOS 권한 설명 점검
+## Latest — 2026-12-19 14:20 KST · 시험용 초대 코드 재발급·작업 공간 정리
+
+- 12/15에 준 24시간 초대 코드는 쓰이지 않고 12/16 09:40에 만료됐다. D1은 회원 0·글 0·신고 0. alpha.2 APK 다운로드 1회.
+- Simon이 영구 시험 코드를 원해 **만료 없는 1회용 코드**를 줬다(2100-01-01까지, 관리 키 없이 D1에 해시만 저장, `admin_events` `invite_created`). 여러 번 쓰는 코드는 서버·스키마 변경이 필요하고 새면 아무나 가입하므로 하지 않았다(DECISIONS). 코드는 문서에 적지 않는다. 관리 페이지 초대 목록에서 취소할 수 있다.
+- 작업 공간: `E:/Speed Tour` main을 `1faeebb`로 fast-forward. 머지된 원격 브랜치 3개·로컬 브랜치 2개 삭제(원격은 main만 남음). `E:/st-wt/imu15`·`ko261215`·`sm15`(12/15 세션 빌드 잔여물, git 작업 트리 아님)는 node_modules·android·_source 사본을 지우고 나머지를 휴지통으로 보냈다. 다른 세션 미추적 파일과 빈 `s3c`는 그대로.
+- **다음 1개** — Simon이 휴대폰에 alpha.2를 깔고 새 초대 코드로 가입해 게시판 글 올리기·현재 위치 추가를 해 본다. 알려 오면 D1에서 회원·글을 확인한다.
+- **막힌 것** — 실기기 확인(Simon 휴대폰). iOS 화면 실행(Mac, 보류).
+
+
+## 이전 기록 — 2026-12-15 12:29 KST · iOS 권한 설명 점검
 
 - Windows에서는 `expo prebuild --platform ios`가 막혀 있어 `CI=1 npx expo config --type introspect --json`으로 플러그인이 만드는 Info.plist를 봤다.
 - 위치(사용 중·항상)와 사진 설명은 app.json의 한국어 문구다. DeviceMotion은 Android에서만 켜므로(`adapters/motion.ts`) expo-sensors `motionPermission: false`는 안전하다.
